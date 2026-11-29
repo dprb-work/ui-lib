@@ -136,7 +136,6 @@
 
 .ui-content-data-table thead,
 .ui-content-data-table tbody {
-  margin-right: 0.25rem;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
@@ -151,7 +150,6 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  margin-bottom: 0.25rem;
 }
 
 .ui-content-data-table tr {

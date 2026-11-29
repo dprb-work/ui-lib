@@ -53,14 +53,16 @@ export function CodeText({
     () => highlightedLines(code, language),
     [code, language],
   );
+  // The gutter holds the widest line number plus its right padding and divider.
+  const digits = Math.max(3, String(startLine).length, String(startLine + lines.length - 1).length);
   const rowStyle = {
-    gridTemplateColumns: `${Math.max(3, String(startLine).length, String(startLine + lines.length - 1).length)}ch minmax(0,1fr)`,
+    gridTemplateColumns: `calc(${digits}ch + 0.5rem + 1px) minmax(0,1fr)`,
   };
   return (
     <code className="grid">
       {lines.map((tokens, index) => (
         <span
-          className="grid min-w-0 gap-2 before:select-none before:text-right before:text-ui-muted-foreground before:opacity-70 before:content-[attr(data-line-number)_/_'']"
+          className="grid min-w-0 gap-2 before:select-none before:border-r before:border-ui-border before:pr-2 before:text-right before:text-ui-muted-foreground/70 before:content-[attr(data-line-number)_/_'']"
           style={rowStyle}
           data-line-number={startLine + index}
           key={index}

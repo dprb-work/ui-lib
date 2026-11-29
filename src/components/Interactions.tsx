@@ -195,6 +195,18 @@ export type TooltipProps = {
   arrowClassName?: string;
 };
 
+// Focus shows a tooltip only when the user moved it with Tab. Focus that a component restores,
+// such as a closing dialog returning it to its trigger, is not a request for help.
+let tabNavigation = false;
+let tabNavigationTracked = false;
+
+function trackTabNavigation() {
+  if (tabNavigationTracked) return;
+  tabNavigationTracked = true;
+  document.addEventListener("keydown", (event) => { tabNavigation = event.key === "Tab"; }, true);
+  document.addEventListener("pointerdown", () => { tabNavigation = false; }, true);
+}
+
 export function Tooltip({
   label,
   children,
@@ -204,12 +216,13 @@ export function Tooltip({
   arrowClassName,
 }: TooltipProps) {
   const defaults = useContext(TooltipContext);
+  useEffect(trackTabNavigation, []);
   const portalContainer = usePortalContainer();
   if (label === false || label == null) return children;
 
   const tooltip = (
     <RadixTooltip.Root delayDuration={delayDuration}>
-      <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Trigger asChild onFocus={(event) => { if (!tabNavigation) event.preventDefault(); }}>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Portal container={portalContainer}>
         <RadixTooltip.Content
           className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}

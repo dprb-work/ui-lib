@@ -4,12 +4,12 @@ import type {} from "@vitest/browser/providers/playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
 import { CodeBlock } from "../chat/content/CodeBlock";
-import catalogMeta, { Chart, Code, Table, UntitledShort } from "./ContentBlock.stories";
+import catalogMeta, { Chart, Code, CodeCommandOutputUntitled, Table } from "./ContentBlock.stories";
 
 const CatalogChart = composeStory(Chart, catalogMeta);
 const CatalogCode = composeStory(Code, catalogMeta);
 const CatalogTable = composeStory(Table, catalogMeta);
-const CatalogLog = composeStory(UntitledShort, catalogMeta);
+const CatalogLog = composeStory(CodeCommandOutputUntitled, catalogMeta);
 
 const meta = {
   title: "Components/ContentBlock/Rework contract",

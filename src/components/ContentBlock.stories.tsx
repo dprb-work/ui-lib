@@ -136,7 +136,7 @@ export const Table: Story = {
   ),
 };
 
-export const UntitledShort: Story = {
+export const CodeCommandOutputUntitled: Story = {
   args: { label: "Command output", children: null },
   render: (args) => (
     <ContentBlock {...args} className="w-full max-w-[32rem]" actions={[{ kind: "copy", label: "Copy output", text: "ok" }]}>

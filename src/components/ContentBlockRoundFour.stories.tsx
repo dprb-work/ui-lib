@@ -1,4 +1,6 @@
 import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
+import { Bold, Italic } from "lucide-react";
+import { Toolbar } from "radix-ui";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser/providers/playwright";
@@ -6,6 +8,7 @@ import type {} from "@vitest/browser/providers/playwright";
 import { ChartOutput } from "../chat/content/ChartOutput";
 import { Button } from "./Button";
 import catalogMeta, { Code, Table } from "./ContentBlock.stories";
+import { IconButton } from "./IconButton";
 import { Dialog } from "./Interactions";
 
 const CatalogCode = composeStory(Code, catalogMeta);
@@ -276,6 +279,25 @@ export const CloseRestoresExpandFocusWithoutTooltip: Story = {
   },
 };
 
+// D-20261129-035: leaving the expanded view with the browser's Back also restores focus to Expand. A Tab pressed
+// earlier inside the expanded view is not keyboard intent for that restored focus, so the tooltip stays quiet.
+export const BackRestoresExpandFocusWithoutTooltip: Story = {
+  render: () => <CatalogTable />,
+  play: async ({ canvasElement }) => {
+    await viewport();
+    const { userEvent: browserUserEvent } = await browserContext();
+    const expandButton = within(canvasElement).getByRole("button", { name: "Expand" });
+    const dialog = await expand(canvasElement);
+    await browserUserEvent.keyboard("{Tab}");
+    expect(dialog.contains(document.activeElement), "Tab moves focus within the expanded view").toBe(true);
+    window.history.back();
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(expandButton, "Back returns focus to Expand").toHaveFocus());
+    await expectNoTooltip("focus restored after Back does not reopen the Expand tooltip");
+    expect(expandButton).toHaveFocus();
+  },
+};
+
 function RunDetails() {
   const [open, setOpen] = useState(false);
   return (
@@ -317,5 +339,29 @@ export const TooltipStaysQuietWhenAnyDialogRestoresFocus: Story = {
     await browserUserEvent.keyboard("{Tab}");
     expect(details).toHaveFocus();
     await body.findByRole("tooltip", { name: "Open the run details" }, { timeout: 4 * tooltipDelay });
+  },
+};
+
+function FormattingToolbar() {
+  return (
+    <Toolbar.Root aria-label="Formatting" className="flex items-center gap-1">
+      <Toolbar.Button asChild><IconButton label="Bold"><Bold aria-hidden="true" /></IconButton></Toolbar.Button>
+      <Toolbar.Button asChild><IconButton label="Italic"><Italic aria-hidden="true" /></IconButton></Toolbar.Button>
+    </Toolbar.Root>
+  );
+}
+
+// D-20261129-035: moving focus by keyboard shows help. Arrow keys in a roving-focus group move focus as Tab does.
+export const ArrowKeyFocusShowsTooltip: Story = {
+  render: () => <FormattingToolbar />,
+  play: async ({ canvasElement }) => {
+    await viewport();
+    const { userEvent: browserUserEvent } = await browserContext();
+    const query = within(canvasElement);
+    // Only the arrow-key move to Italic is under test; how Bold got focus does not matter.
+    query.getByRole("button", { name: "Bold" }).focus();
+    await browserUserEvent.keyboard("{ArrowRight}");
+    expect(query.getByRole("button", { name: "Italic" }), "the arrow key moves focus along the toolbar").toHaveFocus();
+    await within(document.body).findByRole("tooltip", { name: "Italic" }, { timeout: 4 * tooltipDelay });
   },
 };

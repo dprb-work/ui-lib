@@ -82,9 +82,9 @@ function Settings() {
 Wrap the application with `TooltipProvider` when a product needs one tooltip
 delay, placement, or visual treatment. The default delay is 500 ms, including
 tooltips used without a provider. Tooltips fade in and out over 80 ms; that fade
-is disabled when reduced motion is requested. Focus opens a tooltip only when the
-user moved it with Tab; focus a component restores, such as a closing dialog
-returning it to its trigger, does not. `Tooltip` keeps its `label` API and
+is disabled when reduced motion is requested. Focus a component restores, such as
+a closing dialog returning it to its trigger, does not open a tooltip; Tab, arrow
+keys and other focus moves still do. `Tooltip` keeps its `label` API and
 returns its child unchanged when `label` is omitted or `false`. Shared controls
 accept `tooltip?: ReactNode | false`; `IconButton` and `CopyButton` use their
 accessible label by default, while `false` opts out. Do not pass native `title`

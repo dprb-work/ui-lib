@@ -195,16 +195,18 @@ export type TooltipProps = {
   arrowClassName?: string;
 };
 
-// Focus shows a tooltip only when the user moved it with Tab. Focus that a component restores,
-// such as a closing dialog returning it to its trigger, is not a request for help.
-let tabNavigation = false;
-let tabNavigationTracked = false;
+// Focus that a component restores, such as a closing dialog returning it to its trigger, is not a
+// request for help. Restored focus arrives from nothing: the previously focused element is gone.
+// Tab, arrow keys and consumer focus moves arrive from an element, except a Tab press entering
+// the page, which the held Tab key identifies.
+let tabHeld = false;
+let tabTracked = false;
 
-function trackTabNavigation() {
-  if (tabNavigationTracked) return;
-  tabNavigationTracked = true;
-  document.addEventListener("keydown", (event) => { tabNavigation = event.key === "Tab"; }, true);
-  document.addEventListener("pointerdown", () => { tabNavigation = false; }, true);
+function trackTabKey() {
+  if (tabTracked) return;
+  tabTracked = true;
+  document.addEventListener("keydown", (event) => { tabHeld = event.key === "Tab"; }, true);
+  document.addEventListener("keyup", (event) => { if (event.key === "Tab") tabHeld = false; }, true);
 }
 
 export function Tooltip({
@@ -216,13 +218,13 @@ export function Tooltip({
   arrowClassName,
 }: TooltipProps) {
   const defaults = useContext(TooltipContext);
-  useEffect(trackTabNavigation, []);
+  useEffect(trackTabKey, []);
   const portalContainer = usePortalContainer();
   if (label === false || label == null) return children;
 
   const tooltip = (
     <RadixTooltip.Root delayDuration={delayDuration}>
-      <RadixTooltip.Trigger asChild onFocus={(event) => { if (!tabNavigation) event.preventDefault(); }}>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Trigger asChild onFocus={(event) => { if (event.relatedTarget === null && !tabHeld) event.preventDefault(); }}>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Portal container={portalContainer}>
         <RadixTooltip.Content
           className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}

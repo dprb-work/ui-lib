@@ -195,19 +195,9 @@ export type TooltipProps = {
   arrowClassName?: string;
 };
 
-// Focus that a component restores, such as a closing dialog returning it to its trigger, is not a
-// request for help. Restored focus arrives from nothing: the previously focused element is gone.
-// Tab, arrow keys and consumer focus moves arrive from an element, except a Tab press entering
-// the page, which the held Tab key identifies.
-let tabHeld = false;
-let tabTracked = false;
-
-function trackTabKey() {
-  if (tabTracked) return;
-  tabTracked = true;
-  document.addEventListener("keydown", (event) => { tabHeld = event.key === "Tab"; }, true);
-  document.addEventListener("keyup", (event) => { if (event.key === "Tab") tabHeld = false; }, true);
-}
+// Focus that a dialog restores to its trigger on close is not a request for help, so the trigger's
+// tooltip stays closed. Dialog sets this only around its own synchronous focus() call.
+let restoringFocus = false;
 
 export function Tooltip({
   label,
@@ -218,13 +208,12 @@ export function Tooltip({
   arrowClassName,
 }: TooltipProps) {
   const defaults = useContext(TooltipContext);
-  useEffect(trackTabKey, []);
   const portalContainer = usePortalContainer();
   if (label === false || label == null) return children;
 
   const tooltip = (
     <RadixTooltip.Root delayDuration={delayDuration}>
-      <RadixTooltip.Trigger asChild onFocus={(event) => { if (event.relatedTarget === null && !tabHeld) event.preventDefault(); }}>{children}</RadixTooltip.Trigger>
+      <RadixTooltip.Trigger asChild onFocus={(event) => { if (restoringFocus) event.preventDefault(); }}>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Portal container={portalContainer}>
         <RadixTooltip.Content
           className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}
@@ -272,15 +261,23 @@ export function Dialog({
   unstyled = false,
 }: DialogProps) {
   const portalContainer = usePortalContainer();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
-      <RadixDialog.Trigger asChild>{trigger}</RadixDialog.Trigger>
+      <RadixDialog.Trigger asChild ref={triggerRef}>{trigger}</RadixDialog.Trigger>
       <RadixDialog.Portal container={portalContainer}>
         <RadixDialog.Overlay
           className={cn(!unstyled && "fixed inset-0 z-40 bg-black/60 backdrop-blur-sm", overlayClassName)}
         />
         <RadixDialog.Content
           onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={(event) => {
+            // Return focus to the trigger ourselves so its tooltip knows the focus is restored.
+            event.preventDefault();
+            restoringFocus = true;
+            triggerRef.current?.focus();
+            restoringFocus = false;
+          }}
           className={cn(
             !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
             contentClassName,

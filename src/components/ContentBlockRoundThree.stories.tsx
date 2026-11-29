@@ -103,7 +103,7 @@ export const CallerSwitchShowsNextActionIcon: Story = {
   play: async ({ canvasElement }) => switchInlineAndExpanded(canvasElement, "icon"),
 };
 
-function expectNoContainerPadding(container: HTMLElement, selector: string) {
+function expectNoContainerPadding(container: HTMLElement, selector: string, codeArea: boolean) {
   const content = container.querySelector(selector);
   expect(content, "the actual content renderer is present").not.toBeNull();
   const viewportElement = content!.closest("[data-content-block-viewport]")!;
@@ -111,17 +111,21 @@ function expectNoContainerPadding(container: HTMLElement, selector: string) {
   for (let element: Element | null = content; element; element = element.parentElement) {
     const style = getComputedStyle(element);
     if (style.display !== "contents") {
-      expect([style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft], `no container gutter on ${element.tagName.toLowerCase()}`).toEqual(["0px", "0px", "0px", "0px"]);
+      // D-20261129-037: the code area itself keeps a little inner vertical padding; its sides and every container stay flush.
+      const sides = codeArea && element === content
+        ? [style.paddingRight, style.paddingLeft]
+        : [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft];
+      expect(sides, `no container gutter on ${element.tagName.toLowerCase()}`).toEqual(sides.map(() => "0px"));
     }
     if (element === viewportElement) break;
   }
 }
 
-async function paddingInlineAndExpanded(canvasElement: HTMLElement, selector: string, data = false) {
+async function paddingInlineAndExpanded(canvasElement: HTMLElement, selector: string, data = false, codeArea = false) {
   await viewport();
   if (data) await userEvent.click(within(canvasElement).getByRole("button", { name: "Show table" }));
-  expectNoContainerPadding(canvasElement, selector);
-  expectNoContainerPadding(await expand(canvasElement), selector);
+  expectNoContainerPadding(canvasElement, selector, codeArea);
+  expectNoContainerPadding(await expand(canvasElement), selector, codeArea);
 }
 
 export const ChartHasNoContentGutter: Story = {
@@ -146,7 +150,7 @@ export const CallerDataHasNoContentGutter: Story = {
 };
 export const CodeHasNoContentGutter: Story = {
   render: () => <CatalogCode />,
-  play: async ({ canvasElement }) => paddingInlineAndExpanded(canvasElement, "pre"),
+  play: async ({ canvasElement }) => paddingInlineAndExpanded(canvasElement, "pre", false, true),
 };
 export const ImageHasNoContentGutter: Story = {
   render: () => <CatalogImage />,

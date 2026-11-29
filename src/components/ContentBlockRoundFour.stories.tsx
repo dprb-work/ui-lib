@@ -1,5 +1,5 @@
 import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
-import { Bold, Italic } from "lucide-react";
+import { Bold, Italic, RefreshCw } from "lucide-react";
 import { Toolbar } from "radix-ui";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
@@ -363,5 +363,29 @@ export const ArrowKeyFocusShowsTooltip: Story = {
     await browserUserEvent.keyboard("{ArrowRight}");
     expect(query.getByRole("button", { name: "Italic" }), "the arrow key moves focus along the toolbar").toHaveFocus();
     await within(document.body).findByRole("tooltip", { name: "Italic" }, { timeout: 4 * tooltipDelay });
+  },
+};
+
+// Main's scope decision on review R1 (971fad0): D-20261129-035 keeps quiet only focus that a component restores.
+// A consumer that moves focus to a tooltip trigger while nothing is focused still shows the tooltip, as before this PR.
+export const ConsumerFocusShowsTooltip: Story = {
+  render: () => (
+    <div className="flex flex-col items-start gap-3">
+      <p>Runs refresh every five minutes.</p>
+      <IconButton label="Refresh runs"><RefreshCw aria-hidden="true" /></IconButton>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await viewport();
+    const { page } = await browserContext();
+    const query = within(canvasElement);
+    // Park the real pointer off the trigger so only focus can open the tooltip.
+    await page.elementLocator(query.getByText("Runs refresh every five minutes.")).hover();
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    expect(document.activeElement, "nothing is focused before the consumer moves focus").toBe(document.body);
+    const refresh = query.getByRole("button", { name: "Refresh runs" });
+    refresh.focus();
+    expect(refresh).toHaveFocus();
+    await within(document.body).findByRole("tooltip", { name: "Refresh runs" }, { timeout: 4 * tooltipDelay });
   },
 };

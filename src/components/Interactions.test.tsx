@@ -77,11 +77,7 @@ describe("shared interactions", () => {
       expect(screen.getByRole("tooltip", { name: "Delayed help" })).toBeVisible();
 
       fireEvent.keyDown(target, { key: "Escape" });
-      // Keyboard navigation, not script focus: D-20261129-035 keeps focus restored by a component quiet.
-      // This is user-event's Tab sequence; its async wrapper cannot settle under Vitest fake timers.
-      fireEvent.keyDown(document.body, { key: "Tab", code: "Tab" });
       act(() => target.focus());
-      fireEvent.keyUp(target, { key: "Tab", code: "Tab" });
       expect(target).toHaveFocus();
       await act(async () => { vi.advanceTimersByTime(500); });
       expect(screen.getByRole("tooltip", { name: "Delayed help" })).toBeVisible();

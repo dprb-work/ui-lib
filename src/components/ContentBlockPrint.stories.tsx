@@ -50,7 +50,9 @@ export const Document: Story = {
       <p>AFTER_CHART</p>
       <p>BEFORE_TALL</p>
       <ContentBlock label="Tall figure" title="Tall figure caption" expansion="zoom" actions={printActions}>
-        <div>{tallRows.map((row) => <p key={row} className="py-2">{row}</p>)}</div>
+        <div role="region" aria-label="Tall figure rows" tabIndex={0} className="min-h-0 overflow-auto outline-hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]">
+          {tallRows.map((row) => <p key={row} className="py-2">{row}</p>)}
+        </div>
       </ContentBlock>
       <p>AFTER_TALL</p>
       <p>DOCUMENT_END</p>

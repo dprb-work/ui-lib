@@ -112,6 +112,10 @@ export async function checkContentBlockPrint(t, baseUrl, repoRoot) {
             const canvas = globalThis.document.querySelector("canvas");
             return canvas && canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some((channel, index) => index % 4 === 3 && channel > 0);
           });
+          const tallRows = page.getByRole("region", { name: "Tall figure rows", exact: true });
+          await tallRows.focus();
+          await tallRows.press("PageDown");
+          await page.waitForFunction(() => globalThis.document.querySelector('[aria-label="Tall figure rows"]').scrollTop > 0);
           if (expanded) {
             await page.getByRole("region", { name: expanded, exact: true }).getByRole("button", { name: "Expand", exact: true }).click();
             await page.getByRole("dialog", { name: expanded, exact: true }).waitFor();

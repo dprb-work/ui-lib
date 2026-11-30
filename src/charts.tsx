@@ -10,6 +10,8 @@ import {
   Tooltip,
   type ChartDataset,
 } from "chart.js";
+import { ChartColumn, ChartLine, ChevronDown, Table2 } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
 import {
   forwardRef,
   useEffect,
@@ -22,8 +24,9 @@ import {
 } from "react";
 
 import { cn } from "./cn";
-import { Tabs } from "./components/Interactions";
-import { SegmentedControl, type SegmentedControlOption } from "./components/SegmentedControl";
+import { Button } from "./components/Button";
+import { ContentBlock } from "./components/ContentBlock";
+import { MenuItem } from "./components/MenuItem";
 import { tooltipSurfaceClassName } from "./components/tooltipStyles";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -57,7 +60,6 @@ export const SERIES_COLOR_TOKENS = [
   "--color-ui-series-10",
 ] as const;
 
-const SERIES_POINT_STYLES = ["circle", "rect", "triangle", "rectRot", "star", "crossRot"] as const;
 
 export type ChartPalette = {
   accent: string;
@@ -309,11 +311,8 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
             borderSkipped: false,
             borderWidth: props.type === "bar" ? 0 : props.compact ? 2 : 2.5,
             maxBarThickness: 52,
-            pointBackgroundColor: palette.surface,
-            pointBorderColor: palette.accent,
-            pointBorderWidth: props.compact ? 1.5 : 2,
-            pointHoverRadius: 5,
-            pointRadius: props.type === "line" ? props.compact ? 2.5 : 3.5 : 0,
+            pointHoverRadius: 0,
+            pointRadius: 0,
             clip: false,
             tension: 0.24,
           }],
@@ -338,7 +337,7 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
             x: {
               border: { color: palette.grid },
               grid: { display: false },
-              ticks: { color: palette.muted, display: !props.compact, maxRotation: 0, padding: 8 },
+              ticks: { color: palette.foreground, display: !props.compact, maxRotation: 0, padding: 8 },
               title: {
                 display: !props.compact,
                 text: props.xLabel,
@@ -352,7 +351,7 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
               max: props.max,
               border: { display: false },
               grid: { color: palette.grid },
-              ticks: { color: palette.muted, display: !props.compact, padding: 8 },
+              ticks: { color: palette.foreground, display: !props.compact, padding: 8 },
               title: {
                 display: !props.compact,
                 text: props.unit ? `${props.yLabel} (${props.unit})` : props.yLabel,
@@ -698,17 +697,12 @@ export type ChartTimeRange = "day" | "week" | "month" | "all";
 
 export type SeriesChartProps = SeriesPlotProps & {
   id?: string;
-  tabsAriaLabel?: string;
   tableCaption?: string;
   view?: SeriesChartView;
   defaultView?: SeriesChartView;
   onViewChange?: (view: SeriesChartView) => void;
   graphActions?: ReactNode;
   forceMount?: boolean;
-  tabsClassName?: string;
-  tabListClassName?: string;
-  tabTriggerClassName?: string;
-  tabPanelClassName?: string;
   tableClassName?: string;
   /** Epoch milliseconds, one per label in the same order; enables the time-range presets. */
   timestamps?: readonly number[];
@@ -730,9 +724,7 @@ function resolveSeriesPaint(item: ChartSeries, index: number, element: Element |
 function seriesDataset(
   kind: SeriesPlotKind,
   item: ChartSeries,
-  index: number,
   color: string,
-  surface: string,
   compact: boolean,
 ): ChartDataset<"bar" | "line", (number | null)[]> {
   if (kind === "stackedBar") {
@@ -752,12 +744,8 @@ function seriesDataset(
     backgroundColor: "transparent",
     borderColor: color,
     borderWidth: compact ? 2 : 2.5,
-    pointStyle: SERIES_POINT_STYLES[index % SERIES_POINT_STYLES.length],
-    pointBackgroundColor: surface,
-    pointBorderColor: color,
-    pointBorderWidth: compact ? 1.5 : 2,
-    pointHoverRadius: 5,
-    pointRadius: compact ? 2.5 : 3.5,
+    pointHoverRadius: 0,
+    pointRadius: 0,
     clip: false,
     tension: 0.24,
   };
@@ -811,7 +799,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
           data: {
             labels: [...labels],
             datasets: series.map((item, index) =>
-              seriesDataset(kind, item, index, resolvedColors[index] || palette.accent, palette.surface, compact),
+              seriesDataset(kind, item, resolvedColors[index] || palette.accent, compact),
             ),
           },
           options: {
@@ -844,7 +832,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
                 border: { color: palette.grid },
                 grid: { display: false },
                 ticks: {
-                  color: palette.muted,
+                  color: palette.foreground,
                   display: !compact,
                   autoSkip: true,
                   autoSkipPadding: 12,
@@ -866,7 +854,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
                 border: { display: false },
                 grid: { color: palette.grid },
                 ticks: {
-                  color: palette.muted,
+                  color: palette.foreground,
                   display: !compact,
                   maxTicksLimit: 6,
                   padding: 6,
@@ -906,6 +894,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
             aria-label={legendLabel}
             className={cn(
               "flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ui-foreground",
+              kind === "stackedBar" && "order-last",
               legendClassName,
             )}
           >
@@ -956,11 +945,11 @@ const timeRangeWindowMs = {
 } as const satisfies Record<Exclude<ChartTimeRange, "all">, number>;
 
 const timeRangeOptions = [
-  { value: "day", label: "Last 24 hours" },
-  { value: "week", label: "Last week" },
-  { value: "month", label: "Last month" },
-  { value: "all", label: "All" },
-] as const satisfies readonly SegmentedControlOption<ChartTimeRange>[];
+  { value: "month", label: "Last month", shortLabel: "1M" },
+  { value: "week", label: "Last week", shortLabel: "1W" },
+  { value: "day", label: "Last 24 hours", shortLabel: "1D" },
+  { value: "all", label: "All", shortLabel: "All" },
+] as const satisfies readonly { value: ChartTimeRange; label: string; shortLabel: string }[];
 
 type TimeRangeWindow = {
   range: ChartTimeRange;
@@ -998,7 +987,7 @@ function timeRangeWindow(
   };
 }
 
-function ChartTimeRangeSwitch({
+function ChartTimeRangeMenu({
   offersAll,
   value,
   onValueChange,
@@ -1008,13 +997,36 @@ function ChartTimeRangeSwitch({
   onValueChange: (range: ChartTimeRange) => void;
 }) {
   return (
-    <SegmentedControl
-      ariaLabel="Time range"
-      options={offersAll ? timeRangeOptions : timeRangeOptions.filter((option) => option.value !== "all")}
-      value={value}
-      onValueChange={onValueChange}
-      buttonClassName="px-2"
-    />
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
+        <Button variant="ghost" aria-label="Time range" className="shrink-0 text-ui-foreground pointer-coarse:h-11">
+          {timeRangeOptions.find((option) => option.value === value)?.shortLabel}
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          aria-label="Time range"
+          align="end"
+          sideOffset={4}
+          className="z-50 min-w-24 rounded-md border border-ui-border bg-ui-surface p-1 text-sm text-ui-foreground shadow-sm"
+        >
+          {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
+            <MenuItem
+              key={option.value}
+              aria-label={option.label}
+              onSelect={() => onValueChange(option.value)}
+              className={cn(
+                "cursor-pointer rounded px-3 py-2 outline-hidden data-highlighted:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+                value === option.value && "text-ui-accent-link",
+              )}
+            >
+              {option.shortLabel}
+            </MenuItem>
+          ))}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
@@ -1100,10 +1112,6 @@ function SeriesValuesTable({
   );
 }
 
-const seriesChartTabs = [
-  { value: "graph", label: "Graph" },
-  { value: "values", label: "Values" },
-] as const;
 
 const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlotKind }>(
   function SeriesChart(props, ref) {
@@ -1126,17 +1134,12 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
       legendClassName,
       palette,
       ariaLabel,
-      tabsAriaLabel,
       tableCaption,
       view: controlledView,
       defaultView = "graph",
       onViewChange,
       graphActions,
       forceMount = true,
-      tabsClassName,
-      tabListClassName,
-      tabTriggerClassName,
-      tabPanelClassName,
       tableClassName,
       timestamps,
       defaultTimeRange,
@@ -1162,8 +1165,7 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
     const resolvedTableCaption = tableCaption ?? `${yTitle} exact values`;
     const Plot = kind === "stackedBar" ? StackedBarPlot : MultiSeriesLinePlot;
 
-    function handleViewChange(next: string) {
-      if (next !== "graph" && next !== "values") return;
+    function handleViewChange(next: SeriesChartView) {
       if (controlledView === undefined) {
         setUncontrolledView(next);
       }
@@ -1173,49 +1175,67 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
       }
     }
 
+    const graphIcon = kind === "stackedBar" ? <ChartColumn aria-hidden="true" /> : <ChartLine aria-hidden="true" />;
+    const copyText = [
+      [xLabel, ...shownSeries.map((item) => item.label)].join("\t"),
+      ...shownLabels.map((label, index) => [
+        label,
+        ...shownSeries.map((item) => {
+          const value = item.values[index];
+          return value == null || !Number.isFinite(value) ? "—" : format(value);
+        }),
+      ].join("\t")),
+    ].join("\n");
+
     return (
-      <div className={cn("min-w-0", className)} data-ui-multi-series-chart="">
-        {timeWindow && (
-          <div className="mb-2 flex justify-end">
-            <ChartTimeRangeSwitch offersAll={timeWindow.offersAll} value={timeWindow.range} onValueChange={setTimeRange} />
-          </div>
+      <ContentBlock
+        id={id}
+        label={ariaLabel ?? yLabel}
+        title={yTitle}
+        icon={graphIcon}
+        className={className}
+        expansion={activeView === "graph" ? "zoom" : "scroll"}
+        controls={timeWindow && (
+          <ChartTimeRangeMenu offersAll={timeWindow.offersAll} value={timeWindow.range} onValueChange={setTimeRange} />
         )}
-        <Tabs
-          id={id}
-          ariaLabel={tabsAriaLabel ?? `${yLabel} views`}
-          tabs={seriesChartTabs}
-          value={activeView}
-          onValueChange={handleViewChange}
-          className={cn("min-w-0", tabsClassName)}
-          listClassName={cn("overflow-hidden", tabListClassName)}
-          triggerClassName={tabTriggerClassName}
-          panelClassName={cn("min-w-0 pt-2", tabPanelClassName)}
-          forceMount={forceMount}
-        >
-          {(tab) =>
-            tab.value === "graph" ? (
-              <div className="relative min-w-0">
-                <Plot
-                  ref={plotRef}
-                  labels={shownLabels}
-                  series={shownSeries}
-                  xLabel={xLabel}
-                  yLabel={yLabel}
-                  unit={unit}
-                  min={min}
-                  max={max}
-                  compact={compact}
-                  showLegend={showLegend}
-                  legendLabel={legendLabel}
-                  formatValue={customFormat}
-                  plotClassName={plotClassName}
-                  legendClassName={legendClassName}
-                  palette={palette}
-                  ariaLabel={ariaLabel}
-                />
-                {graphActions}
-              </div>
-            ) : (
+        actions={[
+          {
+            kind: "button",
+            label: activeView === "graph" ? "Show values" : "Show graph",
+            icon: activeView === "graph" ? <Table2 aria-hidden="true" /> : graphIcon,
+            onSelect: () => handleViewChange(activeView === "graph" ? "values" : "graph"),
+          },
+          { kind: "copy", label: "Copy values", text: copyText },
+        ]}
+        data-ui-multi-series-chart=""
+      >
+        <div className="flex h-[23rem] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
+          {(forceMount || activeView === "graph") && (
+            <div hidden={activeView !== "graph"} className="relative flex min-h-0 flex-1 flex-col p-3">
+              <Plot
+                ref={plotRef}
+                labels={shownLabels}
+                series={shownSeries}
+                xLabel={xLabel}
+                yLabel={yLabel}
+                unit={unit}
+                min={min}
+                max={max}
+                compact={compact}
+                showLegend={showLegend}
+                legendLabel={legendLabel}
+                formatValue={customFormat}
+                className={cn("min-h-0 flex-1", kind === "stackedBar" ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[auto_minmax(0,1fr)]")}
+                plotClassName={cn("h-full min-h-0 sm:h-full", plotClassName)}
+                legendClassName={legendClassName}
+                palette={palette}
+                ariaLabel={ariaLabel}
+              />
+              {graphActions}
+            </div>
+          )}
+          {(forceMount || activeView === "values") && (
+            <div hidden={activeView !== "values"} className="flex min-h-0 flex-1 flex-col overflow-auto">
               <SeriesValuesTable
                 labels={shownLabels}
                 series={shownSeries}
@@ -1224,10 +1244,10 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
                 format={format}
                 className={tableClassName}
               />
-            )
-          }
-        </Tabs>
-      </div>
+            </div>
+          )}
+        </div>
+      </ContentBlock>
     );
   },
 );

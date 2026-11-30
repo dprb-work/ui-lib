@@ -363,6 +363,10 @@ Content may style its expanded layout with the
 `in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
 remain in the consumer.
 
+Printing uses the inline content and caption, even when the block is expanded.
+The printed block has no viewport height cap, scroll clipping, or content controls.
+Consumers do not need a separate print renderer or expansion state.
+
 `CodeViewport` accepts native `pre` props, including `ref`, and a `wrap` boolean.
 Its scroll container spans the available width. The consumer owns preferences,
 syntax highlighting, line numbers, and streaming behavior.

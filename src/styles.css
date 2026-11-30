@@ -124,6 +124,23 @@
   }
 }
 
+@media print {
+  [data-content-block],
+  [data-content-block-viewport="inline"] {
+    display: block;
+    max-height: none;
+    overflow: visible;
+  }
+
+  [data-content-block-controls] {
+    display: none;
+  }
+
+  [data-content-block-caption] {
+    break-before: avoid;
+  }
+}
+
 .ui-content-data-table {
   display: flex;
   min-height: 0;

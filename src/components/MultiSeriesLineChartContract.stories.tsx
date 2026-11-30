@@ -126,7 +126,7 @@ const meta = {
       expect(points).toHaveLength(weekdays.length);
       for (const point of points) {
         expect(point).toBeInstanceOf(PointElement);
-        if (point instanceof PointElement) expect(point.radius, "Lines have no visible point markers").toBe(0);
+        if (point instanceof PointElement) expect(point.options.radius, "Lines have no visible point markers").toBe(0);
       }
     }
     expect(showValues.getBoundingClientRect().top, "Chart/data action lives below the chart").toBeGreaterThanOrEqual(chartCanvas.getBoundingClientRect().bottom);

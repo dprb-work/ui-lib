@@ -205,10 +205,12 @@ role itself, or redeclare its relationship there. Dark theme values are scoped
 to `.dark` or `[data-theme="dark"]`; override that scope's canonical roles when
 customizing dark colors. Portalled content follows its portal container's scope.
 
-Chart.js still reads `--ui-chart-accent`, `--ui-chart-surface`,
-`--ui-chart-muted` and `--ui-chart-foreground` from the document root.
-Their defaults reference the canonical accent, surface, muted-foreground and
-foreground roles; the grid reads `--color-ui-border`.
+Chart colors use `--ui-chart-accent`, `--ui-chart-muted` and
+`--ui-chart-foreground` from the document root. Their defaults reference the
+canonical accent, muted-foreground and foreground roles; the grid reads
+`--color-ui-border`. `ChartPalette.surface` and `--ui-chart-surface` remain
+accepted palette inputs, but marker-free charts do not currently draw
+surface-colored marks.
 Keep chart palette overrides as named root properties passed through `palette`;
 saved per-slot colors remain consumer-owned. This migration does not add
 scoped chart theme resolution or change saved values.

@@ -10,6 +10,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { URL, fileURLToPath } from "node:url";
 import { after, before, describe, test } from "node:test";
 
+import { checkContentBlockPrint } from "./support/content-block-print.mjs";
+
 const repoRoot = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const readinessTimeout = 120_000;
 const childStopTimeout = 5_000;
@@ -144,7 +146,7 @@ async function canConnect(address, targetPort) {
   });
 }
 
-describe("Storybook dev server security", { timeout: 180_000 }, () => {
+describe("Storybook dev server public contracts", { timeout: 180_000 }, () => {
   before(async () => {
     port = await getFreePort();
     child = spawn("pnpm", ["run", "dev", "--port", String(port)], {
@@ -219,5 +221,9 @@ describe("Storybook dev server security", { timeout: 180_000 }, () => {
         `Expected all frame-ancestors sources for ${path} to be loopback-only.`,
       );
     }
+  });
+
+  test("ContentBlock prints complete inline figures and charts, including expanded and tall content", { timeout: 120_000 }, async (t) => {
+    await checkContentBlockPrint(t, `http://127.0.0.1:${port}`, repoRoot);
   });
 });

@@ -132,6 +132,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Install Storybook browser
         run: pnpm exec playwright install --with-deps chromium
+      - name: Install PDF inspection tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Verify library
         run: pnpm run verify
 

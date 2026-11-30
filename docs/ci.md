@@ -14,13 +14,34 @@ Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, ESLint, strict
 TypeScript, unit tests and the library build. `verify` adds the browser-backed Storybook tests
 and starts `pnpm run dev` to check that the Storybook dev server listens only
-on loopback and refuses framing by foreign sites.
+on loopback and refuses framing by foreign sites, and to print ContentBlock
+documents through headless Chromium's real PDF path.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
 `verify` in the local push hook. Push to `main` keeps the full `verify` as the
 post-merge check. Draft pull requests skip application verification and do not
 satisfy the aggregate check.
+
+## ContentBlock print checks
+
+The Node browser check requires the locked pnpm dependencies, Playwright's
+Chromium (`pnpm exec playwright install chromium`), and Poppler's `pdftotext`
+and `pdftoppm` executables (`poppler-utils` on Ubuntu). Missing tools fail the
+check rather than skipping PDF verification. PDF, PNG, and RGB PPM evidence
+is retained in a unique `.scratch/playwright/content-block-print-*` directory.
+The assertions check rendered image/chart pixels, captions, document order,
+all tall-content rows, and the absence of printed controls and fixed overlays.
+They do not prescribe expansion state after printing.
+
+Focused verification from the worktree:
+
+```bash
+mkdir -p .scratch/tmp .scratch/playwright
+TMPDIR="$PWD/.scratch/tmp" GATE_MAX_SECONDS=900 \
+  /home/jason/.local/state/soul/orchestrator/bin/gate \
+  node --test --test-name-pattern='ContentBlock prints' tests/storybook-dev-server.test.mjs
+```
 
 ## Dead-code checks
 

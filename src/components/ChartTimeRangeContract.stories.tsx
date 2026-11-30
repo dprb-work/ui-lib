@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Chart as RenderedChart } from "chart.js";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright";
 
 import { StackedBarChart } from "../charts";
 import { modelUsageLabels, modelUsageSeries, modelUsageTimestamps } from "../test/fixtures/model-usage";

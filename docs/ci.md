@@ -14,13 +14,35 @@ Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, ESLint, strict
 TypeScript, unit tests and the library build. `verify` adds the browser-backed Storybook tests
 and starts `pnpm run dev` to check that the Storybook dev server listens only
-on loopback and refuses framing by foreign sites.
+on loopback and refuses framing by foreign sites, and to print ContentBlock
+documents through headless Chromium's real PDF path.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
 `verify` in the local push hook. Push to `main` keeps the full `verify` as the
 post-merge check. Draft pull requests skip application verification and do not
 satisfy the aggregate check.
+
+## ContentBlock print checks
+
+The Node browser check requires the locked pnpm dependencies, Playwright's
+Chromium (`pnpm exec playwright install chromium`), and Poppler's `pdftotext`
+and `pdftoppm` executables (`poppler-utils` on Ubuntu). Missing tools fail the
+check rather than skipping PDF verification. PDF, PNG, and RGB PPM evidence
+is retained in a unique `.scratch/playwright/content-block-print-*` directory.
+The assertions locate rendered image/chart pixels between the surrounding
+document text, require each caption and every tall-content row once in order,
+and exclude the fixture's action marker from the PDF. Expanded tall content
+is printed with both reduced and default motion. No assertion prescribes
+expansion state after printing.
+
+Focused verification from the worktree:
+
+```bash
+mkdir -p .scratch/tmp .scratch/playwright
+TMPDIR="$PWD/.scratch/tmp" \
+  node --test --test-name-pattern='ContentBlock prints' tests/storybook-dev-server.test.mjs
+```
 
 ## Dead-code checks
 
@@ -78,9 +100,11 @@ Without `origin/main` it runs the full `verify`.
 
 ## Aggregate
 
-Title/body-only pull-request edits take the metadata-only route and do not
-create or satisfy the stable aggregate check. Ready-for-review and
-converted-to-draft transitions run the normal policy route.
+Pull-request title and description edits do not trigger verification: a newer
+skipped run can shadow the required check for the same head and block merging.
+Ready-for-review and converted-to-draft transitions still run the normal route.
+After correcting a title or retargeting a base branch, push a new commit to
+refresh verification; edits alone do not re-evaluate the previous result.
 
 The aggregate requires the selected check to succeed for the current pull
 request head and base, or the current `main` head. Skipped or stale checks do

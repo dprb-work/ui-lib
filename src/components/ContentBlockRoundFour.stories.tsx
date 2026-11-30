@@ -3,7 +3,7 @@ import { Bold, Italic, RefreshCw } from "lucide-react";
 import { Toolbar } from "radix-ui";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
 import { Button } from "./Button";

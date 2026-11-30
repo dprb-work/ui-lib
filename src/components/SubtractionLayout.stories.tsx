@@ -1,6 +1,6 @@
 import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright";
 
 import storybookHostHtml from "../../node_modules/storybook/assets/server/base-preview-head.html?raw";
 import controlsMeta, { BinaryControls, Inputs } from "./Controls.stories";

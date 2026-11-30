@@ -371,6 +371,10 @@ Content may style its expanded layout with the
 `in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
 remain in the consumer.
 
+Printing uses the inline content and caption, even when the block is expanded.
+The printed block has no viewport height cap, scroll clipping, or content controls.
+Consumers do not need a separate print renderer or expansion state.
+
 `CodeViewport` accepts native `pre` props, including `ref`, and a `wrap` boolean.
 Its scroll container spans the available width. The consumer owns preferences,
 syntax highlighting, line numbers, and streaming behavior.
@@ -475,6 +479,10 @@ corepack pnpm run dev
 ```
 
 Storybook is the component catalog and browser verification surface.
+
+Unit and Storybook tests use Vitest 5.1.2. Browser tests run Chromium through
+`@vitest/browser-playwright`; all Storybook packages are coordinated at 10.6.9.
+Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.
 
 ### Input, select and tab defaults
 

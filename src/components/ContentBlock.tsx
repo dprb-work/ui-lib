@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { cn } from "../cn";
 import { fittedView, ZoomControls, type ZoomView, ZoomViewport } from "./ContentZoom";
@@ -156,6 +157,7 @@ export function ContentBlock({
 }: ContentBlockProps) {
   // While expanded, the inline viewport keeps its height so the page does not jump.
   const [expandedFrom, setExpandedFrom] = useState<number | null>(null);
+  const [printing, setPrinting] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const expanded = expandedFrom !== null;
 
@@ -165,6 +167,19 @@ export function ContentBlock({
     const onPopState = () => setExpandedFrom(null);
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
+  }, [expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    // The browser snapshots the DOM immediately after beforeprint, before batched updates.
+    const beforePrint = () => flushSync(() => setPrinting(true));
+    const afterPrint = () => setPrinting(false);
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
+    };
   }, [expanded]);
 
   function onExpandedChange(open: boolean) {
@@ -182,7 +197,7 @@ export function ContentBlock({
   const expand = expansion && (
     <Dialog
       unstyled
-      open={expanded}
+      open={expanded && !printing}
       onOpenChange={onExpandedChange}
       title={label}
       titleClassName="sr-only"
@@ -197,8 +212,8 @@ export function ContentBlock({
           <Maximize2 aria-hidden="true" />
         </IconButton>
       }
-      overlayClassName="fixed inset-0 z-40 bg-black/90"
-      contentClassName="ui-content-block-motion fixed inset-0 z-50 flex flex-col overflow-hidden bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:inset-auto sm:top-[5dvh] sm:left-[5vw] sm:h-[90dvh] sm:w-[90vw] sm:rounded-lg sm:border sm:border-ui-border"
+      overlayClassName="fixed inset-0 z-40 bg-black/90 print:hidden"
+      contentClassName="ui-content-block-motion fixed inset-0 z-50 flex flex-col overflow-hidden bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:inset-auto sm:top-[5dvh] sm:left-[5vw] sm:h-[90dvh] sm:w-[90vw] sm:rounded-lg sm:border sm:border-ui-border print:hidden"
     >
       <ExpandedBody {...caption} expansion={expansion} onClose={() => onExpandedChange(false)}>
         {children}
@@ -218,7 +233,7 @@ export function ContentBlock({
     >
       {/* A flex column, so content with its own scroller (min-h-0 overflow-auto) shrinks to the cap and owns its scrollbars. */}
       <div ref={viewport} data-content-block-viewport="inline" className="flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background">
-        {expanded ? <div style={{ height: expandedFrom }} /> : children}
+        {expanded && !printing ? <div style={{ height: expandedFrom }} /> : children}
       </div>
       <CaptionBar {...caption} mode="inline" zoom={null} toggle={expand} />
     </section>

@@ -1,6 +1,6 @@
 import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
 import { CodeBlock } from "../chat/content/CodeBlock";
@@ -20,14 +20,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-type CodeDOMSnapshot = {
-  strings: string[];
-  documents: {
-    documentURL: number;
-    frameId: number;
-    nodes: { nodeName: number[]; backendNodeId: number[] };
-  }[];
-};
 type AccessibleNode = {
   nodeId: string;
   backendDOMNodeId?: number;
@@ -143,10 +135,10 @@ async function expectAccessibleSource(container: HTMLElement) {
   const session = cdp();
   const code = container.querySelector("pre code")!;
   const ordinal = Array.from(document.querySelectorAll("pre code")).indexOf(code);
-  const snapshot: CodeDOMSnapshot = await session.send("DOMSnapshot.captureSnapshot", { computedStyles: [] });
+  const snapshot = await session.send("DOMSnapshot.captureSnapshot", { computedStyles: [] });
   const doc = snapshot.documents.find((entry) => snapshot.strings[entry.documentURL] === document.URL)!;
-  const codeIndices = doc.nodes.nodeName.flatMap((name, index) => snapshot.strings[name] === "CODE" ? [index] : []);
-  const backendId = doc.nodes.backendNodeId[codeIndices[ordinal]!]!;
+  const codeIndices = doc.nodes.nodeName!.flatMap((name, index) => snapshot.strings[name] === "CODE" ? [index] : []);
+  const backendId = doc.nodes.backendNodeId![codeIndices[ordinal]!]!;
   const { nodes }: { nodes: AccessibleNode[] } = await session.send("Accessibility.getFullAXTree", { frameId: snapshot.strings[doc.frameId]! });
   const root = nodes.find((node) => node.backendDOMNodeId === backendId);
   expect(root, "code is exposed to assistive technology").toBeDefined();

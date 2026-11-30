@@ -887,7 +887,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
     }, [compact, customFormat, kind, labels, max, min, paletteOverrides, series, unit, xLabel, yLabel]);
 
     return (
-      <div ref={host} className={cn("grid min-w-0 grid-cols-1 gap-3", className)} data-ui-multi-series-plot="">
+      <div ref={host} className={cn("flex min-w-0 flex-col gap-3", className)} data-ui-multi-series-plot="">
         {shouldShowLegend && (
           <ul
             data-ui-chart-legend=""
@@ -1226,8 +1226,8 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
                 showLegend={showLegend}
                 legendLabel={legendLabel}
                 formatValue={customFormat}
-                className={cn("min-h-0 flex-1", kind === "stackedBar" ? "grid-rows-[minmax(0,1fr)_auto]" : "grid-rows-[auto_minmax(0,1fr)]")}
-                plotClassName={cn("h-full min-h-0 sm:h-full", plotClassName)}
+                className="min-h-0 flex-1"
+                plotClassName={cn("h-full min-h-0 flex-1 sm:h-full", plotClassName)}
                 legendClassName={legendClassName}
                 palette={palette}
                 ariaLabel={ariaLabel}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright/context";
 
 import { MultiSeriesLineChart, type ChartSeries } from "../charts";
 

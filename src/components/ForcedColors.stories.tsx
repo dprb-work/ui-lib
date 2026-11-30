@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright/context";
 
 import { Switch } from "./BinaryControls";
 import { ColorSelector } from "./ColorSelector";

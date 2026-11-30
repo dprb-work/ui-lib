@@ -2,7 +2,7 @@ import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright/context";
 
 import { Badge, Button, StatusPanel } from "../index";
 import colorPaletteMeta, { FullSpectrum, SemanticColors } from "./ColorPalette.stories";

@@ -1,6 +1,6 @@
 import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright/context";
 
 import { AttachmentViewer } from "../chat/content/AttachmentViewer";
 import { ChartOutput } from "../chat/content/ChartOutput";

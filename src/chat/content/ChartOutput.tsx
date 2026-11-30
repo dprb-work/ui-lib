@@ -129,40 +129,25 @@ export function ChartOutput({
                   );
                 })
               ) : (
-                <>
-                  <polyline
-                    points={coordinates}
-                    fill="none"
-                    className="stroke-ui-accent"
-                    strokeWidth="2"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  {valid.map((point, index) => (
-                    <circle
-                      key={point.label}
-                      cx={
-                        valid.length === 1
-                          ? 50
-                          : 8 + (index * 84) / (valid.length - 1)
-                      }
-                      cy={yFor(point.value)}
-                      r="2"
-                      className="fill-ui-accent"
-                    />
-                  ))}
-                </>
+                <polyline
+                  points={coordinates}
+                  fill="none"
+                  className="stroke-ui-accent"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                />
               )}
               <text
                 x="2"
                 y="12"
-                className="fill-ui-muted-foreground text-[5px]"
+                className="fill-ui-foreground text-[5px]"
               >
                 {maximum} {unit}
               </text>
               <text
                 x="2"
                 y="94"
-                className="fill-ui-muted-foreground text-[5px]"
+                className="fill-ui-foreground text-[5px]"
               >
                 {minimum} {unit}
               </text>

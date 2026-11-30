@@ -121,14 +121,16 @@ const meta = {
     }
     const rendered = RenderedChart.getChart(chartCanvas)!;
     expect(rendered).toBeDefined();
-    for (let index = 0; index < count; index++) {
-      const points = rendered.getDatasetMeta(index).data;
-      expect(points).toHaveLength(weekdays.length);
-      for (const point of points) {
-        expect(point).toBeInstanceOf(PointElement);
-        if (point instanceof PointElement) expect(point.options.radius, "Lines have no visible point markers").toBe(0);
+    await waitFor(() => {
+      for (let index = 0; index < count; index++) {
+        const points = rendered.getDatasetMeta(index).data;
+        expect(points).toHaveLength(weekdays.length);
+        for (const point of points) {
+          expect(point).toBeInstanceOf(PointElement);
+          if (point instanceof PointElement) expect(point.options.radius, "Connected lines have no resting point markers").toBe(0);
+        }
       }
-    }
+    });
     expect(showValues.getBoundingClientRect().top, "Chart/data action lives below the chart").toBeGreaterThanOrEqual(chartCanvas.getBoundingClientRect().bottom);
 
     await userEvent.keyboard("{Enter}");

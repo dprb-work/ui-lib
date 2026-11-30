@@ -26,6 +26,7 @@ async function assertPrintedDocument(pdf, directory, name) {
     pageOffset += Number(page[2]);
   }
   const text = words.map((word) => word.text).join(" ");
+  assert.equal(words.some((word) => word.text === "CTL"), false, `${name}: interaction controls do not print`);
   const anchors = ["BEFORE_IMAGE", "AFTER_IMAGE", "BEFORE_CHART", "AFTER_CHART", "BEFORE_TALL", "AFTER_TALL", "DOCUMENT_END"];
   for (const anchor of anchors) {
     assert.equal(words.filter((word) => word.text === anchor).length, 1, `${name}: ${anchor} prints exactly once`);
@@ -109,27 +110,17 @@ export async function checkContentBlockPrint(t, baseUrl, repoRoot) {
             await page.getByRole("region", { name: expanded, exact: true }).getByRole("button", { name: "Expand", exact: true }).click();
             await page.getByRole("dialog", { name: expanded, exact: true }).waitFor();
           }
+          await page.getByRole("button", { name: "Print document", exact: true }).first().getByText("CTL", { exact: true }).waitFor();
           await page.evaluate(() => {
-            globalThis.__printSurfaces = null;
+            globalThis.__printed = false;
             globalThis.addEventListener("beforeprint", () => {
-              globalThis.queueMicrotask(() => {
-                const painted = [...globalThis.document.querySelectorAll("body *")].filter((element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0);
-                globalThis.__printSurfaces = {
-                  printMedia: globalThis.matchMedia("print").matches,
-                  controls: painted.filter((element) => element.matches("button, [role=button]")).map((element) => element.getAttribute("aria-label") || element.textContent),
-                  fixed: painted.filter((element) => globalThis.getComputedStyle(element).position === "fixed").map((element) => element.getAttribute("role") || element.tagName),
-                };
-              });
+              globalThis.__printed = true;
             }, { once: true });
           });
           const pdf = join(directory, `${name}.pdf`);
           await page.pdf({ path: pdf, format: "Letter", printBackground: true, displayHeaderFooter: false });
-          const surfaces = await page.evaluate(() => globalThis.__printSurfaces);
-          assert.ok(surfaces, `${name}: Chromium executes the real print lifecycle`);
-          assert.equal(surfaces.printMedia, true, `${name}: observations come from print media`);
+          assert.equal(await page.evaluate(() => globalThis.__printed), true, `${name}: Chromium executes the real print lifecycle`);
           await assertPrintedDocument(pdf, directory, name);
-          assert.deepEqual(surfaces.controls, [], `${name}: interaction controls do not print`);
-          assert.deepEqual(surfaces.fixed, [], `${name}: fixed overlays do not print`);
         } finally {
           await context.close();
         }

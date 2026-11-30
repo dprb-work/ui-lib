@@ -1015,6 +1015,7 @@ function ChartTimeRangeMenu({
             <MenuItem
               key={option.value}
               aria-label={option.label}
+              aria-current={value === option.value ? "true" : undefined}
               onSelect={() => onValueChange(option.value)}
               className={cn(
                 "cursor-pointer rounded px-3 py-2 outline-hidden data-highlighted:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",

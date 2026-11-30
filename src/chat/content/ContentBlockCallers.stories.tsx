@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser-playwright/context";
+import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "./ChartOutput";
 import { ChatPresentationProvider } from "./ChatPresentation";

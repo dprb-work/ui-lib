@@ -2,7 +2,7 @@ import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
-import type {} from "@vitest/browser-playwright/context";
+import type {} from "@vitest/browser-playwright";
 
 import { ComposerFrame } from "../chat/composer/ComposerFrame";
 import { ComposerInput } from "../chat/composer/ComposerInput";

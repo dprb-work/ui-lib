@@ -39,7 +39,7 @@ const semanticTokens: ColorToken[] = [
 
 const chartTokens: ColorToken[] = [
   { name: "Chart accent", variable: "--ui-chart-accent", use: "Series, points, and statistical marks" },
-  { name: "Chart surface", variable: "--ui-chart-surface", use: "Point fills and chart-ground contrast" },
+  { name: "Chart surface", variable: "--ui-chart-surface", use: "Surface palette input; not drawn by marker-free charts" },
   { name: "Chart muted", variable: "--ui-chart-muted", use: "Axes, ticks, and secondary labels" },
   { name: "Chart foreground", variable: "--ui-chart-foreground", use: "Primary chart labels and marks" },
 ];

@@ -25,7 +25,7 @@ describe("multi-series chart contracts", () => {
     expect(SERIES_COLOR_TOKENS).toEqual(Array.from({ length: 10 }, (_, index) => `--color-ui-series-${index + 1}`));
   });
 
-  test("renders graph controls, the complete legend, the accessible chart, and graph actions", () => {
+  test("renders footer actions without top tabs, the complete legend, and the accessible chart", () => {
     render(
       <MultiSeriesLineChart
         labels={labels}
@@ -38,8 +38,8 @@ describe("multi-series chart contracts", () => {
       />,
     );
 
-    expect(screen.getByRole("tab", { name: "Graph" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tab", { name: "Values" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    expect(screen.getByRole("button", { name: "Show values" })).toBeVisible();
     expect(screen.getByRole("img", { name: "Weekly usage" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Download chart" })).toBeVisible();
 
@@ -50,7 +50,7 @@ describe("multi-series chart contracts", () => {
   test("shows semantic values with percentage formatting and em dashes for null points", async () => {
     render(<MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Usage" unit="%" tableCaption="Weekly usage values" />);
 
-    await userEvent.click(screen.getByRole("tab", { name: "Values" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show values" }));
     const table = screen.getByRole("table");
     expect(within(table).getByText("Weekly usage values")).toBeInTheDocument();
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Day", "Requests", "Errors", "Timeouts"]);
@@ -82,29 +82,32 @@ describe("multi-series chart contracts", () => {
     expect(screen.getByRole("cell", { name: "~64" })).toBeInTheDocument();
   });
 
-  test("supports keyboard tab switching in both directions", async () => {
-    render(<MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Usage" />);
-    const graph = screen.getByRole("tab", { name: "Graph" });
-    graph.focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(screen.getByRole("tab", { name: "Values" })).toHaveAttribute("aria-selected", "true");
+  test("switches chart/data through keyboard-operated footer actions in both directions", async () => {
+    const user = userEvent.setup();
+    render(<MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Usage" ariaLabel="Weekly usage" />);
+    const showValues = screen.getByRole("button", { name: "Show values" });
+    showValues.focus();
+    await user.keyboard("{Enter}");
     expect(screen.getByRole("table")).toBeVisible();
-    await userEvent.keyboard("{ArrowLeft}");
-    expect(graph).toHaveAttribute("aria-selected", "true");
-    expect(document.querySelector("[data-ui-chart] canvas")).toBeInTheDocument();
+    const showGraph = screen.getByRole("button", { name: "Show graph" });
+    showGraph.focus();
+    await user.keyboard(" ");
+    expect(screen.getByRole("img", { name: "Weekly usage" })).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
-  test("keeps controlled tab state with the caller and reports requested changes", async () => {
+  test("keeps controlled view state with the caller and reports requested changes", async () => {
     const onViewChange = vi.fn();
     const { rerender } = render(
       <MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Usage" view="graph" onViewChange={onViewChange} />,
     );
 
-    await userEvent.click(screen.getByRole("tab", { name: "Values" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show values" }));
     expect(onViewChange).toHaveBeenCalledWith("values");
-    expect(screen.getByRole("tab", { name: "Graph" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show values" })).toBeVisible();
     rerender(<MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Usage" view="values" onViewChange={onViewChange} />);
-    expect(screen.getByRole("tab", { name: "Values" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Show graph" })).toBeVisible();
     expect(screen.getByRole("table")).toBeVisible();
   });
 

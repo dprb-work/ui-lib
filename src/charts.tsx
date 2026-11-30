@@ -9,6 +9,7 @@ import {
   PointElement,
   Tooltip,
   type ChartDataset,
+  type ScriptableContext,
 } from "chart.js";
 import { ChartColumn, ChartLine, ChevronDown, Table2 } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
@@ -287,6 +288,14 @@ function watchTheme(render: () => void, element?: Element | null) {
   };
 }
 
+const LINE_POINT_RADIUS = 3;
+
+function linePointRadius({ dataset, dataIndex }: ScriptableContext<"line">): number {
+  const values = dataset.data;
+  const connected = Number.isFinite(values[dataIndex - 1]) || Number.isFinite(values[dataIndex + 1]);
+  return connected ? 0 : LINE_POINT_RADIUS;
+}
+
 export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(function CartesianChart(props, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const tooltip = useRef<HTMLDivElement>(null);
@@ -311,8 +320,11 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
             borderSkipped: false,
             borderWidth: props.type === "bar" ? 0 : props.compact ? 2 : 2.5,
             maxBarThickness: 52,
-            pointHoverRadius: 0,
-            pointRadius: 0,
+            pointBackgroundColor: palette.accent,
+            pointBorderWidth: 0,
+            pointHoverBackgroundColor: palette.accent,
+            pointHoverRadius: LINE_POINT_RADIUS,
+            pointRadius: linePointRadius,
             clip: false,
             tension: 0.24,
           }],
@@ -744,8 +756,11 @@ function seriesDataset(
     backgroundColor: "transparent",
     borderColor: color,
     borderWidth: compact ? 2 : 2.5,
-    pointHoverRadius: 0,
-    pointRadius: 0,
+    pointBackgroundColor: color,
+    pointBorderWidth: 0,
+    pointHoverBackgroundColor: color,
+    pointHoverRadius: LINE_POINT_RADIUS,
+    pointRadius: linePointRadius,
     clip: false,
     tension: 0.24,
   };

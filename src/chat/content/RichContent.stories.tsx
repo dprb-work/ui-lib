@@ -61,6 +61,14 @@ export const LineChart: Story = {
   ),
 };
 
+export const MarkdownLineMarkers: Story = {
+  render: () => (
+    <AssistantMarkdown
+      content={`::chart{title="Latency over time" type="line" unit="ms" points='[{"label":"Monday","value":42},{"label":"Tuesday","value":18},{"label":"Wednesday","value":67}]' markers}`}
+    />
+  ),
+};
+
 export const FragmentTitleLink: Story = {
   render: () => <ChatBlock title="Details" href="#details"><p id="details">Linked details</p></ChatBlock>,
   play: async ({ canvasElement }) => {

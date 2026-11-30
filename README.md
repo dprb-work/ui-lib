@@ -209,8 +209,8 @@ Chart colors use `--ui-chart-accent`, `--ui-chart-muted` and
 `--ui-chart-foreground` from the document root. Their defaults reference the
 canonical accent, muted-foreground and foreground roles; the grid reads
 `--color-ui-border`. `ChartPalette.surface` and `--ui-chart-surface` remain
-accepted palette inputs, but marker-free charts do not currently draw
-surface-colored marks.
+accepted palette inputs, but chart point markers use the series color rather
+than the surface color.
 Keep chart palette overrides as named root properties passed through `palette`;
 saved per-slot colors remain consumer-owned. This migration does not add
 scoped chart theme resolution or change saved values.
@@ -220,8 +220,11 @@ Blue, Amber, Violet, Rose, Magenta, Pearl and Copper in dark; `600` and `750`
 for Green, Amber and Blue; and `50` and `950` for Green, Amber and Blue.
 `--color-ui-series-1..10` follow this order: Blue, Amber, Green, Violet, Rose, Olive,
 Cyan, Magenta, Copper and Pearl. Utilities include `bg-ui-series-1` and `stroke-ui-series-1`.
-`MultiSeriesLineChart` plots line series without point markers using `--color-ui-series-1..10`
-in order (wrapping modulo 10), with a neutral-text legend.
+`MultiSeriesLineChart` uses `--color-ui-series-1..10` in order (wrapping modulo 10),
+with a neutral-text legend. Connected lines have no resting point markers;
+hovering an x position reveals its points without requiring a hit on a point.
+Isolated values always show a dot, including single-value ranges and values
+separated from their neighbors by null gaps.
 It composes `ContentBlock`: the footer contains chart/data, copy, and expand actions.
 `MultiSeriesLinePlot` provides the legend and canvas without a container or controls.
 `StackedBarChart` and `StackedBarPlot` stack series per label and place the legend below the plot.
@@ -234,6 +237,17 @@ The graph and table share the selected range, anchored at the latest timestamp r
 The former tab presentation props (`tabsAriaLabel`, `tabsClassName`, `tabListClassName`,
 `tabTriggerClassName`, `tabPanelClassName`) are removed with the top tabs.
 Custom ranges and pagination are out of scope.
+
+Chat `ChartOutput` line charts follow the same resting and hover behavior.
+Set `markers={true}` to show all their points. In an `AssistantMarkdown` chart
+directive, use `markers="true"` (or a bare `markers` attribute) to opt in;
+omit it or use `markers="false"` for the default:
+
+```markdown
+::chart{title="Latency" type="line" unit="ms" points='[{"label":"Mon","value":42},{"label":"Tue","value":18}]' markers="true"}
+```
+
+The marker setting does not change bar charts or the exact values table.
 Use `StatusMessage` for icon-plus-text status feedback. `StatusPanel` owns the gap between its
 optional icon and title, and input error messages own their decorative error
 icon. These components use the shared `--spacing-ui-icon-text` theme token through

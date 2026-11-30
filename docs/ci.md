@@ -30,16 +30,17 @@ Chromium (`pnpm exec playwright install chromium`), and Poppler's `pdftotext`
 and `pdftoppm` executables (`poppler-utils` on Ubuntu). Missing tools fail the
 check rather than skipping PDF verification. PDF, PNG, and RGB PPM evidence
 is retained in a unique `.scratch/playwright/content-block-print-*` directory.
-The assertions check rendered image/chart pixels, captions, document order,
-all tall-content rows, and the absence of printed controls and fixed overlays.
-They do not prescribe expansion state after printing.
+The assertions locate rendered image/chart pixels between the surrounding
+document text, require each caption and every tall-content row once in order,
+and exclude the fixture's action marker from the PDF. Expanded tall content
+is printed with both reduced and default motion. No assertion prescribes
+expansion state after printing.
 
 Focused verification from the worktree:
 
 ```bash
 mkdir -p .scratch/tmp .scratch/playwright
-TMPDIR="$PWD/.scratch/tmp" GATE_MAX_SECONDS=900 \
-  /home/jason/.local/state/soul/orchestrator/bin/gate \
+TMPDIR="$PWD/.scratch/tmp" \
   node --test --test-name-pattern='ContentBlock prints' tests/storybook-dev-server.test.mjs
 ```
 

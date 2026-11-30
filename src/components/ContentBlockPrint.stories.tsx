@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { CartesianChart } from "../charts";
+import "../test/fixtures/content-block-print.css";
 import { ContentBlock, type ContentBlockAction } from "./ContentBlock";
 
 const diagram = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240"><rect width="480" height="60" fill="rgb(220,40,150)"/><path d="M20 120h440" stroke="black" stroke-width="4"/><rect y="180" width="480" height="60" fill="rgb(230,110,20)"/></svg>`)}`;
@@ -42,7 +43,7 @@ export const Document: Story = {
             min={0}
             max={100}
             ariaLabel="Delivery coverage"
-            palette={{ accent: "rgb(30,90,220)" }}
+            palette={{ accent: "--content-block-print-chart-ink" }}
           />
         </div>
       </ContentBlock>

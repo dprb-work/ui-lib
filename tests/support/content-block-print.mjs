@@ -93,9 +93,15 @@ export async function checkContentBlockPrint(t, baseUrl, repoRoot) {
   t.diagnostic(`Print artifacts: ${directory}`);
   const browser = await chromium.launch({ headless: true });
   try {
-    for (const [name, expanded] of [["ordinary", null], ["expanded-image", "Pipeline figure"], ["expanded-chart", "Delivery chart"], ["expanded-tall", "Tall figure"]]) {
+    for (const [name, expanded, reducedMotion] of [
+      ["ordinary", null, "reduce"],
+      ["expanded-image", "Pipeline figure", "reduce"],
+      ["expanded-chart", "Delivery chart", "reduce"],
+      ["expanded-tall", "Tall figure", "reduce"],
+      ["expanded-tall-default-motion", "Tall figure", "no-preference"],
+    ]) {
       await t.test(name, async () => {
-        const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light", reducedMotion: "reduce" });
+        const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light", reducedMotion });
         try {
           const page = await context.newPage();
           await page.goto(`${baseUrl}/iframe.html?id=components-contentblock-print--document&viewMode=story`);

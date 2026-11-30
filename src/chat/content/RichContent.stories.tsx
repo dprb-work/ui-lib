@@ -47,6 +47,21 @@ export const Chart: Story = {
   ),
 };
 
+export const LineChart: Story = {
+  render: () => (
+    <ChartOutput
+      title="Latency over time"
+      unit="ms"
+      type="line"
+      points={[
+        { label: "Monday", value: 42 },
+        { label: "Tuesday", value: 18 },
+        { label: "Wednesday", value: 67 },
+      ]}
+    />
+  ),
+};
+
 export const Deletion: Story = {
   render: () => (
     <FileDeletion

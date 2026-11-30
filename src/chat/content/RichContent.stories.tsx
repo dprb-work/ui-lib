@@ -62,6 +62,14 @@ export const LineChart: Story = {
   ),
 };
 
+export const MarkdownLineMarkers: Story = {
+  render: () => (
+    <AssistantMarkdown
+      content={`::chart{title="Latency over time" type="line" unit="ms" points='[{"label":"Monday","value":42},{"label":"Tuesday","value":18},{"label":"Wednesday","value":67}]' markers}`}
+    />
+  ),
+};
+
 export const Deletion: Story = {
   render: () => (
     <FileDeletion

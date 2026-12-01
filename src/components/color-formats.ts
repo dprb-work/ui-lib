@@ -4,7 +4,7 @@ export type RgbColor = Readonly<{
   blue: number;
 }>;
 
-export type ColorFormatId = "hex" | "rgb" | "hsl" | "oklch";
+type ColorFormatId = "hex" | "rgb" | "hsl" | "oklch";
 
 export type ColorFormat = Readonly<{
   id: ColorFormatId;

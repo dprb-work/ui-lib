@@ -472,6 +472,9 @@ corepack pnpm run dev
 
 Storybook is the component catalog and browser verification surface.
 
+The Tooltip reduced-motion story loads Vitest's browser context only when its
+hidden play function runs. The static catalog does not require a Vitest runner.
+
 Unit and Storybook tests use Vitest 5.1.2. Browser tests run Chromium through
 `@vitest/browser-playwright`; all Storybook packages are coordinated at 10.6.9.
 Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.

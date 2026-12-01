@@ -3,7 +3,7 @@ import { Search, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { expect, fireEvent, waitFor, within } from "storybook/test";
 import type { CDPSession, UserEvent } from "@vitest/browser/context";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright";
 
 import { ComposerFrame } from "../chat/composer/ComposerFrame";
 import { ComposerInput } from "../chat/composer/ComposerInput";

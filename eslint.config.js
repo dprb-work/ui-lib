@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["dist", "node_modules", "storybook-static"],
+    ignores: ["dist", "node_modules", "storybook-static", ".scratch"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -32,7 +32,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["vite.config.ts"],
+    files: ["vite.config.ts", "scripts/**/*.mjs"],
     languageOptions: {
       globals: globals.node,
     },

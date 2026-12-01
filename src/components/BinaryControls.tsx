@@ -37,7 +37,7 @@ export function Switch({ label, className, tooltip, ref, ...switchProps }: Switc
           snapped box and anti-aliases the circle there, keeping both gaps equal at any scale. */}
       <svg aria-hidden="true" viewBox="0 0 36 20" className="pointer-events-none absolute inset-0 size-full">
         <RadixSwitch.Thumb asChild>
-          <circle cx="10" cy="10" r="8" className="fill-ui-surface transition-transform data-[state=checked]:translate-x-4" />
+          <circle cx="10" cy="10" r="8" className="fill-ui-surface transition-transform data-[state=checked]:translate-x-4 forced-colors:forced-color-adjust-none forced-colors:fill-[ButtonText]" />
         </RadixSwitch.Thumb>
       </svg>
     </RadixSwitch.Root>

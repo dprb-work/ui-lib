@@ -49,7 +49,8 @@
     "prepare": "pnpm run build",
     "typecheck": "tsc -b",
     "check:base-deps": "python3 scripts/check_base_deps.py && node --import ./scripts/test-scratch.mjs --test scripts/check-base-deps.node-test.mjs",
-    "verify:fast": "pnpm run check:base-deps && eslint . && tsc -b && vitest run --project=unit && pnpm run build",
+    "check:dead-code": "uv run --locked --no-sync python scripts/check_dead_code.py",
+    "verify:fast": "pnpm run check:base-deps && pnpm run check:dead-code && eslint . && tsc -b && vitest run --project=unit && pnpm run build",
     "verify": "pnpm run verify:fast && STORYBOOK_DISABLE_TELEMETRY=1 vitest run --project=storybook && node --import ./scripts/test-scratch.mjs --test tests/storybook-dev-server.test.mjs"
   },
   "dependencies": {
@@ -99,6 +100,7 @@
     "@types/hast": "^3.0.5",
     "@types/katex": "^0.16.8",
     "@types/mdast": "^4.0.4",
+    "knip": "6.48.0",
     "katex": "^0.18.7",
     "lowlight": "^3.3.0",
     "mdast-util-directive": "^3.1.0",
@@ -111,11 +113,11 @@
     "unist-util-visit": "^5.1.0",
     "@tanstack/react-table": "9.1.2",
     "@eslint/js": "^10.0.1",
-    "@storybook/addon-a11y": "10.6.2",
-    "@storybook/addon-docs": "10.6.2",
-    "@storybook/addon-themes": "10.6.2",
-    "@storybook/addon-vitest": "10.6.2",
-    "@storybook/react-vite": "10.6.2",
+    "@storybook/addon-a11y": "10.6.9",
+    "@storybook/addon-docs": "10.6.9",
+    "@storybook/addon-themes": "10.6.9",
+    "@storybook/addon-vitest": "10.6.9",
+    "@storybook/react-vite": "10.6.9",
     "@tailwindcss/vite": "^4.1.11",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "^16.3.0",
@@ -125,7 +127,8 @@
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^4.7.0",
     "chart.js": "4.5.1",
-    "@vitest/browser": "3.2.7",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
     "eslint": "^10.8.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
@@ -134,11 +137,11 @@
     "playwright": "^1.62.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "storybook": "10.6.2",
+    "storybook": "10.6.9",
     "tailwindcss": "^4.1.11",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.66.0",
     "vite": "^7.0.6",
-    "vitest": "^3.2.7"
+    "vitest": "5.1.2"
   }
 }

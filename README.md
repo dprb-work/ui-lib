@@ -13,7 +13,7 @@ The base entry point contains controls and interaction primitives:
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `NativeSelect`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
 - `Badge`, `StatusPanel`, `StatusMessage`, `MenuItem`, `ContentBlock`, `CodeViewport`
-- `Calendar`, `Fullscreen`
+- `Calendar`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `PortalProvider`
 - `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverArrow`, `PopoverClose`
 
@@ -82,7 +82,9 @@ function Settings() {
 Wrap the application with `TooltipProvider` when a product needs one tooltip
 delay, placement, or visual treatment. The default delay is 500 ms, including
 tooltips used without a provider. Tooltips fade in and out over 80 ms; that fade
-is disabled when reduced motion is requested. `Tooltip` keeps its `label` API and
+is disabled when reduced motion is requested. When a `Dialog` closes and returns
+focus to its trigger, the trigger's tooltip stays closed; hover, keyboard and
+other focus moves still open it. `Tooltip` keeps its `label` API and
 returns its child unchanged when `label` is omitted or `false`. Shared controls
 accept `tooltip?: ReactNode | false`; `IconButton` and `CopyButton` use their
 accessible label by default, while `false` opts out. Do not pass native `title`
@@ -336,14 +338,49 @@ keeps a 44px control height and uses 0.875rem selected text near the underline.
 layout. Consumers own labels, options, and selection policy. Use `SelectInput`
 instead when the existing Radix-backed picker and its `onValueChange` API is needed.
 
-`ContentBlock` renders a bordered container with an inset title and an absolutely
-positioned `corner` action. It does not reserve a column for the action.
-Consumers supply the title, icon, metadata, accessible name, content segments,
-and surrounding spacing. Links and domain behavior remain in the consumer.
+`ContentBlock` is the container for charts, images, diagrams, tables, code, logs,
+and embedded pages. It draws a rounded box with the content viewport on top and
+a caption bar at the bottom: the content-type `icon`, the optional `title`, and
+`metadata` on the left, the content actions and Expand/Close on the right. `label` names the region and
+the expanded dialog. The container owns every control and renders it as an
+icon button with a tooltip; content declares `actions` (`kind: "button"` with
+`icon`, `onSelect`, optional `pressed` and `disabled`, or `kind: "copy"` with
+`text`). Inline, the block is at most 80% of the viewport height and the content
+owns its scrolling; the wheel never zooms. `expansion` adds an Expand control
+that opens the same box as a modal overlay of 90% by 90% (full screen
+below 640px) with Close in its place; Escape, a click outside, Close, or the
+browser's back action close it, and focus returns to Expand. The backdrop is
+90% black; the inner viewport has its own opaque background and no container
+padding. The dialog uses a subtle zoom-in/out animation,
+disabled under reduced motion. With `expansion="zoom"` (charts, images, diagrams),
+Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
+Zoom out are mutually exclusive toggles: select a direction, then click the
+content to zoom at that point; select the active toggle again to turn click zoom
+off. Selecting a toggle does not itself zoom. The wheel zooms around the pointer
+from 25% to 800%, drag pans, `0` resets, and `+`/`-` step. With
+`expansion="scroll"` (tables, code, pages) the expanded content scrolls.
+Content may style its expanded layout with the
+`in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
+remain in the consumer.
+
+Printing uses the inline content and caption, even when the block is expanded.
+The printed block has no viewport height cap, scroll clipping, or content controls.
+Consumers do not need a separate print renderer or expansion state.
 
 `CodeViewport` accepts native `pre` props, including `ref`, and a `wrap` boolean.
 Its scroll container spans the available width. The consumer owns preferences,
 syntax highlighting, line numbers, and streaming behavior.
+
+Chat `CodeBlock`, `CodeText`, file excerpts, and tool text always show
+lower-contrast line numbers drawn by CSS, outside selected and copied text.
+`startLine` changes the first number (default `1`); the `lineNumbers` boolean is
+removed. Chart/data actions retain their inline viewport height and show the
+destination view's icon without a persistent pressed state. Chat chart tables
+keep their headers above the vertically scrolling body; an outer horizontal
+scroller moves the entire table, including its header. Rows and zebra backgrounds
+span the table width, with an inset scrollbar and right padding on the last
+column to protect text. Sorting shows a chevron only on the sorted column;
+column rules distinguish cells without horizontal row rules.
 
 `ColorPicker` is controlled by `value` and `onValueChange` using opaque
 `#rrggbb` strings. It provides RGB sliders, a native color well, and an editable
@@ -375,13 +412,6 @@ weekday order and labels from `locale`, unless `weekStartsOn` overrides the
 locale's first weekday. `min`, `max`, and `disabled` disable dates. Arrow keys
 move by day or week, Home and End move within a week, Page Up and Page Down move
 by month, and Shift plus Page Up or Page Down moves by year.
-
-`Fullscreen` is a controlled `Dialog` wrapper. Pass its required `trigger`,
-`open`, `onOpenChange`, and `closeLabel`; `onOpenChange(false)` closes it. The
-component provides its own stationary close button, modal overlay, focus trap,
-Escape handling, scroll lock, and focus return. Set `zoomable` for content that
-remains usable when its width grows from 100% to 300% in 25% steps. The content
-area scrolls in that mode.
 
 `PortalProvider` redirects `Dialog`, `Tooltip`, and `PopoverContent` portals to
 its required `HTMLElement` or `DocumentFragment` container. Put it around a
@@ -435,11 +465,16 @@ of the library or of one another.
 ## Develop
 
 ```bash
+uv sync --locked
 corepack pnpm install
 corepack pnpm run dev
 ```
 
 Storybook is the component catalog and browser verification surface.
+
+Unit and Storybook tests use Vitest 5.1.2. Browser tests run Chromium through
+`@vitest/browser-playwright`; all Storybook packages are coordinated at 10.6.9.
+Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.
 
 ### Input, select and tab defaults
 
@@ -469,7 +504,7 @@ corepack pnpm run build
 git config core.hooksPath .githooks
 ```
 
-`verify` runs the base dependency check, ESLint, strict TypeScript, unit tests,
+`verify` runs the base dependency and dead-code checks, ESLint, strict TypeScript, unit tests,
 the library build and browser-backed Storybook tests. `verify:fast` omits the
 Storybook tests; it is the hosted check for ready pull requests. The routed
 pre-push hook runs `verify` for non-prose changes; [CI checks](docs/ci.md)
@@ -482,3 +517,8 @@ For standalone Node test runs, use
 Vitest browser screenshots go to `.scratch/playwright`; this repository uses
 Vitest's Playwright provider, not the Playwright Test runner's `outputDir`.
 Neither setup clears unrelated `.scratch` content or moves build caches.
+
+The dead-code check needs uv and Python 3.12 or later; `uv sync --locked`
+prepares its locked Vulture environment. The pnpm install prepares locked Knip.
+Checks do not install dependencies. [Dead-code checks](docs/ci.md#dead-code-checks)
+describes the allow list, baseline and explicit inventory command.

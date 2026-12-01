@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type {} from "@vitest/browser/providers/playwright";
+import type {} from "@vitest/browser-playwright";
 import { Copy, Search } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 

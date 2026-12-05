@@ -1,6 +1,6 @@
 import { AlertCircle, CheckCircle2, LoaderCircle } from "lucide-react";
 import { StatusMessage } from "../../components/StatusMessage";
-import { FileExcerpt } from "./FileExcerpt";
+import { CodeBlock } from "./CodeBlock";
 import { RawRequest } from "./RawRequest";
 export type FileDeletion = {
   path: string;
@@ -49,7 +49,7 @@ export function FileDeletion({ deletion, rawInput }: FileDeletionProps) {
             : "The supplied deletion record is pending. The file is not marked deleted."}
       </p>
       {deletion.removedContent !== undefined ? (
-        <FileExcerpt path={deletion.path} excerpt={deletion.removedContent} />
+        <CodeBlock path={deletion.path} code={deletion.removedContent} />
       ) : (
         <p className="text-xs text-ui-muted-foreground">
           The supplied deletion record did not include removed file content.

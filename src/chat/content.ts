@@ -27,13 +27,11 @@ export {
 export { CodeText, type CodeTextProps } from "./content/CodeText";
 export { DiffViewer, type DiffViewerProps } from "./content/DiffViewer";
 export { FileDeletion, type FileDeletionProps } from "./content/FileDeletion";
-export { FileExcerpt, type FileExcerptProps } from "./content/FileExcerpt";
 export {
   IrcMessages,
   type IrcMessage,
   type IrcMessagesProps,
 } from "./content/IrcMessages";
-export { JsonBlock, type JsonBlockProps } from "./content/JsonBlock";
 export { MathOutput, type MathOutputProps } from "./content/MathOutput";
 export {
   QuestionCard,

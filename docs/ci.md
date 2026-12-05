@@ -85,6 +85,40 @@ SHA through `DEAD_CODE_BASE`; an invalid explicit base fails rather than
 silently broadening. Python tooling setup is `uv sync --locked`; pnpm and uv
 both enforce the 72-hour admission cooldown for dependency resolution.
 
+## Dependency updates
+
+`.github/dependabot.yml` checks the root pnpm and uv graphs and GitHub Actions
+weekly. Each ecosystem has a three-day version cooldown, one minor/patch group,
+and one major group. The configuration adapts the
+[project-template baseline](https://github.com/dprb-work/project-template/issues/33)
+with the newer [grouped-major policy](https://github.com/dprb-work/coex/issues/492).
+It omits `target-branch`, so updates target the default branch, currently `main`,
+matching this repository's CI rather than the template's `release` branch.
+
+Major groups are for triage, never automatic merging: record each upgrade as a
+card with its migration, or skip it with a reason, then close the bot PR.
+Grouped minor/patch updates may use the shared automatic merge route when green;
+CoEx #492 owns that automation and the bot admission exemption. This configuration
+does not install either mechanism or change verification requirements.
+Dependency changes still need full verification of their exact head before merge.
+
+There are no owner-pin ignores in this repository. An exact version is not an
+update hold; the completed [Vitest/Storybook upgrade](https://github.com/dprb-work/ui-lib/issues/43)
+does not justify a continuing ignore. Keep Storybook packages coordinated and
+check their Vitest peer requirements when reviewing a group.
+If an owner later holds a dependency, document the reason and the condition for
+lifting the hold beside its `ignore` entry. Remove that entry when the condition
+is met rather than leaving an unexplained permanent exclusion.
+
+These groups apply only to version updates. Dependabot security updates bypass
+the version cooldown and still target the default branch. The pnpm and uv
+resolution cooldowns remain in force; an urgent security exception needs its own
+advisory and fixed-version evidence. Existing advisory handling and the separate
+[lockfile-scanner adoption](https://github.com/dprb-work/ui-lib/issues/63) are
+unchanged. No provider security settings or CI budgets are changed here.
+See the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)
+for cooldown, grouping, and default-branch behavior.
+
 ## Local push hook
 
 Enable the routed hook once per clone:

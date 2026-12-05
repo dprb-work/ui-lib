@@ -26,6 +26,8 @@ export type ContentBlockProps = Omit<ComponentPropsWithoutRef<"section">, "title
   icon?: ReactNode;
   metadata?: readonly ReactNode[] | undefined;
   actions?: readonly ContentBlockAction[];
+  /** Content-owned footer controls, optionally chosen for the current presentation. */
+  controls?: ReactNode | ((mode: "inline" | "fullscreen") => ReactNode);
   expansion?: ContentBlockExpansion;
   children: ReactNode;
 };
@@ -38,12 +40,15 @@ type CaptionBarProps = {
   title: ReactNode;
   metadata: readonly ReactNode[] | undefined;
   actions: readonly ContentBlockAction[];
+  controls: ContentBlockProps["controls"];
+  mode: "inline" | "fullscreen";
   zoom: ReactNode;
   toggle: ReactNode;
 };
 
-function CaptionBar({ icon, title, metadata, actions, zoom, toggle }: CaptionBarProps) {
+function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, toggle }: CaptionBarProps) {
   const segments = metadata?.filter((segment) => segment != null && segment !== false) ?? [];
+  const contentControls = typeof controls === "function" ? controls(mode) : controls;
   return (
     <div
       data-content-block-caption
@@ -63,6 +68,7 @@ function CaptionBar({ icon, title, metadata, actions, zoom, toggle }: CaptionBar
         </span>
       </div>
       <div data-content-block-controls className="flex shrink-0 items-center gap-0.5">
+        {contentControls}
         {/* Keyed by position: a toggle may rename itself and must keep focus. */}
         {actions.map((action, index) =>
           action.kind === "copy" ? (
@@ -86,7 +92,7 @@ function CaptionBar({ icon, title, metadata, actions, zoom, toggle }: CaptionBar
   );
 }
 
-type ExpandedBodyProps = Omit<CaptionBarProps, "zoom" | "toggle"> & {
+type ExpandedBodyProps = Omit<CaptionBarProps, "mode" | "zoom" | "toggle"> & {
   expansion: ContentBlockExpansion;
   onClose: () => void;
   children: ReactNode;
@@ -119,6 +125,7 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
       )}
       <CaptionBar
         {...caption}
+        mode="fullscreen"
         zoom={zoomable && (
           <ZoomControls
             view={view}
@@ -142,6 +149,7 @@ export function ContentBlock({
   icon,
   metadata,
   actions = [],
+  controls,
   expansion,
   children,
   className,
@@ -185,7 +193,7 @@ export function ContentBlock({
     if (window.history.state?.[historyMarker] === true) window.history.back();
   }
 
-  const caption = { icon, title, metadata, actions };
+  const caption = { icon, title, metadata, actions, controls };
   const expand = expansion && (
     <Dialog
       unstyled
@@ -227,7 +235,7 @@ export function ContentBlock({
       <div ref={viewport} data-content-block-viewport="inline" className="flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background">
         {expanded && !printing ? <div style={{ height: expandedFrom }} /> : children}
       </div>
-      <CaptionBar {...caption} zoom={null} toggle={expand} />
+      <CaptionBar {...caption} mode="inline" zoom={null} toggle={expand} />
     </section>
   );
 }

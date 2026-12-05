@@ -207,10 +207,12 @@ role itself, or redeclare its relationship there. Dark theme values are scoped
 to `.dark` or `[data-theme="dark"]`; override that scope's canonical roles when
 customizing dark colors. Portalled content follows its portal container's scope.
 
-Chart.js still reads `--ui-chart-accent`, `--ui-chart-surface`,
-`--ui-chart-muted` and `--ui-chart-foreground` from the document root.
-Their defaults reference the canonical accent, surface, muted-foreground and
-foreground roles; the grid reads `--color-ui-border`.
+Chart colors use `--ui-chart-accent`, `--ui-chart-muted` and
+`--ui-chart-foreground` from the document root. Their defaults reference the
+canonical accent, muted-foreground and foreground roles; the grid reads
+`--color-ui-border`. `ChartPalette.surface` and `--ui-chart-surface` remain
+accepted palette inputs, but chart point markers use the series color rather
+than the surface color.
 Keep chart palette overrides as named root properties passed through `palette`;
 saved per-slot colors remain consumer-owned. This migration does not add
 scoped chart theme resolution or change saved values.
@@ -220,19 +222,35 @@ Blue, Amber, Violet, Rose, Magenta, Pearl and Copper in dark; `600` and `750`
 for Green, Amber and Blue; and `50` and `950` for Green, Amber and Blue.
 `--color-ui-series-1..10` follow this order: Blue, Amber, Green, Violet, Rose, Olive,
 Cyan, Magenta, Copper and Pearl. Utilities include `bg-ui-series-1` and `stroke-ui-series-1`.
-`MultiSeriesLineChart` plots one or more line series using `--color-ui-series-1..10`
-in order (wrapping modulo 10), pairs them with a neutral-text legend, and switches
-between the `Graph` and `Values` tabs using the shared full-width `Tabs` control.
-Import `MultiSeriesLinePlot` when a consumer needs the legend and canvas without
-the view tabs (for example compact sidebar previews or maximized dialogs).
-`StackedBarChart` and `StackedBarPlot` take the same props and stack the series
-per label as bars, with exact values on hover and in the `Values` tab.
-Pass `timestamps` (epoch milliseconds, one per label) to either tabbed chart to show
-the time-range presets `Last 24 hours`, `Last week` (7 days) and `Last month` (30 days),
-plus `All` when the data reaches further back. Both tabs show the selected range, which is
-anchored at the latest timestamp rather than the wall clock; `defaultTimeRange` picks
-the initial preset (default: the widest). Custom ranges and zoom are out of scope.
+`MultiSeriesLineChart` uses `--color-ui-series-1..10` in order (wrapping modulo 10),
+with a neutral-text legend. Connected lines have no resting point markers;
+hovering an x position reveals its points without requiring a hit on a point.
+Isolated values always show a dot, including single-value ranges and values
+separated from their neighbors by null gaps.
+It composes `ContentBlock`: the footer contains chart/data, copy, and expand actions.
+`MultiSeriesLinePlot` provides the legend and canvas without a container or controls.
+`StackedBarChart` and `StackedBarPlot` stack series per label and place the legend below the plot.
+Both chart compositions expose exact values on hover and through the footer's data action.
+Pass `timestamps` (epoch milliseconds, one per label) to enable a footer range menu:
+`1M` (30 days), `1W` (7 days), `1D` (24 hours), then `All` when the data reaches further back.
+The graph and table share the selected range, anchored at the latest timestamp rather than the wall clock.
+`defaultTimeRange` picks the initial preset (default: the widest). Range and view state survive expansion.
+`view`, `defaultView`, and `onViewChange` retain their controlled/uncontrolled behavior.
+The former tab presentation props (`tabsAriaLabel`, `tabsClassName`, `tabListClassName`,
+`tabTriggerClassName`, `tabPanelClassName`) are removed with the top tabs.
+Custom ranges and pagination are out of scope.
 `SERIES_COLOR_TOKENS` exports the ten canonical series custom property names in order.
+
+Chat `ChartOutput` line charts follow the same resting and hover behavior.
+Set `markers={true}` to show all their points. In an `AssistantMarkdown` chart
+directive, use `markers="true"` (or a bare `markers` attribute) to opt in;
+omit it or use `markers="false"` for the default:
+
+```markdown
+::chart{title="Latency" type="line" unit="ms" points='[{"label":"Mon","value":42},{"label":"Tue","value":18}]' markers="true"}
+```
+
+The marker setting does not change bar charts or the exact values table.
 Use `StatusMessage` for icon-plus-text status feedback and `MenuItem` for
 icon-plus-text Radix menu entries. `StatusPanel` owns the gap between its
 optional icon and title, and input error messages own their decorative error
@@ -341,11 +359,15 @@ instead when the existing Radix-backed picker and its `onValueChange` API is nee
 `ContentBlock` is the container for charts, images, diagrams, tables, code, logs,
 and embedded pages. It draws a rounded box with the content viewport on top and
 a caption bar at the bottom: the content-type `icon`, the optional `title`, and
-`metadata` on the left, the content actions and Expand/Close on the right. `label` names the region and
-the expanded dialog. The container owns every control and renders it as an
-icon button with a tooltip; content declares `actions` (`kind: "button"` with
-`icon`, `onSelect`, optional `pressed` and `disabled`, or `kind: "copy"` with
-`text`). Inline, the block is at most 80% of the viewport height and the content
+`metadata` on the left, the content controls, actions and Expand/Close on the right.
+`label` names the region and the expanded dialog. The container renders fixed
+`actions` as icon buttons with tooltips (`kind: "button"` with `icon`, `onSelect`,
+optional `pressed` and `disabled`, or `kind: "copy"` with `text`).
+Use optional `controls` for content-specific footer UI before those actions.
+Pass a node for identical controls in both presentations, or `(mode: "inline" | "fullscreen") => ReactNode`
+when the controls differ. Keep content-specific state in the composition, outside the container.
+Omitting `controls` preserves the existing footer.
+Inline, the block is at most 80% of the viewport height and the content
 owns its scrolling; the wheel never zooms. `expansion` adds an Expand control
 that opens the same box as a modal overlay of 90% by 90% (full screen
 below 640px) with Close in its place; Escape, a click outside, Close, or the

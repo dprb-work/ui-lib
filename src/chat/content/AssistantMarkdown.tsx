@@ -199,6 +199,7 @@ function MdcBlock({
           unit={a.unit}
           points={points}
           {...(a.type ? { type: a.type } : {})}
+          markers={a.markers === "" || a.markers === "true"}
         />
       ) : (
         <div>{children}</div>

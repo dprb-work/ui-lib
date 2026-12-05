@@ -42,6 +42,7 @@ const attributes: Record<string, true | undefined> = {
   unit: true,
   type: true,
   points: true,
+  markers: true,
   context: true,
   author: true,
   year: true,

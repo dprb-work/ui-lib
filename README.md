@@ -134,6 +134,51 @@ and menu keyboard behavior.
 Consumers own domain formatting, captions, chart pairing, and surrounding
 workflow.
 
+### Question requests
+
+Import `QuestionCard` from `@dprb-work/ui-lib/chat`. Pass `question` for one
+question, or `title` and `questions` for a group with one submit action.
+Each grouped question needs a unique `id`; `onSubmit` receives a record keyed
+by those IDs, with `{ choices: string[], text: string }` values.
+
+```tsx
+<QuestionCard
+  title="Review preferences"
+  questions={[
+    {
+      id: "layout",
+      question: "How should code changes appear?",
+      options: [
+        { id: "unified", label: "Unified diff" },
+        { id: "split", label: "Side by side" },
+      ],
+    },
+    { id: "notes", question: "Which checks should accompany the review?", multiple: true },
+  ]}
+  onSubmit={submitReviewPreferences}
+/>
+```
+
+Single-choice questions require one option or nonblank text. Choosing an option
+clears the text; entering text clears the selected option. Multiple-choice
+questions allow no selections, or selections plus text. Submitted text is trimmed.
+Set `allowText={false}` to offer only the listed options.
+
+The form owns drafts. Omit `answer`/`answers` while editing; supply recorded
+answers for locked display. The caller owns `state`, submission and transport
+errors. Use `submitting` while sending, `answered` after success, and `pending`
+with `error` after failure to retain drafts for retry. `cancelled`, `expired`,
+and a missing `onSubmit` also lock the form. Changing question definitions resets
+drafts; equivalent definitions preserve them.
+
+`ApprovalCard` is removed. Compose an ordinary `QuestionCard` with the action
+in `question`, scope and consequences in `description`, `approved`/`rejected`
+option IDs, and `allowText={false}`. Selection followed by **Submit** records the
+decision. Map the selected ID to the product's approval state; ui-lib does not
+authorize the action or perform it.
+
+### Shared styles
+
 The stylesheet ships Tailwind Preflight, the current light and dark palette, and
 component utilities. Green is the accent and current success family. Warning
 uses Amber, info uses Blue, and danger is an independent red used only for

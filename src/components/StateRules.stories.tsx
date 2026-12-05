@@ -10,7 +10,6 @@ import { ComposerSubmitButton } from "../chat/composer/ComposerSubmitButton";
 import { ReasoningSlider } from "../chat/composer/ReasoningSlider";
 import { Checkbox, Switch } from "./BinaryControls";
 import { Button } from "./Button";
-import { Calendar } from "./Calendar";
 import { ColorPicker } from "./ColorPicker";
 import { ColorSelector } from "./ColorSelector";
 import { IconButton } from "./IconButton";
@@ -999,21 +998,6 @@ function expectSelectionInk(control: HTMLElement) {
   }
 }
 
-function CalendarStateProbe({ theme }: { theme: Theme }) {
-  const [value, setValue] = useState<Date | null>(new Date(2026, 0, 16));
-  const [month, setMonth] = useState(new Date(2026, 0, 1));
-  return <Calendar
-    ariaLabel={`${theme} state calendar`}
-    locale="en-US"
-    weekStartsOn={0}
-    value={value}
-    onValueChange={setValue}
-    month={month}
-    onMonthChange={setMonth}
-    disabled={(date) => date.getDay() === 0}
-  />;
-}
-
 function ColorStateProbe({ theme }: { theme: Theme }) {
   const [colors, setColors] = useState(["#2563eb", "#c2410c"]);
   const [value, setValue] = useState("#c2410c");
@@ -1024,113 +1008,18 @@ function ColorStateProbe({ theme }: { theme: Theme }) {
   </>;
 }
 
-function ShippedControlsProbe({ kind }: { kind: "calendar" | "colors" }) {
+function ShippedControlsProbe() {
   return <>{themes.map((theme) => (
     <section key={theme} data-theme={theme} aria-label={`${theme} shipped controls`} className="grid w-[390px] max-w-full gap-4 bg-ui-background p-4 text-sm text-ui-foreground">
       <h2>{theme} shipped controls</h2>
       <button type="button" data-testid="shipped-parking">Interaction start</button>
-      {kind === "calendar" ? <CalendarStateProbe theme={theme} /> : <ColorStateProbe theme={theme} />}
+      <ColorStateProbe theme={theme} />
     </section>
   ))}</>;
 }
 
-export const CalendarFocusAndKeyboard: Story = {
-  render: () => <ShippedControlsProbe kind="calendar" />,
-  play: async ({ canvasElement }) => {
-    const { userEvent } = await browser();
-    for (const theme of themes) {
-      const scope = within(canvasElement).getByRole("region", { name: `${theme} shipped controls` });
-      const canvas = within(scope);
-      const calendar = within(canvas.getByRole("region", { name: `${theme} state calendar` }));
-      await userEvent.hover(canvas.getByTestId("shipped-parking"));
-      for (const name of ["Previous month", "Next month"]) {
-        const control = calendar.getByRole("button", { name });
-        control.blur();
-        await settled(control);
-        const rest = paintedBackground(control, scope);
-        const icon = control.querySelector("svg");
-        expect(icon).not.toBeNull();
-        const ink = paint(icon!, "color");
-        await keyboardFocus(control);
-        expectNoOutsideRing(control);
-        expectTint(control, scope, 16, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
-        expect(distance(paintedBackground(control, scope), rest)).toBeGreaterThan(2);
-        expect(paint(icon!, "color")).toBe(ink);
-      }
-      const selected = calendar.getByRole("gridcell", { name: "Friday, January 16, 2026" });
-      await keyboardFocus(selected);
-      await expect(selected).toHaveAttribute("aria-selected", "true");
-      expect(paint(selected)).toBe(role(selected, "accent"));
-      expect(paint(selected, "color")).toBe(role(selected, "on-accent"));
-      expectInsideEdge(selected, role(selected, "on-accent"));
-      await userEvent.keyboard("{ArrowRight}");
-      const saturday = calendar.getByRole("gridcell", { name: "Saturday, January 17, 2026" });
-      await waitFor(() => expect(saturday).toHaveFocus());
-      await settled(saturday);
-      await expect(saturday).toHaveAttribute("aria-selected", "false");
-      expectInsideEdge(saturday);
-      const unavailable = calendar.getByRole("gridcell", { name: "Sunday, January 18, 2026" });
-      await expect(unavailable).toBeDisabled();
-      expect(effectiveOpacity(unavailable, scope)).toBeLessThan(1);
-      await userEvent.keyboard("{ArrowRight}");
-      const monday = calendar.getByRole("gridcell", { name: "Monday, January 19, 2026" });
-      await waitFor(() => expect(monday).toHaveFocus());
-      await expect(unavailable).not.toHaveFocus();
-      await userEvent.keyboard("{Enter}");
-      await expect(monday).toHaveAttribute("aria-selected", "true");
-      await expect(monday).toHaveFocus();
-      await settled(monday);
-      expect(paint(monday)).toBe(role(monday, "accent"));
-      expect(paint(monday, "color")).toBe(role(monday, "on-accent"));
-      expectInsideEdge(monday, role(monday, "on-accent"));
-      await userEvent.keyboard("{PageDown}");
-      await waitFor(() => expect(calendar.getByRole("gridcell", { name: "Monday, February 2, 2026" })).toHaveFocus());
-      await expect(calendar.getByRole("heading", { name: "February 2026" })).toBeVisible();
-    }
-  },
-};
-
-export const CalendarPointerFeedback: Story = {
-  render: () => <ShippedControlsProbe kind="calendar" />,
-  play: async ({ canvasElement }) => {
-    const { cdp, userEvent } = await browser();
-    const session = cdp();
-    for (const theme of themes) {
-      const scope = within(canvasElement).getByRole("region", { name: `${theme} shipped controls` });
-      const canvas = within(scope);
-      const calendar = within(canvas.getByRole("region", { name: `${theme} state calendar` }));
-      const controls = [
-        calendar.getByRole("gridcell", { name: "Friday, January 16, 2026" }),
-        calendar.getByRole("gridcell", { name: "Saturday, January 17, 2026" }),
-        calendar.getByRole("button", { name: "Previous month" }),
-      ];
-      for (const control of controls) {
-        control.blur();
-        await userEvent.hover(canvas.getByTestId("shipped-parking"));
-        await settled(control);
-        const rest = paintedBackground(control, scope);
-        await userEvent.hover(control);
-        await settled(control);
-        const hovered = paintedBackground(control, scope);
-        expect(distance(hovered, rest), "Calendar hover changes fill without meaning selected").toBeGreaterThan(2);
-        const point = topLevelPoint(control);
-        await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
-        try {
-          expect(control.matches(":active")).toBe(true);
-          await settled(control);
-          expect(distance(paintedBackground(control, scope), rest), "Calendar held press is stronger than hover").toBeGreaterThan(distance(hovered, rest) + 1);
-          if (control.getAttribute("aria-selected") === "true") expect(paint(control, "color")).toBe(role(control, "on-accent"));
-        } finally {
-          await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
-        }
-      }
-      await expect(calendar.getByRole("heading", { name: "December 2025" })).toBeVisible();
-    }
-  },
-};
-
 export const SwatchPaintAndFocus: Story = {
-  render: () => <ShippedControlsProbe kind="colors" />,
+  render: () => <ShippedControlsProbe />,
   play: async ({ canvasElement }) => {
     const { cdp, userEvent } = await browser();
     const session = cdp();
@@ -1206,7 +1095,7 @@ function expectAttachedNativeFocus(control: HTMLElement, restingPaint: string) {
 }
 
 export const NativeColorEditorFocus: Story = {
-  render: () => <ShippedControlsProbe kind="colors" />,
+  render: () => <ShippedControlsProbe />,
   play: async ({ canvasElement }) => {
     const { userEvent } = await browser();
     for (const theme of themes) {

@@ -27,8 +27,6 @@ export {
   Switch,
   type SwitchProps,
 } from "./components/BinaryControls";
-export { CopyableText, type CopyableTextProps } from "./components/CopyableText";
-export { Calendar, type CalendarProps } from "./components/Calendar";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
 export { Image, type ImageProps } from "./components/Image";
 export {
@@ -43,7 +41,6 @@ export {
   type TextInputProps,
 } from "./components/Inputs";
 export { NativeSelect, type NativeSelectProps } from "./components/NativeSelect";
-export { MenuItem, type MenuItemProps } from "./components/MenuItem";
 export { StatusMessage, type StatusMessageProps } from "./components/StatusMessage";
 export { StatusPanel, type StatusPanelProps } from "./components/StatusPanel";
 export {
@@ -62,14 +59,8 @@ export {
 } from "./components/Interactions";
 export {
   Popover,
-  PopoverAnchor,
-  PopoverArrow,
-  PopoverClose,
   PopoverContent,
   PopoverTrigger,
-  type PopoverAnchorProps,
-  type PopoverArrowProps,
-  type PopoverCloseProps,
   type PopoverContentProps,
   type PopoverProps,
   type PopoverTriggerProps,

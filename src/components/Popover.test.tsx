@@ -4,14 +4,12 @@ import { describe, expect, test } from "vitest";
 
 import {
   Popover,
-  PopoverArrow,
-  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from "./Popover";
 
 describe("Popover", () => {
-  test("composes an accessible trigger, content, arrow, and close control", async () => {
+  test("composes an accessible trigger and content with Escape dismissal", async () => {
     render(
       <Popover>
         <PopoverTrigger asChild>
@@ -19,17 +17,13 @@ describe("Popover", () => {
         </PopoverTrigger>
         <PopoverContent aria-label="Filter options">
           <p>Filter content</p>
-          <PopoverArrow />
-          <PopoverClose asChild>
-            <button type="button">Apply</button>
-          </PopoverClose>
         </PopoverContent>
       </Popover>,
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Open filters" }));
     expect(await screen.findByRole("dialog", { name: "Filter options" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Filter options" })).not.toBeInTheDocument();
   });
 });

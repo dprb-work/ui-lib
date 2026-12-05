@@ -8,14 +8,13 @@ The library contains reusable controls, feedback and chat presentation. Product 
 
 The base entry point contains controls and interaction primitives:
 
-- `Button`, `IconButton`, `CopyButton`, `CopyableText`
+- `Button`, `IconButton`, `CopyButton`
 - `Checkbox`, `Switch`, `SegmentedControl`
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `NativeSelect`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
-- `Badge`, `StatusPanel`, `StatusMessage`, `MenuItem`, `ContentBlock`, `CodeViewport`
-- `Calendar`
+- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `CodeViewport`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `PortalProvider`
-- `Popover`, `PopoverTrigger`, `PopoverContent`, `PopoverArrow`, `PopoverClose`
+- `Popover`, `PopoverTrigger`, `PopoverContent`
 
 Heavy components use separate entry points so consumers do not install or bundle
 their dependencies unless they import those components:
@@ -232,9 +231,7 @@ the time-range presets `Last 24 hours`, `Last week` (7 days) and `Last month` (3
 plus `All` when the data reaches further back. Both tabs show the selected range, which is
 anchored at the latest timestamp rather than the wall clock; `defaultTimeRange` picks
 the initial preset (default: the widest). Custom ranges and zoom are out of scope.
-`SERIES_COLOR_TOKENS` exports the ten canonical series custom property names in order.
-Use `StatusMessage` for icon-plus-text status feedback and `MenuItem` for
-icon-plus-text Radix menu entries. `StatusPanel` owns the gap between its
+Use `StatusMessage` for icon-plus-text status feedback. `StatusPanel` owns the gap between its
 optional icon and title, and input error messages own their decorative error
 icon. These components use the shared `--spacing-ui-icon-text` theme token through
 `gap-ui-icon-text`; callers provide content and do not add a second gap or a literal space.
@@ -307,9 +304,10 @@ use a 2px underline and faint tint; ordinary buttons use a 2px inside edge,
 and unfilled icon-only buttons use a tinted plate. Disabled controls fade.
 `Button` renders a spinner for `aria-busy={true}` or `aria-busy="true"` without
 implicitly disabling or fading the action; pass `disabled` separately when
-invocation is unavailable. Its icon-only content stays mounted in an internal
-wrapper while the spinner is visible. Consumer CSS must not assume the action
-SVG is a direct button child.
+invocation is unavailable. Use `IconButton` for icon-only actions; `Button`
+accepts only `size="small"` or `size="default"`. `IconButton` keeps its content
+mounted in an internal wrapper while busy. Consumer CSS must not assume the
+action SVG is a direct button child.
 
 Selected secondary buttons use the filled accent treatment. Persistent
 `aria-pressed` state is separate from temporary `:active` feedback. The
@@ -320,9 +318,7 @@ focus remain system-adjusted. `ColorSelector` preserves authored data-color
 paint and the contrasting inside focus edge only on each swatch; the picker
 still follows forced colors.
 
-`CopyableText` takes `text`, `copyLabel`, and an optional React `label`. It
-renders wrapped code text with the existing `CopyButton`; callers retain layout
-and copy-button styling through `className` and `copyButtonClassName`.
+Compose wrapped text with `CopyButton` when a value needs a copy action.
 
 `TextareaInput` accepts native textarea props, including `ref`, and shares the
 input appearance and accessible error contract. It grows with content where
@@ -405,14 +401,6 @@ keep the painted colors consistent with the controlled hex values.
 Set `Dialog`'s `unstyled` prop when a consumer supplies its complete overlay,
 content, and title treatment through plain CSS.
 
-`Calendar` is a controlled date grid. Pass the selected `value` and visible
-`month`, then update them through `onValueChange` and `onMonthChange`.
-`onValueChange` receives the selected local calendar day at midnight. It derives
-weekday order and labels from `locale`, unless `weekStartsOn` overrides the
-locale's first weekday. `min`, `max`, and `disabled` disable dates. Arrow keys
-move by day or week, Home and End move within a week, Page Up and Page Down move
-by month, and Shift plus Page Up or Page Down moves by year.
-
 `PortalProvider` redirects `Dialog`, `Tooltip`, and `PopoverContent` portals to
 its required `HTMLElement` or `DocumentFragment` container. Put it around a
 rendered subtree that must stay inside a shadow root or another host boundary.
@@ -450,9 +438,10 @@ Keep unchanged message objects and renderer callbacks stable so streaming update
 skip historical message rendering. Replace a message object when its content changes.
 `ChatMessageContent` composes rich text, reasoning, attachments, and tool content.
 
-`ComposerFrame`, `ComposerInput`, `ComposerSubmitButton`, `ModelControls`, and
-`ReasoningSlider` accept controlled values and callbacks. The application owns
-drafts, submission, model options, permission checks, and session lifecycle.
+`ComposerFrame`, `ComposerInput`, `ComposerSubmitButton`, and `ModelControls`
+accept controlled values and callbacks. `ModelControls` owns its reasoning
+slider. The application owns drafts, submission, model options, permission
+checks, and session lifecycle.
 The application container also owns width and page gutters.
 
 `ComposerSubmitButton` delegates its busy spinner to `Button`; it does not add

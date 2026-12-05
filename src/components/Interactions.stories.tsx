@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Info, X } from "lucide-react";
+import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -8,8 +8,6 @@ import { Button } from "./Button";
 import { Dialog, Tabs, Tooltip } from "./Interactions";
 import {
   Popover,
-  PopoverArrow,
-  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from "./Popover";
@@ -109,21 +107,12 @@ export const Popovers: Story = {
           </Button>
         </PopoverTrigger>
         <PopoverContent aria-label="Review effort explanation">
-          <div className="grid gap-3">
-            <div>
-              <p className="m-0 font-semibold">Review effort</p>
-              <p className="m-0 mt-1 text-ui-muted-foreground">
-                Estimated from changed responsibilities and dependency impact.
-              </p>
-            </div>
-            <PopoverClose asChild>
-              <Button size="small" variant="ghost">
-                <X aria-hidden="true" />
-                Close
-              </Button>
-            </PopoverClose>
+          <div>
+            <p className="m-0 font-semibold">Review effort</p>
+            <p className="m-0 mt-1 text-ui-muted-foreground">
+              Estimated from changed responsibilities and dependency impact.
+            </p>
           </div>
-          <PopoverArrow />
         </PopoverContent>
       </Popover>
     </Frame>

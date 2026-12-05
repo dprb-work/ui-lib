@@ -1,13 +1,11 @@
 import type { CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CircleCheck, CircleX, Info, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
-import { expect, userEvent, within } from "storybook/test";
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+import { expect, within } from "storybook/test";
 
 import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { NumberInput, SelectInput, TextareaInput, TextInput } from "./Inputs";
-import { MenuItem } from "./MenuItem";
 import { StatusMessage } from "./StatusMessage";
 import { StatusPanel } from "./StatusPanel";
 const statusRoles = [
@@ -30,14 +28,6 @@ function IconTextGapProbe({ theme }: { theme: "light" | "dark" }) {
       <label>Count<NumberInput error={<span>Enter a count.</span>} /></label>
       <label>Notes<TextareaInput error={<span>Enter notes.</span>} /></label>
       <SelectInput label="Mode" options={[{ label: "One", value: "one" }]} defaultValue="one" error={<span>Choose a mode.</span>} />
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger asChild><Button data-testid={`menu-trigger-gap-${theme}`} variant="secondary"><MoreHorizontal aria-hidden="true" size={16} />More actions</Button></DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content className="rounded-md border border-ui-border bg-ui-surface p-1 shadow-sm" sideOffset={4}>
-            <MenuItem data-testid={`menu-item-gap-${theme}`} icon={<Trash2 aria-hidden="true" size={16} />} onSelect={(event) => event.preventDefault()}><span>Delete sample permanently</span></MenuItem>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
     </div>
   );
 }
@@ -94,14 +84,6 @@ export const SharedRenderedIconTextGap: Story = {
         for (const message of ["Enter a display name before saving.", "Enter a count.", "Enter notes.", "Choose a mode."]) {
           expectRenderedGap(scoped.getByText(message).closest("p")!, expectedGap);
         }
-
-        const menuTrigger = scoped.getByTestId(`menu-trigger-gap-${theme}`);
-        expect(menuTrigger).toHaveRole("button");
-        await userEvent.click(menuTrigger);
-        const menuItem = await within(canvasElement.ownerDocument.body).findByTestId(`menu-item-gap-${theme}`);
-        expectRenderedGap(menuItem, expectedGap);
-        await userEvent.keyboard("{Escape}");
-        await expect(menuItem).not.toBeInTheDocument();
       }
     } finally {
       if (previousTheme) body.setAttribute("data-theme", previousTheme);

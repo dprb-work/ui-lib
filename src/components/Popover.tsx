@@ -10,9 +10,6 @@ import { usePortalContainer } from "./portal-context";
 
 export type PopoverProps = ComponentPropsWithoutRef<typeof RadixPopover.Root>;
 export type PopoverTriggerProps = ComponentPropsWithoutRef<typeof RadixPopover.Trigger>;
-export type PopoverAnchorProps = ComponentPropsWithoutRef<typeof RadixPopover.Anchor>;
-export type PopoverCloseProps = ComponentPropsWithoutRef<typeof RadixPopover.Close>;
-export type PopoverArrowProps = ComponentPropsWithoutRef<typeof RadixPopover.Arrow>;
 
 type AccessibleName =
   | { "aria-label": string; "aria-labelledby"?: never }
@@ -37,13 +34,6 @@ export const PopoverTrigger = forwardRef<
   PopoverTriggerProps
 >(function PopoverTrigger(props, ref) {
   return <RadixPopover.Trigger ref={ref} {...props} />;
-});
-
-export const PopoverAnchor = forwardRef<
-  ComponentRef<typeof RadixPopover.Anchor>,
-  PopoverAnchorProps
->(function PopoverAnchor(props, ref) {
-  return <RadixPopover.Anchor ref={ref} {...props} />;
 });
 
 export const PopoverContent = forwardRef<
@@ -79,24 +69,3 @@ export const PopoverContent = forwardRef<
   );
 });
 
-export const PopoverArrow = forwardRef<
-  ComponentRef<typeof RadixPopover.Arrow>,
-  PopoverArrowProps
->(function PopoverArrow({ className, height = 6, width = 12, ...arrowProps }, ref) {
-  return (
-    <RadixPopover.Arrow
-      ref={ref}
-      className={cn("fill-ui-surface", className)}
-      height={height}
-      width={width}
-      {...arrowProps}
-    />
-  );
-});
-
-export const PopoverClose = forwardRef<
-  ComponentRef<typeof RadixPopover.Close>,
-  PopoverCloseProps
->(function PopoverClose(props, ref) {
-  return <RadixPopover.Close ref={ref} {...props} />;
-});

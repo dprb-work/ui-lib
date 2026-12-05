@@ -1,6 +1,5 @@
 export {
   ChatPresentationProvider,
-  useChatPresentation,
   type ChatPresentationProviderProps,
 } from "./content/ChatPresentation";
 export { AssistantMarkdown } from "./content/AssistantMarkdown";
@@ -20,18 +19,11 @@ export {
 export { Citation, type CitationProps } from "./content/Citation";
 export { CodeBlock, type CodeBlockProps } from "./content/CodeBlock";
 export {
-  CodeLanguageIcon,
   languageForPath,
   type CodeLanguage,
 } from "./content/CodeLanguageIcon";
 export { CodeText, type CodeTextProps } from "./content/CodeText";
 export { DiffViewer, type DiffViewerProps } from "./content/DiffViewer";
-export { FileDeletion, type FileDeletionProps } from "./content/FileDeletion";
-export {
-  IrcMessages,
-  type IrcMessage,
-  type IrcMessagesProps,
-} from "./content/IrcMessages";
 export { MathOutput, type MathOutputProps } from "./content/MathOutput";
 export {
   QuestionCard,

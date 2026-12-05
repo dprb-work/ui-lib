@@ -29,7 +29,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Test CI classifier
-        run: node --test scripts/ci-plan.node-test.mjs scripts/ci-local.node-test.mjs
+        run: node --import ./scripts/test-scratch.mjs --test scripts/ci-plan.node-test.mjs scripts/ci-local.node-test.mjs
       - name: Check base dependency alignment
         run: python3 scripts/check_base_deps.py
       - id: plan

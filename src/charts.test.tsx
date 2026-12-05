@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { MultiSeriesLineChart, MultiSeriesLinePlot, SERIES_COLOR_TOKENS } from "./charts";
+import { MultiSeriesLineChart, MultiSeriesLinePlot } from "./charts";
 import type { ChartSeries } from "./charts";
 
 const labels = ["Mon", "Tue", "Wed"];
@@ -21,10 +21,6 @@ afterEach(() => {
 });
 
 describe("multi-series chart contracts", () => {
-  test("exports all ten series color tokens in order", () => {
-    expect(SERIES_COLOR_TOKENS).toEqual(Array.from({ length: 10 }, (_, index) => `--color-ui-series-${index + 1}`));
-  });
-
   test("renders graph controls, the complete legend, the accessible chart, and graph actions", () => {
     render(
       <MultiSeriesLineChart

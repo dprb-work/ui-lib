@@ -132,6 +132,11 @@ against `origin/main` and runs the selected check on `HEAD`. It refuses a push
 whose outgoing commit is not `HEAD` or whose checkout has uncommitted changes.
 Without `origin/main` it runs the full `verify`.
 
+Before either tier, the hook runs the destination-scoped private-information
+scan. The existing hosted `plan` job provisions the same pinned scanner for its
+guard tests and scans PR titles and descriptions on pull-request events.
+See [private-information scanning](security.md) for setup, rules, and limits.
+
 ## Aggregate
 
 Pull-request title and description edits do not trigger verification: a newer

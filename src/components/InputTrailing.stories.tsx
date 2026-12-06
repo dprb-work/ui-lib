@@ -49,6 +49,15 @@ function TrailingInputs() {
         />
       </div>
       <div className="grid gap-1">
+        <label htmlFor="trailing-disabled">Unavailable repository</label>
+        <TextInput
+          id="trailing-disabled"
+          defaultValue="Archived repository"
+          disabled
+          trailing={<IconButton label="Clear unavailable repository" size="input" disabled><X aria-hidden="true" /></IconButton>}
+        />
+      </div>
+      <div className="grid gap-1">
         <label htmlFor="trailing-message">Message</label>
         <ComposerInput
           id="trailing-message"
@@ -59,7 +68,6 @@ function TrailingInputs() {
           skills={[]}
           trailing={<IconButton label="Attach message context" size="input" onClick={() => setContext(true)}><Paperclip aria-hidden="true" /></IconButton>}
         />
-        <p className="m-0 text-xs text-ui-muted-foreground">Enter sends; Shift+Enter adds a line. Try /review for completion.</p>
         <output aria-label="Attached context" className="text-xs text-ui-muted-foreground">{context ? "Repository context attached" : "No context attached"}</output>
         <output aria-label="Sent message" className="whitespace-pre-wrap text-xs text-ui-muted-foreground">{sent ? `Sent: ${sent}` : "No message sent"}</output>
       </div>

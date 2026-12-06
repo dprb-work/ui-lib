@@ -4,7 +4,9 @@
 
 Read [CONTEXT.md](CONTEXT.md) before changes and use its words in code comments, stories, pull requests and reviews. [README.md](README.md#use) owns consumer setup, styling and composition guidance; follow it rather than duplicating its rules here.
 
-Follow [docs/conventions.md](docs/conventions.md) for general code and style rules; this file holds only ui-lib's own. It is a byte-identical copy of project-template's `CONVENTIONS.md`: update it by copying, never edit it here; `python3 scripts/check_base_deps.py --template <project-template checkout> .` checks the copy.
+This file holds only ui-lib's own rules; the general code and style rules are included below from `docs/conventions.md`. That file is a byte-identical copy of project-template's `CONVENTIONS.md`: update it by copying, never edit it here; `python3 scripts/check_base_deps.py --template <project-template checkout> .` checks the copy.
+
+@docs/conventions.md
 
 ## Commands
 

@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Mic } from "lucide-react";
 import { useState } from "react";
+import { fn } from "storybook/test";
+
+import { IconButton } from "../../components/IconButton";
 
 import { ComposerFrame } from "./ComposerFrame";
 import { ComposerInput } from "./ComposerInput";
@@ -14,6 +18,8 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+const recordVoice = fn().mockName("recordVoice");
 
 function ComposerExample() {
   const [value, setValue] = useState("");
@@ -61,6 +67,7 @@ function ComposerExample() {
         <ComposerInput
           value={value}
           onValueChange={setValue}
+          trailing={<IconButton label="Record voice" size="input" onClick={recordVoice}><Mic aria-hidden="true" /></IconButton>}
           onSubmit={() => {
             setSubmitted(value);
             setValue("");

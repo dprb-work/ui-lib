@@ -325,6 +325,16 @@ input appearance and accessible error contract. It grows with content where
 the browser supports `field-sizing`; `rows` supplies the native fallback.
 Consumers control maximum height, resizing, and submission behavior.
 
+`TextInput`, `TextareaInput`, and `ComposerInput` accept `trailing` content in a
+separate region at the field's end, outside the editing area. Use
+`<IconButton size="input" label="Record voice"><Mic /></IconButton>` there for a
+ghost action that fills the field's height, including when a textarea grows.
+The icon scales with the available height and stays within the button's width.
+Consumers own the action, its accessible label, and its disabled or busy state;
+disabling the field does not disable independently supplied trailing content.
+Keep labels outside the field wrapper rather than wrapping both the field and
+its trailing button in one `<label>`.
+
 `NativeSelect` styles a native HTML select with a decorative chevron. Use native
 `option` children and select props, including `ref`, `name`, `value`,
 `defaultValue`, and `onChange`. The browser owns its picker, keyboard interaction,

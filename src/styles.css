@@ -27,6 +27,43 @@
   appearance: none;
 }
 
+.ui-input-with-trailing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ui-input-with-trailing > :is(input, textarea) {
+  min-width: 0;
+}
+
+.ui-input-trailing {
+  position: relative;
+  display: grid;
+  min-width: 2.75rem;
+}
+
+.ui-input-trailing::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--color-ui-border);
+  pointer-events: none;
+  content: "";
+}
+
+.ui-input-with-trailing:has(> :is(input, textarea):focus) > .ui-input-trailing::after {
+  background: var(--color-ui-accent-link);
+}
+
+.ui-input-with-trailing:has(> :is(input, textarea)[aria-invalid="true"]) > .ui-input-trailing::after {
+  background: var(--color-ui-danger);
+}
+
+.ui-input-with-trailing:has(> :is(input, textarea):disabled) > .ui-input-trailing::after {
+  opacity: 0.5;
+}
+
 [data-ui-chart] {
   position: relative;
   min-width: 0;

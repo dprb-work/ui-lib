@@ -13,6 +13,7 @@ export type TextInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "titl
   error?: ReactNode;
   type?: "text" | "search";
   tooltip?: ReactNode | false;
+  trailing?: ReactNode;
 };
 
 export type NumberInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "title"> & {
@@ -25,6 +26,7 @@ export type TextareaInputProps = Omit<ComponentPropsWithRef<"textarea">, "title"
   appearance?: InputAppearance;
   error?: ReactNode;
   tooltip?: ReactNode | false;
+  trailing?: ReactNode;
 };
 
 export type SelectOption = Readonly<{
@@ -84,6 +86,7 @@ export function TextInput({
   "aria-invalid": ariaInvalid,
   type = "text",
   tooltip,
+  trailing,
   ...inputProps
 }: TextInputProps) {
   const generatedId = useId();
@@ -91,7 +94,7 @@ export function TextInput({
   const description = [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(" ");
   return (
     <div className="grid gap-1">
-      <div className="relative">
+      <div className={cn("relative", trailing && "ui-input-with-trailing")}>
         {type === "search" && <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1 size-3.5 -translate-y-1/2 text-ui-muted-foreground" />}
         <Tooltip label={tooltip}>
           <input
@@ -104,6 +107,7 @@ export function TextInput({
             type={type}
           />
         </Tooltip>
+        {trailing ? <div className="ui-input-trailing">{trailing}</div> : null}
       </div>
       {error && <InputError id={errorId}>{error}</InputError>}
     </div>
@@ -119,6 +123,7 @@ export function TextareaInput({
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
   tooltip,
+  trailing,
   ...textareaProps
 }: TextareaInputProps) {
   const generatedId = useId();
@@ -126,19 +131,22 @@ export function TextareaInput({
   const description = [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(" ");
   return (
     <div className="grid gap-1">
-      <Tooltip label={tooltip}>
-        <textarea
-          {...textareaProps}
-          ref={ref}
-          id={id}
-          aria-describedby={description || undefined}
-          aria-invalid={error ? true : ariaInvalid}
-          className={cn(
-            appearance === "subtle" ? textareaSubtleClasses : textareaDefaultClasses,
-            className,
-          )}
-        />
-      </Tooltip>
+      <div className={trailing ? "ui-input-with-trailing" : "contents"}>
+        <Tooltip label={tooltip}>
+          <textarea
+            {...textareaProps}
+            ref={ref}
+            id={id}
+            aria-describedby={description || undefined}
+            aria-invalid={error ? true : ariaInvalid}
+            className={cn(
+              appearance === "subtle" ? textareaSubtleClasses : textareaDefaultClasses,
+              className,
+            )}
+          />
+        </Tooltip>
+        {trailing ? <div className="ui-input-trailing">{trailing}</div> : null}
+      </div>
       {error && <InputError id={errorId}>{error}</InputError>}
     </div>
   );

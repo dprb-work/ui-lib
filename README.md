@@ -254,6 +254,24 @@ or `src/chat`. Run the [Storybook catalog](#develop) to compare behavior and sta
 Compose controls and hooks around product content rather than copying their markup
 or adding a parallel primitive for a different visual treatment.
 
+ui-lib owns appearance for every consumer, including Reporter, CoEx and Olaf:
+focus, press feedback (`:active`), selected states, hover, disabled states and
+cursors. Use the shared treatment rather than recreating it in product CSS.
+When a consumer must override appearance, put a comment above the override's
+block stating what changes, why ui-lib cannot carry it, and which ui-lib card
+would remove the exception.
+
+When a button belongs to an input (search, composer send or filter action),
+match its height exactly to the input, using the smaller of the two sizes.
+Keep this sizing in the shared controls rather than independent consumer values.
+The trailing-slot and input-height ghost-button contract is owned by
+[ui-lib#105](https://github.com/dprb-work/ui-lib/issues/105).
+
+Keep page titles. Do not add explanatory subheadings under them, status or hint
+text beside buttons, or option descriptions unless the option is ambiguous
+without one. Let the label say it and the control show its state. Keep task
+content, errors that say what failed, and one-line empty states.
+
 Prefer Tailwind utilities for readable point-of-use layout, spacing, sizing and
 typography. Use semantic roles such as `bg-ui-surface`, `text-ui-foreground` and
 `border-ui-border`; do not substitute a hex value or a palette class such as
@@ -283,9 +301,10 @@ The theme imports `src/palette.css` for the existing raw `--color-*` ramps;
 both authored files ship with the package. Products reference the public theme
 entry instead of copying either source.
 
-The consuming component owns layout. Pass `className` at the usage site to change
-size, spacing, radius, color, or typography; conflict-aware Tailwind merging makes
-those classes replace the component defaults without `!important`.
+The consuming component owns layout. Pass `className` at the usage site for
+layout and documented composition; conflict-aware Tailwind merging replaces
+component defaults without `!important`. Appearance overrides still require the
+stated exception above.
 
 Use parent layout gaps for space between sibling components. Internal content
 padding belongs to the component; page gutters and safe areas belong to the
@@ -294,10 +313,10 @@ separate itself from its neighbors.
 
 Keep navigation, domain models, workflow policy and dense technical grids in the
 product. Local density must not shrink the library's phone-facing defaults.
-Root semantic-variable overrides and point-of-use classes may adapt presentation;
-preserve accessible names, keyboard behavior, focus, state semantics and theme
-contrast. Data-series colors remain distinct from action emphasis, even when
-their hues overlap.
+Root semantic-variable overrides and point-of-use classes follow the same
+appearance-ownership rule. Preserve accessible names, keyboard behavior, focus,
+state semantics and theme contrast. Data-series colors remain distinct from
+action emphasis, even when their hues overlap.
 
 Shared controls own hover, held-press and keyboard-focus presentation. Fields
 use a 2px underline and faint tint; ordinary buttons use a 2px inside edge,

@@ -245,6 +245,21 @@ export const CloseReturnsToInlineSpot: Story = { render: MorphExample, play: asy
 export const EscapeReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Escape") };
 export const BackReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Back") };
 
+const spatialProperties: Readonly<Record<string, boolean>> = {
+  transform: true, translate: true, scale: true, rotate: true,
+  width: true, height: true, left: true, top: true, right: true, bottom: true,
+  inset: true, clipPath: true, offsetDistance: true, opacity: true,
+};
+
+function movingAnimations() {
+  // Focus/hover color transitions are not fullscreen movement and may remain enabled.
+  return document.getAnimations().filter((animation) => {
+    if (animation.playState !== "running" && !animation.pending) return false;
+    return animation.effect instanceof KeyframeEffect
+      && animation.effect.getKeyframes().some((keyframe) => Object.keys(keyframe).some((property) => spatialProperties[property]));
+  });
+}
+
 async function instant(canvasElement: HTMLElement, reduced: boolean) {
   const restore = await environment(desktop, reduced);
   const descriptor = Object.getOwnPropertyDescriptor(document, "startViewTransition");
@@ -256,12 +271,12 @@ async function instant(canvasElement: HTMLElement, reduced: boolean) {
     const dialog = await expand(canvasElement);
     // Do not settle or seek: the fallback must already be usable in its final geometry.
     expect(near(pose(dialog).frame, expected.frame), "fallback switches immediately to fullscreen").toBe(true);
-    expect(document.getAnimations().filter((animation) => animation.playState === "running" || animation.pending), "fallback has no pending or running movement").toHaveLength(0);
+    expect(movingAnimations(), "fallback has no pending or running movement").toHaveLength(0);
     expectStill([pageState()], initial);
     await close("Escape");
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
     expect(near(pose(within(canvasElement).getByRole("region")).frame, inline.frame)).toBe(true);
-    expect(document.getAnimations().filter((animation) => animation.playState === "running" || animation.pending)).toHaveLength(0);
+    expect(movingAnimations()).toHaveLength(0);
     expectStill([pageState()], initial);
   } finally {
     if (!reduced) {

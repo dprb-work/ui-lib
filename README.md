@@ -129,6 +129,12 @@ its visible or ARIA label, and `PopoverContent` requires `aria-label` or
 `aria-labelledby`. Use a menu component instead when choices require menu roles
 and menu keyboard behavior.
 
+`Dialog` exposes `onOpenAutoFocus` and `onCloseAutoFocus` with Radix's cancelable
+focus events, including when composed as an unstyled sheet or drawer. To return
+focus somewhere other than the trigger, call `event.preventDefault()` in
+`onCloseAutoFocus` and focus the target. Without cancellation, Dialog returns
+focus to its trigger without opening the trigger's tooltip.
+
 `MatrixDataTable` keeps both its static matrix and opt-in interactive modes.
 Consumers own domain formatting, captions, chart pairing, and surrounding
 workflow.

@@ -4,7 +4,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "./ChartOutput";
 import { ChatPresentationProvider } from "./ChatPresentation";
-import { FileExcerpt } from "./FileExcerpt";
+import { CodeBlock } from "./CodeBlock";
 
 const meta = {
   title: "Chat/Content/ContentBlockCallers/Behavior",
@@ -26,7 +26,7 @@ const wheelNotch = 300;
 // Rounding slack for comparing layout edges, in CSS pixels.
 const edgeTolerance = 1;
 const chartPoints = Array.from({ length: 40 }, (_, index) => ({ label: `Service ${index + 1}`, value: (index * 37) % 90 + 10 }));
-const excerptPath = "src/chat/content/FileExcerpt.tsx";
+const excerptPath = "src/chat/content/CodeBlock.tsx";
 const navigate = fn();
 
 async function showViewport({ width, height }: { width: number; height: number }) {
@@ -122,7 +122,7 @@ export const CompactTitleStaysReadable: Story = {
   render: () => (
     <ChatPresentationProvider wrapText={false} density="compact">
       <div style={{ maxWidth: 768 }}>
-        <FileExcerpt path={excerptPath} excerpt={"export function FileExcerpt() {\n  return null;\n}"} onNavigate={navigate} />
+        <CodeBlock path={excerptPath} code={"export function CodeBlock() {\n  return null;\n}"} onNavigate={navigate} />
       </div>
     </ChatPresentationProvider>
   ),

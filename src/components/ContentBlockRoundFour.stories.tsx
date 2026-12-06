@@ -230,7 +230,7 @@ async function expectInnerVerticalPadding(container: HTMLElement) {
   const pre = container.querySelector<HTMLElement>("pre");
   expect(pre, "the catalog code renders in a code viewport").not.toBeNull();
   const rows = codeRows(pre!);
-  // CodeViewport scrolls smoothly; measure the settled positions.
+  // CodeText scrolls smoothly; measure the settled positions.
   pre!.scrollTo({ top: 0, behavior: "instant" });
   await frames();
   const top = rows[0]!.getBoundingClientRect().top - clientBox(pre!).top;
@@ -243,7 +243,7 @@ async function expectInnerVerticalPadding(container: HTMLElement) {
   expect(bottom, "the space below the last line stays small").toBeLessThanOrEqual(maximumCodePadding);
 }
 
-export const CodeViewportHasInnerVerticalPadding: Story = {
+export const CodeTextHasInnerVerticalPadding: Story = {
   render: () => <CatalogCode />,
   play: async ({ canvasElement }) => {
     await viewport();

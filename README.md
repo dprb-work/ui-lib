@@ -12,7 +12,7 @@ The base entry point contains controls and interaction primitives:
 - `Checkbox`, `Switch`, `SegmentedControl`
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `NativeSelect`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
-- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `CodeViewport`
+- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `PortalProvider`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
@@ -363,13 +363,20 @@ Printing uses the inline content and caption, even when the block is expanded.
 The printed block has no viewport height cap, scroll clipping, or content controls.
 Consumers do not need a separate print renderer or expansion state.
 
-`CodeViewport` accepts native `pre` props, including `ref`, and a `wrap` boolean.
-Its scroll container spans the available width. The consumer owns preferences,
-syntax highlighting, line numbers, and streaming behavior.
+Chat `CodeText` renders highlighted code and owns its scroll viewport. It accepts
+native `pre` props, including `ref`, and a `wrap` boolean (default `false`).
+Use it without a `ContentBlock` when you only need the code view.
 
-Chat `CodeBlock`, `CodeText`, file excerpts, and tool text always show
-lower-contrast line numbers drawn by CSS, outside selected and copied text.
-`startLine` changes the first number (default `1`); the `lineNumbers` boolean is
+`CodeBlock` adds a caption, copy action, and expansion. Pass `code` for source
+text or `data` for safely serialized JSON, not both. JSON handles circular
+references and bigint values; `filename` overrides the caption.
+For a file excerpt, pass `path`, optional `startLine`, `endLine`, and `revision`,
+and either `href` or `onNavigate`. The callback receives the path, starting line,
+and revision; the consumer owns navigation. Chat presentation controls wrapping.
+
+`CodeBlock`, `CodeText`, and tool text show lower-contrast line numbers drawn by
+CSS, outside selected and copied text. `startLine` changes the first number
+(default `1`); the `lineNumbers` boolean is
 removed. Chart/data actions retain their inline viewport height and show the
 destination view's icon without a persistent pressed state. Chat chart tables
 keep their headers above the vertically scrolling body; an outer horizontal

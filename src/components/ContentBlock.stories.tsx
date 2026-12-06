@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { CodeText } from "../chat/content/CodeText";
 import { Button } from "./Button";
-import { CodeViewport } from "./CodeViewport";
 import { ContentBlock } from "./ContentBlock";
 
 const code = Array.from({ length: 30 }, (_, index) => `Record ${index + 1}: a deliberately long line to exercise horizontal and vertical scrolling inside the content viewport.`).join("\n");
@@ -35,7 +34,7 @@ export const Code: Story = {
       actions={[{ kind: "copy", label: "Copy records", text: code }]}
       expansion="scroll"
     >
-      <CodeViewport aria-label="Record contents"><CodeText code={code} /></CodeViewport>
+      <CodeText aria-label="Record contents" code={code} />
     </ContentBlock>
   ),
 };
@@ -140,7 +139,7 @@ export const CodeCommandOutputUntitled: Story = {
   args: { label: "Command output", children: null },
   render: (args) => (
     <ContentBlock {...args} className="w-full max-w-[32rem]" actions={[{ kind: "copy", label: "Copy output", text: "ok" }]}>
-      <CodeViewport aria-label="Command output"><CodeText code="ok" /></CodeViewport>
+      <CodeText aria-label="Command output" code="ok" />
     </ContentBlock>
   ),
 };

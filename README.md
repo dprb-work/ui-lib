@@ -193,17 +193,10 @@ theme mappings that point to the retired properties, including the two readable
 The `--ui-chart-*` runtime properties are retained; they are not color-role aliases
 for generating utilities.
 
-Set canonical role overrides in product CSS loaded after the library, at the
-application root or on a local container. Utilities and plain CSS read the same
-properties. Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
-For example:
-
-```css
-.product-region {
-  --color-ui-surface: #f4f2ee;
-  --color-ui-surface-foreground: #172b4d;
-}
-```
+For a stated [appearance exception](#styling-and-composition), set canonical role
+overrides in product CSS loaded after the library, at the application root or on
+a local container. Utilities and plain CSS read the same properties.
+Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
 
 Override accent fill, hover, on-accent and link together and verify their contrast.
 CSS variable references resolve where they are declared: replace palette stops

@@ -121,7 +121,8 @@ export const ToggleRestoresSizeAndEnablingResetsZoom: Story = {
     expect(fit.textContent?.trim()).toBe("");
     await userEvent.hover(fit);
     await within(canvasElement.ownerDocument.body).findByRole("tooltip", { name: "Fit image" });
-    await userEvent.unhover(fit);
+    // Keep the pointer inside the modal; unhover would target its inert body.
+    await userEvent.hover(image);
     await userEvent.click(fit);
     expect(fit).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expectFittedImage(image, viewport));

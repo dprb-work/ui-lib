@@ -114,6 +114,42 @@ describe("ContentBlock container", () => {
     expect(screen.getByRole("region", { name: "Quarterly revenue" })).toHaveTextContent(content);
   });
 
+  test("Back after remount with persisted expanded state closes only the newest fullscreen entry", async () => {
+    const user = userEvent.setup();
+    const originalPage = window.location.href;
+    const originalState = window.history.state;
+    window.history.pushState(null, "", "/page");
+    const previousMount = render(<Block expansion="scroll" />);
+
+    try {
+      await expand(user);
+      // Reuse the opaque state actually persisted by Expand, as a reload would.
+      const persistedState = window.history.state;
+      previousMount.unmount();
+      window.history.replaceState(null, "", "/before");
+      window.history.pushState(persistedState, "", "/page");
+      const freshMount = render(<Block expansion="scroll" />);
+
+      try {
+        await expand(user);
+        window.history.back();
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quarterly revenue" })).not.toBeInTheDocument());
+        // Drain queued history tasks after React restores the inline view, so a second
+        // unintended traversal cannot pass a transient same-route assertion.
+        // ES2022 does not provide Promise.withResolvers.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        expect(window.location.pathname, "Back closes fullscreen without consuming the previous route").toBe("/page");
+        expect(screen.getByRole("region", { name: "Quarterly revenue" })).toHaveTextContent(content);
+      } finally {
+        freshMount.unmount();
+      }
+    } finally {
+      previousMount.unmount();
+      window.history.replaceState(originalState, "", originalPage);
+    }
+  });
+
   test("expanded zoom controls precede the normal actions and Close", async () => {
     const user = userEvent.setup();
     const actions: ContentBlockAction[] = [{ kind: "copy", label: "Copy data", text: "Q3" }];

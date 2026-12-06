@@ -3,7 +3,9 @@ import {
   type ComponentPropsWithoutRef,
   Fragment,
   type ReactNode,
+  useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -191,6 +193,45 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
 
 const historyMarker = "ui-content-block-expanded";
 
+function nameSnapshot(surface: HTMLElement, name: string) {
+  const caption = surface.querySelector<HTMLElement>("[data-content-block-caption]");
+  const previousName = surface.style.viewTransitionName;
+  const previousCaptionName = caption?.style.viewTransitionName ?? "";
+  const previousBorderColor = surface.style.borderColor;
+  // The moving frame draws the border; do not capture another border at the content's natural size.
+  surface.style.borderColor = "transparent";
+  surface.style.viewTransitionName = name;
+  if (caption) caption.style.viewTransitionName = `${name}-caption`;
+  return () => {
+    surface.style.viewTransitionName = previousName;
+    surface.style.borderColor = previousBorderColor;
+    if (caption) caption.style.viewTransitionName = previousCaptionName;
+  };
+}
+
+function morphBlock(source: HTMLElement, name: string, update: () => HTMLElement | null) {
+  let cancelled = false;
+  let clearNames = nameSnapshot(source, name);
+  const clear = () => {
+    clearNames();
+    clearNames = () => {};
+  };
+  const transition = document.startViewTransition({
+    types: ["ui-content-block", source.dataset.contentBlock !== undefined ? "ui-content-block-open" : "ui-content-block-close"],
+    update: () => {
+      clear();
+      const target = update();
+      if (!cancelled && target) clearNames = nameSnapshot(target, name);
+    },
+  });
+  void transition.finished.then(clear, clear);
+  return () => {
+    cancelled = true;
+    transition.skipTransition();
+    clear();
+  };
+}
+
 export function ContentBlock({
   label,
   title,
@@ -208,19 +249,59 @@ export function ContentBlock({
   const [printing, setPrinting] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const expanded = expandedFrom !== null;
+  const surface = useRef<HTMLElement | null>(null);
+  const cancelMorph = useRef<(() => void) | null>(null);
+  // Native snapshot capture defers the React commit; repeated input must not push history twice.
+  const requestedExpanded = useRef(false);
+  const transitionName = `ui-content-block-${useId().replaceAll(":", "")}`;
+
+  const onExpandedChange = useCallback((open: boolean) => {
+    if (open === requestedExpanded.current) return;
+    requestedExpanded.current = open;
+    cancelMorph.current?.();
+    const inline = viewport.current?.parentElement ?? null;
+    const source = expanded ? surface.current : inline;
+    const height = viewport.current?.offsetHeight ?? 0;
+    const update = () => {
+      flushSync(() => setExpandedFrom(open ? height : null));
+      if (open) {
+        // Keep the router's state; Close consumes only our own history entry.
+        window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
+      } else if (window.history.state?.[historyMarker] === true) {
+        window.history.back();
+      }
+      return open ? surface.current : inline;
+    };
+    if (
+      source && typeof document.startViewTransition === "function"
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      && CSS.supports("view-transition-class", "ui-content-block-frame")
+      && CSS.supports("view-transition-name", "match-element")
+      && CSS.supports("selector(:active-view-transition-type(ui-content-block))")
+    ) {
+      cancelMorph.current = morphBlock(source, transitionName, update);
+    } else {
+      update();
+    }
+  }, [expanded, transitionName]);
+
+  useEffect(() => () => cancelMorph.current?.(), []);
 
   // The back gesture or button closes the expanded view instead of leaving the page.
   useEffect(() => {
     if (!expanded) return;
-    const onPopState = () => setExpandedFrom(null);
+    const onPopState = () => onExpandedChange(false);
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [expanded]);
+  }, [expanded, onExpandedChange]);
 
   useEffect(() => {
     if (!expanded) return;
     // The browser snapshots the DOM immediately after beforeprint, before batched updates.
-    const beforePrint = () => flushSync(() => setPrinting(true));
+    const beforePrint = () => {
+      cancelMorph.current?.();
+      flushSync(() => setPrinting(true));
+    };
     const afterPrint = () => setPrinting(false);
     window.addEventListener("beforeprint", beforePrint);
     window.addEventListener("afterprint", afterPrint);
@@ -229,17 +310,6 @@ export function ContentBlock({
       window.removeEventListener("afterprint", afterPrint);
     };
   }, [expanded]);
-
-  function onExpandedChange(open: boolean) {
-    if (open) {
-      // Keep the router's state; the marker tells Close whether the current entry is still ours.
-      window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
-      setExpandedFrom(viewport.current?.offsetHeight ?? 0);
-      return;
-    }
-    setExpandedFrom(null);
-    if (window.history.state?.[historyMarker] === true) window.history.back();
-  }
 
   const caption = { icon, title, metadata, actions, controls };
   const expand = expansion && (
@@ -253,14 +323,17 @@ export function ContentBlock({
         // Focus the surface, not the first control, so no tooltip covers the content on open
         // and one Escape closes the view.
         event.preventDefault();
-        if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        if (event.currentTarget instanceof HTMLElement) {
+          surface.current = event.currentTarget;
+          event.currentTarget.focus();
+        }
       }}
       trigger={
         <IconButton label="Expand" className={controlClassName}>
           <Maximize2 aria-hidden="true" />
         </IconButton>
       }
-      overlayClassName="fixed inset-0 z-40 bg-black/90 print:hidden"
+      overlayClassName="ui-content-block-backdrop fixed inset-0 z-40 bg-black/90 print:hidden"
       contentClassName="ui-content-block-motion fixed inset-0 z-50 flex flex-col overflow-hidden bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:inset-auto sm:top-[5dvh] sm:left-[5vw] sm:h-[90dvh] sm:w-[90vw] sm:rounded-lg sm:border sm:border-ui-border print:hidden"
     >
       <ExpandedBody {...caption} expansion={expansion} onClose={() => onExpandedChange(false)}>

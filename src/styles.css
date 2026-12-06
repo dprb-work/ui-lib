@@ -99,27 +99,111 @@
   to { opacity: 0; }
 }
 
-.ui-content-block-motion[data-state="open"] {
-  animation: ui-content-block-open 160ms ease-out;
+[data-content-block],
+.ui-content-block-motion {
+  view-transition-class: ui-content-block-frame;
 }
 
-.ui-content-block-motion[data-state="closed"] {
-  animation: ui-content-block-close 140ms ease-in;
+[data-content-block-caption] {
+  view-transition-class: ui-content-block-caption;
 }
 
-@keyframes ui-content-block-open {
-  from { transform: scale(0.97); }
-  to { transform: scale(1); }
+/* The page stays live and still; only this block and its backdrop get snapshots. */
+:root:active-view-transition-type(ui-content-block) {
+  view-transition-name: none;
 }
 
-@keyframes ui-content-block-close {
-  from { transform: scale(1); }
-  to { transform: scale(0.97); }
+:root:active-view-transition-type(ui-content-block) .ui-content-block-backdrop {
+  view-transition-name: match-element;
+  view-transition-class: ui-content-block-backdrop;
+}
+
+::view-transition-group(.ui-content-block-frame),
+::view-transition-group(.ui-content-block-caption),
+::view-transition-group(.ui-content-block-backdrop) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in-out;
+}
+
+::view-transition-group(.ui-content-block-backdrop) {
+  z-index: 0;
+}
+
+::view-transition-group(.ui-content-block-frame) {
+  z-index: 1;
+}
+
+::view-transition-group(.ui-content-block-caption) {
+  z-index: 2;
+}
+
+::view-transition-image-pair(.ui-content-block-frame),
+::view-transition-image-pair(.ui-content-block-caption) {
+  height: 100%;
+  overflow: clip;
+  border-radius: 0.5rem;
+}
+
+::view-transition-image-pair(.ui-content-block-frame) {
+  background: var(--color-ui-background);
+  outline: 1px solid var(--color-ui-border);
+  outline-offset: -1px;
+}
+
+::view-transition-image-pair(.ui-content-block-caption) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Resize the frame, not the captured text, image, or canvas pixels. */
+::view-transition-old(.ui-content-block-frame),
+::view-transition-new(.ui-content-block-frame),
+::view-transition-old(.ui-content-block-caption),
+::view-transition-new(.ui-content-block-caption) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+
+::view-transition-old(.ui-content-block-frame),
+::view-transition-old(.ui-content-block-caption) {
+  animation-name: ui-content-block-fade-out;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(.ui-content-block-frame),
+::view-transition-new(.ui-content-block-caption) {
+  animation-name: ui-content-block-fade-in;
+  mix-blend-mode: normal;
+}
+
+@keyframes ui-content-block-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes ui-content-block-fade-in {
+  from { opacity: 0; }
+}
+
+@media (width < 40rem) {
+  :root:active-view-transition-type(ui-content-block-close) {
+    --ui-content-block-corner-direction: reverse;
+  }
+
+  ::view-transition-image-pair(.ui-content-block-frame),
+  ::view-transition-image-pair(.ui-content-block-caption) {
+    animation: ui-content-block-square-corners 180ms ease-in-out both;
+    animation-direction: var(--ui-content-block-corner-direction, normal);
+  }
+}
+
+@keyframes ui-content-block-square-corners {
+  to { border-radius: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-tooltip-motion[data-state],
-  .ui-content-block-motion[data-state] {
+  .ui-tooltip-motion[data-state] {
     animation: none;
   }
 }

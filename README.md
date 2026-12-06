@@ -387,8 +387,10 @@ that opens the same box as a modal overlay of 90% by 90% (full screen
 below 640px) with Close in its place; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
-padding. The dialog uses a subtle zoom-in/out animation,
-disabled under reduced motion. With `expansion="zoom"` (charts, diagrams),
+padding. The frame and caption morph between the inline and expanded positions;
+content snapshots keep their natural size and are clipped rather than stretched.
+The backdrop fades independently while the page stays still. Reduced motion or
+missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),
 Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
 Zoom out are mutually exclusive toggles: select a direction, then click the
 content to zoom at that point; select the active toggle again to turn click zoom

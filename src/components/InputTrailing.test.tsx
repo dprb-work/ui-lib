@@ -53,7 +53,7 @@ describe("input trailing content", () => {
     expect(screen.getByRole("status", { name: "Saved" })).toHaveTextContent("Not saved");
     await user.type(field, "ui-lib");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
-    expect(screen.getByRole("status", { name: "Saved" })).toHaveTextContent(/^Saved$/);
+    expect(screen.getByRole("status", { name: "Saved" }).textContent).toBe("Saved");
   });
 
   test("composer trailing action leaves completion, multiline editing and Enter submission usable", async () => {

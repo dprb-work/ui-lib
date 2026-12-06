@@ -244,8 +244,10 @@ function expectInsideEdge(element: HTMLElement, expectedColor?: string) {
 }
 
 async function settled(element: HTMLElement) {
-  // Infinite spinners are intentionally not awaited. No fixed sleeps or disabled motion.
+  // These contracts inspect final paint, not duration. Finish finite motion without
+  // waiting for wall-clock frames; leave infinite busy indicators running.
   const transitions = element.getAnimations({ subtree: true }).filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+  for (const animation of transitions) animation.finish();
   await Promise.all(transitions.map((animation) => animation.finished.catch(() => undefined)));
 }
 
@@ -322,7 +324,7 @@ export const FieldFocus: Story = {
   play: async ({ canvasElement }) => {
     const { userEvent } = await browser();
     for (const scope of scopes(canvasElement)) {
-      await userEvent.hover(within(scope).getByTestId("pointer-parking"));
+      await userEvent.hover(within(scope).getByTestId("pointer-parking"), { force: true });
       for (const name of fieldNames) {
         const input = field(scope, name);
         const rest = paintedBackground(input, scope);
@@ -544,10 +546,12 @@ export const RealPressFeedbackLight: Story = {
         const button = canvas.getByRole("button", { name });
         // Pointer paint is measured without the separate keyboard-only focus plate.
         button.blur();
-        await userEvent.hover(canvas.getByTestId("pointer-parking"));
+        // Native hover still drives CSS; layout stability is not this paint contract.
+        await userEvent.hover(canvas.getByTestId("pointer-parking"), { force: true });
         await settled(button);
         const rest = paintedBackground(button, scope);
-        await userEvent.hover(button);
+        await userEvent.hover(button, { force: true });
+        expect(button.matches(":hover"), "Real pointer movement must reach CSS :hover").toBe(true);
         await settled(button);
         const hovered = paintedBackground(button, scope);
         expect(distance(hovered, rest), `${name}: real hover changes fill`).toBeGreaterThan(2);
@@ -568,7 +572,7 @@ export const RealPressFeedbackLight: Story = {
         await settled(button);
         expect(button.matches(":active")).toBe(false);
         expect(paintedBackground(button, scope)).toEqual(hovered);
-        await userEvent.hover(canvas.getByTestId("pointer-parking"));
+        await userEvent.hover(canvas.getByTestId("pointer-parking"), { force: true });
         await keyboardFocus(button);
         const keyboardRest = paintedBackground(button, scope);
         await userEvent.keyboard("[Space>]");

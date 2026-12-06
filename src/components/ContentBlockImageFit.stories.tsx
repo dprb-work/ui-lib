@@ -43,6 +43,8 @@ async function expandImage(canvasElement: HTMLElement) {
   const image = within(dialog).getByRole("img", { name: "Pipeline diagram" });
   if (!(image instanceof HTMLImageElement)) throw new Error("Pipeline content must be an image");
   await image.decode();
+  // Baseline rectangles must exclude the dialog's opening scale animation.
+  await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
   const viewport = dialog.querySelector<HTMLElement>('[data-content-block-viewport="expanded"]');
   if (!viewport) throw new Error("Expanded content viewport is missing");
   const fit = within(dialog).getByRole("button", { name: "Fit image" });

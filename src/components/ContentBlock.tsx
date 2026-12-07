@@ -226,7 +226,11 @@ function morphBlock(source: HTMLElement, name: string, update: () => HTMLElement
   });
   // Skipping the animation is normal cancellation; the DOM update still runs.
   void transition.ready.catch((error: unknown) => {
-    if (error instanceof DOMException && error.name === "AbortError") return;
+    if (error instanceof DOMException) {
+      const expectedCancellation = error.name === "AbortError"
+        || (cancelled && error.name === "InvalidStateError");
+      if (expectedCancellation) return;
+    }
     throw error;
   });
   void transition.finished.then(clear, clear);

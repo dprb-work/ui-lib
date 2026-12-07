@@ -255,7 +255,7 @@ export function ContentBlock({
   const requestedExpanded = useRef(false);
   const transitionName = `ui-content-block-${useId().replaceAll(":", "")}`;
 
-  const onExpandedChange = useCallback((open: boolean) => {
+  const onExpandedChange = useCallback((open: boolean, cause: "control" | "history" = "control") => {
     if (open === requestedExpanded.current) return;
     requestedExpanded.current = open;
     cancelMorph.current?.();
@@ -267,7 +267,7 @@ export function ContentBlock({
       if (open) {
         // Keep the router's state; Close consumes only our own history entry.
         window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
-      } else if (window.history.state?.[historyMarker] === true) {
+      } else if (cause === "control" && window.history.state?.[historyMarker] === true) {
         window.history.back();
       }
       return open ? surface.current : inline;
@@ -290,7 +290,7 @@ export function ContentBlock({
   // The back gesture or button closes the expanded view instead of leaving the page.
   useEffect(() => {
     if (!expanded) return;
-    const onPopState = () => onExpandedChange(false);
+    const onPopState = () => onExpandedChange(false, "history");
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, [expanded, onExpandedChange]);

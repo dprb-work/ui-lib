@@ -17,6 +17,11 @@ and starts `pnpm run dev` to check that the Storybook dev server listens only
 on loopback and refuses framing by foreign sites, and to print ContentBlock
 documents through headless Chromium's real PDF path.
 
+The library build uses Vite 8 and `@vitejs/plugin-react` 6 without Babel options.
+`vite.config.ts` keeps Vite 7's browser targets: Chrome/Edge 107, Firefox 104,
+and Safari 16. The CSS exports remain `dist/styles.css` and `dist/chat.css`;
+KaTeX fonts remain external files for a self-only font CSP.
+
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
 `verify` in the local push hook. Push to `main` keeps the full `verify` as the

@@ -461,6 +461,9 @@ corepack pnpm run dev
 
 Storybook is the component catalog and browser verification surface.
 
+The library build uses Vite 8 and `@vitejs/plugin-react` 6.
+`vite.config.ts` preserves Vite 7's browser floor for consumers.
+
 Unit and Storybook tests use Vitest 5.1.2. Browser tests run Chromium through
 `@vitest/browser-playwright`; all Storybook packages are coordinated at 10.6.9.
 Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.

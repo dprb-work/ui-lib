@@ -303,18 +303,21 @@ export const StrongerTranslucentBackdrop: Story = {
   play: async ({ canvasElement }) => {
     await viewport();
     const dialog = await expand(canvasElement);
-    const overlay = document.elementFromPoint(2, 2)!;
-    expect(dialog.contains(overlay), "sample outside the desktop dialog").toBe(false);
-    const style = getComputedStyle(overlay);
-    // Read CSS alpha directly: 8-bit canvas sampling rounds 0.5 up to 128/255.
-    const color = style.backgroundColor;
-    const alphaMatch = color.match(/\/\s*([\d.]+)(%)?\s*\)$/)
-      ?? (color.startsWith("rgba(") ? color.match(/,\s*([\d.]+)\s*\)$/) : null);
-    const colorAlpha = alphaMatch ? Number(alphaMatch[1]) / (alphaMatch[2] ? 100 : 1) : 1;
-    const alpha = colorAlpha * Number(style.opacity);
-    // D-20261124-035 supersedes the original opaque-backdrop instruction.
-    expect(alpha, "backdrop is stronger than the original half-opacity").toBeGreaterThan(0.5);
-    expect(alpha, "backdrop remains translucent, not solid").toBeLessThan(1);
+    // Snapshot transitions can temporarily own hit testing; inspect the painted backdrop once it is available.
+    await waitFor(() => {
+      const overlay = document.elementFromPoint(2, 2)!;
+      expect(dialog.contains(overlay), "sample outside the desktop dialog").toBe(false);
+      const style = getComputedStyle(overlay);
+      // Read CSS alpha directly: 8-bit canvas sampling rounds 0.5 up to 128/255.
+      const color = style.backgroundColor;
+      const alphaMatch = color.match(/\/\s*([\d.]+)(%)?\s*\)$/)
+        ?? (color.startsWith("rgba(") ? color.match(/,\s*([\d.]+)\s*\)$/) : null);
+      const colorAlpha = alphaMatch ? Number(alphaMatch[1]) / (alphaMatch[2] ? 100 : 1) : 1;
+      const alpha = colorAlpha * Number(style.opacity);
+      // D-20261124-035 supersedes the original opaque-backdrop instruction.
+      expect(alpha, "backdrop is stronger than the original half-opacity").toBeGreaterThan(0.5);
+      expect(alpha, "backdrop remains translucent, not solid").toBeLessThan(1);
+    });
   },
 };
 

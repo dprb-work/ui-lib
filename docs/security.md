@@ -79,5 +79,6 @@ the library's math renderer.
 All pinned releases were published more than 72 hours before this update on
 December 7, 2026. No cooldown exception is needed; `minimumReleaseAge: 4320`
 remains active. Regenerate the lockfile when integrating other dependency
-upgrades, retaining these overrides until their parent ranges admit safe
-versions. Verify with `pnpm audit` and the full `pnpm run verify` suite.
+upgrades, retaining each override until every parent's declared range excludes
+the vulnerable versions. Verify with `pnpm audit` and the full
+`pnpm run verify` suite.

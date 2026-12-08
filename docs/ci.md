@@ -11,11 +11,17 @@ push hook.
 | `workflow_dispatch` | `docs` and `verify` | `docs` and `verify` |
 
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
-`verify:fast` runs the base dependency check, dead-code check, ESLint, strict
-TypeScript, unit tests and the library build. `verify` adds the browser-backed Storybook tests
+`verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
+strict TypeScript 7, unit tests and the library build. `verify` adds the browser-backed Storybook tests
 and starts `pnpm run dev` to check that the Storybook dev server listens only
 on loopback and refuses framing by foreign sites, and to print ContentBlock
 documents through headless Chromium's real PDF path.
+
+`pnpm run lint` uses `.oxlintrc.json` and the `oxlint-tsgolint` backend.
+The configuration preserves the previous lint rules except the two React Compiler
+configuration guards documented beside their exemption. It adds 12 type-aware
+rules; [the remaining recommended rules](https://github.com/dprb-work/ui-lib/issues/134)
+are a separate change, not part of this tool migration.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
@@ -58,7 +64,7 @@ Vulture scans repository Python scripts; its ignored names are Knip enum
 members consumed by iteration. Knip scans the library, scripts, tests and
 configuration with its installed Storybook, Vitest, Vite and Playwright plugins.
 The four authored package entry points preserve the public library exports.
-The hook's Node entry point and the TypeScript compile-only public API fixture
+The hook's Node entry point and the TypeScript compile-only public API fixtures
 are explicit entries because they are invoked outside the import graph.
 Knip itself is launched from Python; Tailwind is imported from CSS. Those two
 dependencies are explicitly admitted rather than mistaken for unused packages.

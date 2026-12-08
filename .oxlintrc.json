@@ -263,6 +263,9 @@
         "requireStringLiterals": false
       }
     ],
+    "eslint/no-with": [
+      "error"
+    ],
     "typescript/ban-ts-comment": [
       "error"
     ],
@@ -341,7 +344,7 @@
   },
   // react-hooks/config and react-hooks/gating have no native equivalents.
   // Restore both when introducing React Compiler options or gating (ui-lib#131, Q1=A).
-  // Duplicate parameters, legacy octal literals, and with statements are ESM parser errors.
+  // Duplicate parameters and legacy octal literals are ESM parser errors.
   "overrides": [
     {
       "files": [

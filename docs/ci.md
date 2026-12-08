@@ -64,7 +64,7 @@ Vulture scans repository Python scripts; its ignored names are Knip enum
 members consumed by iteration. Knip scans the library, scripts, tests and
 configuration with its installed Storybook, Vitest, Vite and Playwright plugins.
 The four authored package entry points preserve the public library exports.
-The hook's Node entry point and the TypeScript compile-only public API fixture
+The hook's Node entry point and the TypeScript compile-only public API fixtures
 are explicit entries because they are invoked outside the import graph.
 Knip itself is launched from Python; Tailwind is imported from CSS. Those two
 dependencies are explicitly admitted rather than mistaken for unused packages.

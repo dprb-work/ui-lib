@@ -1,6 +1,7 @@
 import { Button, type ButtonProps, type ButtonSize } from "../../../index";
 import { languageForPath, type CodeLanguage } from "../../../chat";
 
+// The app tsc -b check owns this consumer fixture, as with status-panel-public-api.
 // Each directive must become unused if a removed value or erased type returns.
 // @ts-expect-error CopyableText was removed from the core consumer API.
 export type { CopyableText } from "../../../index";

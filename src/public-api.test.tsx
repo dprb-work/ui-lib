@@ -1,7 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { spawnSync } from "node:child_process";
-import { resolve } from "node:path";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -36,17 +34,6 @@ const publicEntries = [
 describe("accepted public API cut", () => {
   test.each(publicEntries)("$entry omits the removed runtime exports", ({ runtime, removedValues }) => {
     expect(removedValues.filter((name) => Object.hasOwn(runtime, name))).toEqual([]);
-  });
-
-  test("public entries accept supported consumer types and reject removed imports and icon sizes", () => {
-    const result = spawnSync("tsc", [
-      "--project",
-      resolve("src/test/fixtures/public-api/tsconfig.json"),
-      "--pretty",
-      "false",
-    ], { encoding: "utf8" });
-    expect(result.error).toBeUndefined();
-    expect(result.status, result.stdout + result.stderr).toBe(0);
   });
 
   test("languageForPath remains available to chat consumers", () => {

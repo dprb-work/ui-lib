@@ -1,0 +1,378 @@
+{
+  "folder": "ui-lib-36-58dd640c",
+  "head": "58dd640c3b147720de73246b625059b285d60f2c",
+  "results": [
+    {
+      "slug": "shared-controls",
+      "width": 390,
+      "theme": "light",
+      "count": 111437,
+      "total": 571368,
+      "percent": 19.5035423754918,
+      "dimensions": [
+        [
+          358,
+          1548
+        ],
+        [
+          358,
+          1596
+        ]
+      ]
+    },
+    {
+      "slug": "shared-controls",
+      "width": 390,
+      "theme": "dark",
+      "count": 111408,
+      "total": 571368,
+      "percent": 19.498466837484774,
+      "dimensions": [
+        [
+          358,
+          1548
+        ],
+        [
+          358,
+          1596
+        ]
+      ]
+    },
+    {
+      "slug": "shared-controls",
+      "width": 1440,
+      "theme": "light",
+      "count": 143763,
+      "total": 864048,
+      "percent": 16.638311760457754,
+      "dimensions": [
+        [
+          564,
+          1484
+        ],
+        [
+          564,
+          1532
+        ]
+      ]
+    },
+    {
+      "slug": "shared-controls",
+      "width": 1440,
+      "theme": "dark",
+      "count": 143730,
+      "total": 864048,
+      "percent": 16.63449252819288,
+      "dimensions": [
+        [
+          564,
+          1484
+        ],
+        [
+          564,
+          1532
+        ]
+      ]
+    },
+    {
+      "slug": "field-focus",
+      "width": 390,
+      "theme": "light",
+      "count": 111657,
+      "total": 571368,
+      "percent": 19.542046456924435,
+      "dimensions": [
+        [
+          358,
+          1548
+        ],
+        [
+          358,
+          1596
+        ]
+      ]
+    },
+    {
+      "slug": "field-focus",
+      "width": 390,
+      "theme": "dark",
+      "count": 111628,
+      "total": 571368,
+      "percent": 19.536970918917405,
+      "dimensions": [
+        [
+          358,
+          1548
+        ],
+        [
+          358,
+          1596
+        ]
+      ]
+    },
+    {
+      "slug": "field-focus",
+      "width": 1440,
+      "theme": "light",
+      "count": 143983,
+      "total": 864048,
+      "percent": 16.663773308890246,
+      "dimensions": [
+        [
+          564,
+          1484
+        ],
+        [
+          564,
+          1532
+        ]
+      ]
+    },
+    {
+      "slug": "field-focus",
+      "width": 1440,
+      "theme": "dark",
+      "count": 143950,
+      "total": 864048,
+      "percent": 16.65995407662537,
+      "dimensions": [
+        [
+          564,
+          1484
+        ],
+        [
+          564,
+          1532
+        ]
+      ]
+    },
+    {
+      "slug": "danger-hover",
+      "width": 390,
+      "theme": "light",
+      "count": 119787,
+      "total": 571368,
+      "percent": 20.964947284412148,
+      "dimensions": [
+        [
+          358,
+          1548
+        ],
+        [
+          358,
+          1596
+        ]
+      ]
+    },
+    {
+      "slug": "danger-hover",
+      "width": 390,
+      "theme": "dark",
+      "count": 111436,
+      "total": 571368,
+      "percent": 19.503367356939837,
+      "dimensions": [
+        [
+          358,
+          1548
+        ],
+        [
+          358,
+          1596
+        ]
+      ]
+    },
+    {
+      "slug": "danger-hover",
+      "width": 1440,
+      "theme": "light",
+      "count": 157172,
+      "total": 864048,
+      "percent": 18.19019313741829,
+      "dimensions": [
+        [
+          564,
+          1484
+        ],
+        [
+          564,
+          1532
+        ]
+      ]
+    },
+    {
+      "slug": "danger-hover",
+      "width": 1440,
+      "theme": "dark",
+      "count": 157139,
+      "total": 864048,
+      "percent": 18.186373905153417,
+      "dimensions": [
+        [
+          564,
+          1484
+        ],
+        [
+          564,
+          1532
+        ]
+      ]
+    },
+    {
+      "slug": "choice-open",
+      "width": 390,
+      "theme": "light",
+      "count": 84062,
+      "total": 329160,
+      "percent": 25.538340017013002,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "choice-open",
+      "width": 390,
+      "theme": "dark",
+      "count": 85686,
+      "total": 329160,
+      "percent": 26.03171709806781,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "choice-open",
+      "width": 1440,
+      "theme": "light",
+      "count": 167901,
+      "total": 1296000,
+      "percent": 12.955324074074074,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "choice-open",
+      "width": 1440,
+      "theme": "dark",
+      "count": 170161,
+      "total": 1296000,
+      "percent": 13.129706790123457,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "color-picker",
+      "width": 390,
+      "theme": "light",
+      "count": 49510,
+      "total": 329160,
+      "percent": 15.041317292502127,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "color-picker",
+      "width": 390,
+      "theme": "dark",
+      "count": 92152,
+      "total": 329160,
+      "percent": 27.996111313646857,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "color-picker",
+      "width": 1440,
+      "theme": "light",
+      "count": 103218,
+      "total": 1296000,
+      "percent": 7.964351851851852,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "color-picker",
+      "width": 1440,
+      "theme": "dark",
+      "count": 134761,
+      "total": 1296000,
+      "percent": 10.398225308641976,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    }
+  ],
+  "base": "ad1bc8ce28964c9a09719f6e305fbaf76c8d4872",
+  "browser": "Playwright Chromium",
+  "mobile": [
+    390,
+    844
+  ],
+  "desktop": [
+    1440,
+    900
+  ],
+  "comparison": "exact RGBA inequality; union dimensions",
+  "crop": "theme region for overview/focus/hover; full viewport for open popovers"
+}

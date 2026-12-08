@@ -3,6 +3,7 @@ const port = 6191;
 
 export default defineConfig({
   testDir: "./tests/visual",
+  outputDir: "./.scratch/playwright/states",
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     browserName: "chromium",

@@ -148,7 +148,13 @@ const meta = {
     expect(Math.abs(micRect.y - sendRect.y)).toBeLessThanOrEqual(edgeTolerance);
 
     // WHEN
-    await userEvent.click(mic);
+    await userEvent.tab();
+    await expect(message).toHaveFocus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(mic).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     // THEN
     await expect(canvas.getByRole("img", { name: "Recorded audio" })).toBeVisible();
     await expect(canvas.queryByRole("combobox", { name: "Model" })).not.toBeInTheDocument();
@@ -156,13 +162,15 @@ const meta = {
     await expect(canvas.queryByRole("button", { name: /^Record voice$/ })).not.toBeInTheDocument();
     const stop = canvas.getByRole("button", { name: /^Stop recording$/ });
     const transcribe = canvas.getByRole("button", { name: /^Send$/ });
+    await expect(stop).toHaveFocus();
     await waitFor(() => {
       expectSameRectangle(stop.getBoundingClientRect(), micRect);
       expectSameRectangle(transcribe.getBoundingClientRect(), sendRect);
       expectSameSize(iconRectangle(stop), micIconRect);
       expectSameSize(iconRectangle(transcribe), sendIconRect);
     });
-    await userEvent.click(stop);
+    await userEvent.keyboard("{Enter}");
+    await expect(message).toHaveFocus();
     await expect(canvas.queryByRole("img", { name: "Recorded audio" })).not.toBeInTheDocument();
     await expect(message).toHaveValue(retainedDraft);
     await expect(sent).toBeEmptyDOMElement();
@@ -172,13 +180,21 @@ const meta = {
       expectSameRectangle(canvas.getByRole("button", { name: /^Record voice$/ }).getBoundingClientRect(), micRect);
       expectSameRectangle(canvas.getByRole("button", { name: /^Send$/ }).getBoundingClientRect(), sendRect);
     });
-    await userEvent.click(canvas.getByRole("button", { name: /^Record voice$/ }));
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: /^Record voice$/ })).toHaveFocus();
+    await userEvent.keyboard(" ");
     await userEvent.click(message);
     await userEvent.keyboard("{Control>}{End}{/Control}{Enter}");
     await expect(sent).toBeEmptyDOMElement();
     await expect(message).toHaveValue(`${retainedDraft}\n`);
     await expect(canvas.getByRole("img", { name: "Recorded audio" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: /^Send$/ }));
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: /^Send$/ })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(message).toHaveFocus();
     const transcribedDraft = `${retainedDraft}\n\n${sampleTranscript}`;
     await expect(message).toHaveValue(transcribedDraft);
     await expect(sent).toBeEmptyDOMElement();

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type {} from "@vitest/browser-playwright";
 import { Mic } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { IconButton } from "../../components/IconButton";
@@ -27,6 +27,7 @@ function SampleWaveform() {
 }
 
 function RecordingComposer() {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(retainedDraft);
   const [recording, setRecording] = useState(false);
   const [model, setModel] = useState("terra");
@@ -61,10 +62,14 @@ function RecordingComposer() {
         footer={recording ? (
           <ComposerRecordingBar
             waveform={<SampleWaveform />}
-            onDiscard={() => setRecording(false)}
+            onDiscard={() => {
+              setRecording(false);
+              inputRef.current?.focus();
+            }}
             onTranscribe={() => {
               setDraft((current) => `${current}\n${sampleTranscript}`);
               setRecording(false);
+              inputRef.current?.focus();
             }}
           />
         ) : undefined}
@@ -72,6 +77,7 @@ function RecordingComposer() {
         <label htmlFor="recording-message" className="text-sm">Message</label>
         <ComposerInput
           id="recording-message"
+          inputRef={inputRef}
           className="composer-input"
           value={draft}
           onValueChange={setDraft}

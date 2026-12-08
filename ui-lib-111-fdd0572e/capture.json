@@ -1,0 +1,162 @@
+{
+  "folder": "ui-lib-111-fdd0572e",
+  "head": "fdd0572e1283039d7710908c265856ae23e11e72",
+  "results": [
+    {
+      "slug": "composer",
+      "width": 390,
+      "theme": "light",
+      "count": 294,
+      "total": 329160,
+      "percent": 0.08931826467371491,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "composer",
+      "width": 390,
+      "theme": "dark",
+      "count": 309,
+      "total": 329160,
+      "percent": 0.0938753189938024,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "composer",
+      "width": 1440,
+      "theme": "light",
+      "count": 294,
+      "total": 1296000,
+      "percent": 0.022685185185185187,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "composer",
+      "width": 1440,
+      "theme": "dark",
+      "count": 309,
+      "total": 1296000,
+      "percent": 0.023842592592592592,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "native-trailing",
+      "width": 390,
+      "theme": "light",
+      "count": 1054,
+      "total": 329160,
+      "percent": 0.32020901689148135,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "native-trailing",
+      "width": 390,
+      "theme": "dark",
+      "count": 1054,
+      "total": 329160,
+      "percent": 0.32020901689148135,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "native-trailing",
+      "width": 1440,
+      "theme": "light",
+      "count": 1054,
+      "total": 1296000,
+      "percent": 0.08132716049382716,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "native-trailing",
+      "width": 1440,
+      "theme": "dark",
+      "count": 1054,
+      "total": 1296000,
+      "percent": 0.08132716049382716,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    }
+  ],
+  "base": "14391ad0d55ba2ad7cea89709ee198031db29a4d",
+  "browser": "Playwright Chromium",
+  "mobile": [
+    390,
+    844
+  ],
+  "desktop": [
+    1440,
+    900
+  ],
+  "comparison": "exact RGBA inequality; union dimensions",
+  "fixtureReplay": true
+}

@@ -1,0 +1,90 @@
+{
+  "folder": "ui-lib-100-cc25305b",
+  "head": "cc25305b077065d3590c9c75f80ea7a7d36a67b4",
+  "results": [
+    {
+      "slug": "image-fit",
+      "width": 390,
+      "theme": "light",
+      "count": 1345,
+      "total": 329160,
+      "percent": 0.4086158707011788,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "image-fit",
+      "width": 390,
+      "theme": "dark",
+      "count": 1339,
+      "total": 329160,
+      "percent": 0.4067930489731438,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "image-fit",
+      "width": 1440,
+      "theme": "light",
+      "count": 388123,
+      "total": 1296000,
+      "percent": 29.947762345679013,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "image-fit",
+      "width": 1440,
+      "theme": "dark",
+      "count": 388117,
+      "total": 1296000,
+      "percent": 29.94729938271605,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    }
+  ],
+  "base": "5416f34e14b96dc45936a5eec68a6457529eff50",
+  "browser": "Playwright Chromium",
+  "mobile": [
+    390,
+    844
+  ],
+  "desktop": [
+    1440,
+    900
+  ],
+  "comparison": "exact RGBA inequality; union dimensions",
+  "fixtureReplay": false
+}

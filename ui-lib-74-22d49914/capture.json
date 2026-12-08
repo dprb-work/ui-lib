@@ -1,0 +1,162 @@
+{
+  "folder": "ui-lib-74-22d49914",
+  "head": "22d499148135ff7d2d533296ebfa0a74b0ecf059",
+  "results": [
+    {
+      "slug": "chart-footer",
+      "width": 390,
+      "theme": "light",
+      "count": 44761,
+      "total": 329160,
+      "percent": 13.598553894762425,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "chart-footer",
+      "width": 390,
+      "theme": "dark",
+      "count": 44764,
+      "total": 329160,
+      "percent": 13.599465305626444,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "chart-footer",
+      "width": 1440,
+      "theme": "light",
+      "count": 103004,
+      "total": 1296000,
+      "percent": 7.94783950617284,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "chart-footer",
+      "width": 1440,
+      "theme": "dark",
+      "count": 103001,
+      "total": 1296000,
+      "percent": 7.947608024691358,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "chart-range",
+      "width": 390,
+      "theme": "light",
+      "count": 72007,
+      "total": 329160,
+      "percent": 21.87598736176935,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "chart-range",
+      "width": 390,
+      "theme": "dark",
+      "count": 72020,
+      "total": 329160,
+      "percent": 21.87993680884676,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "chart-range",
+      "width": 1440,
+      "theme": "light",
+      "count": 128827,
+      "total": 1296000,
+      "percent": 9.940354938271605,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "chart-range",
+      "width": 1440,
+      "theme": "dark",
+      "count": 128832,
+      "total": 1296000,
+      "percent": 9.940740740740742,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    }
+  ],
+  "base": "ad1bc8ce28964c9a09719f6e305fbaf76c8d4872",
+  "browser": "Playwright Chromium",
+  "mobile": [
+    390,
+    844
+  ],
+  "desktop": [
+    1440,
+    900
+  ],
+  "comparison": "exact RGBA inequality; union dimensions",
+  "fixtureReplay": false
+}

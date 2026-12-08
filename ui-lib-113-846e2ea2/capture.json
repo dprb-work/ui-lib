@@ -1,0 +1,162 @@
+{
+  "folder": "ui-lib-113-846e2ea2",
+  "head": "846e2ea27d3747e4a4bb2d6e4e6c8ed41736b330",
+  "results": [
+    {
+      "slug": "dialog",
+      "width": 390,
+      "theme": "light",
+      "count": 0,
+      "total": 329160,
+      "percent": 0,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "dialog",
+      "width": 390,
+      "theme": "dark",
+      "count": 0,
+      "total": 329160,
+      "percent": 0,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "dialog",
+      "width": 1440,
+      "theme": "light",
+      "count": 41,
+      "total": 1296000,
+      "percent": 0.0031635802469135803,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "dialog",
+      "width": 1440,
+      "theme": "dark",
+      "count": 0,
+      "total": 1296000,
+      "percent": 0,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "custom-focus",
+      "width": 390,
+      "theme": "light",
+      "count": 1062,
+      "total": 329160,
+      "percent": 0.3226394458621947,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "custom-focus",
+      "width": 390,
+      "theme": "dark",
+      "count": 1063,
+      "total": 329160,
+      "percent": 0.32294324948353387,
+      "dimensions": [
+        [
+          390,
+          844
+        ],
+        [
+          390,
+          844
+        ]
+      ]
+    },
+    {
+      "slug": "custom-focus",
+      "width": 1440,
+      "theme": "light",
+      "count": 1062,
+      "total": 1296000,
+      "percent": 0.08194444444444444,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    },
+    {
+      "slug": "custom-focus",
+      "width": 1440,
+      "theme": "dark",
+      "count": 1063,
+      "total": 1296000,
+      "percent": 0.08202160493827161,
+      "dimensions": [
+        [
+          1440,
+          900
+        ],
+        [
+          1440,
+          900
+        ]
+      ]
+    }
+  ],
+  "base": "14391ad0d55ba2ad7cea89709ee198031db29a4d",
+  "browser": "Playwright Chromium",
+  "mobile": [
+    390,
+    844
+  ],
+  "desktop": [
+    1440,
+    900
+  ],
+  "comparison": "exact RGBA inequality; union dimensions",
+  "fixtureReplay": true
+}

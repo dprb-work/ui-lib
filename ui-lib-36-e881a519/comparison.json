@@ -1,0 +1,506 @@
+[
+  {
+    "area": "choice-open",
+    "width": 1440,
+    "theme": "dark",
+    "before": "choice-open-1440-dark-before.png",
+    "after": "choice-open-1440-dark-after.png",
+    "diff": "choice-open-1440-dark-diff.png",
+    "changed": 170161,
+    "total": 1296000,
+    "percent": 13.129706790123457,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "choice-open",
+    "width": 1440,
+    "theme": "light",
+    "before": "choice-open-1440-light-before.png",
+    "after": "choice-open-1440-light-after.png",
+    "diff": "choice-open-1440-light-diff.png",
+    "changed": 165945,
+    "total": 1296000,
+    "percent": 12.804398148148149,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "choice-open",
+    "width": 390,
+    "theme": "dark",
+    "before": "choice-open-390-dark-before.png",
+    "after": "choice-open-390-dark-after.png",
+    "diff": "choice-open-390-dark-diff.png",
+    "changed": 85686,
+    "total": 329160,
+    "percent": 26.03171709806781,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "choice-open",
+    "width": 390,
+    "theme": "light",
+    "before": "choice-open-390-light-before.png",
+    "after": "choice-open-390-light-after.png",
+    "diff": "choice-open-390-light-diff.png",
+    "changed": 82874,
+    "total": 329160,
+    "percent": 25.177421314862073,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "color-picker",
+    "width": 1440,
+    "theme": "dark",
+    "before": "color-picker-1440-dark-before.png",
+    "after": "color-picker-1440-dark-after.png",
+    "diff": "color-picker-1440-dark-diff.png",
+    "changed": 147682,
+    "total": 1296000,
+    "percent": 11.395216049382716,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "color-picker",
+    "width": 1440,
+    "theme": "light",
+    "before": "color-picker-1440-light-before.png",
+    "after": "color-picker-1440-light-after.png",
+    "diff": "color-picker-1440-light-diff.png",
+    "changed": 120333,
+    "total": 1296000,
+    "percent": 9.284953703703703,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "color-picker",
+    "width": 390,
+    "theme": "dark",
+    "before": "color-picker-390-dark-before.png",
+    "after": "color-picker-390-dark-after.png",
+    "diff": "color-picker-390-dark-diff.png",
+    "changed": 91828,
+    "total": 329160,
+    "percent": 27.89767894033297,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "color-picker",
+    "width": 390,
+    "theme": "light",
+    "before": "color-picker-390-light-before.png",
+    "after": "color-picker-390-light-after.png",
+    "diff": "color-picker-390-light-diff.png",
+    "changed": 64921,
+    "total": 329160,
+    "percent": 19.72323490096002,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "danger-hover",
+    "width": 1440,
+    "theme": "dark",
+    "before": "danger-hover-1440-dark-before.png",
+    "after": "danger-hover-1440-dark-after.png",
+    "diff": "danger-hover-1440-dark-diff.png",
+    "changed": 110389,
+    "total": 677928,
+    "percent": 16.2832926210453,
+    "dimensions": [
+      [
+        564,
+        1154
+      ],
+      [
+        564,
+        1202
+      ]
+    ]
+  },
+  {
+    "area": "danger-hover",
+    "width": 1440,
+    "theme": "light",
+    "before": "danger-hover-1440-light-before.png",
+    "after": "danger-hover-1440-light-after.png",
+    "diff": "danger-hover-1440-light-diff.png",
+    "changed": 110392,
+    "total": 677928,
+    "percent": 16.2837351459152,
+    "dimensions": [
+      [
+        564,
+        1154
+      ],
+      [
+        564,
+        1202
+      ]
+    ]
+  },
+  {
+    "area": "danger-hover",
+    "width": 390,
+    "theme": "dark",
+    "before": "danger-hover-390-dark-before.png",
+    "after": "danger-hover-390-dark-after.png",
+    "diff": "danger-hover-390-dark-diff.png",
+    "changed": 78090,
+    "total": 453228,
+    "percent": 17.229738674574385,
+    "dimensions": [
+      [
+        358,
+        1218
+      ],
+      [
+        358,
+        1266
+      ]
+    ]
+  },
+  {
+    "area": "danger-hover",
+    "width": 390,
+    "theme": "light",
+    "before": "danger-hover-390-light-before.png",
+    "after": "danger-hover-390-light-after.png",
+    "diff": "danger-hover-390-light-diff.png",
+    "changed": 78058,
+    "total": 453228,
+    "percent": 17.222678210525387,
+    "dimensions": [
+      [
+        358,
+        1218
+      ],
+      [
+        358,
+        1266
+      ]
+    ]
+  },
+  {
+    "area": "danger-role-notes",
+    "width": 1440,
+    "theme": "dark",
+    "before": "danger-role-notes-1440-dark-before.png",
+    "after": "danger-role-notes-1440-dark-after.png",
+    "diff": "danger-role-notes-1440-dark-diff.png",
+    "changed": 196836,
+    "total": 2626560,
+    "percent": 7.49406067251462,
+    "dimensions": [
+      [
+        1440,
+        1804
+      ],
+      [
+        1440,
+        1824
+      ]
+    ]
+  },
+  {
+    "area": "danger-role-notes",
+    "width": 1440,
+    "theme": "light",
+    "before": "danger-role-notes-1440-light-before.png",
+    "after": "danger-role-notes-1440-light-after.png",
+    "diff": "danger-role-notes-1440-light-diff.png",
+    "changed": 196963,
+    "total": 2626560,
+    "percent": 7.498895894249513,
+    "dimensions": [
+      [
+        1440,
+        1804
+      ],
+      [
+        1440,
+        1824
+      ]
+    ]
+  },
+  {
+    "area": "danger-role-notes",
+    "width": 390,
+    "theme": "dark",
+    "before": "danger-role-notes-390-dark-before.png",
+    "after": "danger-role-notes-390-dark-after.png",
+    "diff": "danger-role-notes-390-dark-diff.png",
+    "changed": 2314,
+    "total": 2137200,
+    "percent": 0.10827250608272507,
+    "dimensions": [
+      [
+        390,
+        5480
+      ],
+      [
+        390,
+        5480
+      ]
+    ]
+  },
+  {
+    "area": "danger-role-notes",
+    "width": 390,
+    "theme": "light",
+    "before": "danger-role-notes-390-light-before.png",
+    "after": "danger-role-notes-390-light-after.png",
+    "diff": "danger-role-notes-390-light-diff.png",
+    "changed": 2349,
+    "total": 2137200,
+    "percent": 0.10991016282987086,
+    "dimensions": [
+      [
+        390,
+        5480
+      ],
+      [
+        390,
+        5480
+      ]
+    ]
+  },
+  {
+    "area": "field-focus",
+    "width": 1440,
+    "theme": "dark",
+    "before": "field-focus-1440-dark-before.png",
+    "after": "field-focus-1440-dark-after.png",
+    "diff": "field-focus-1440-dark-diff.png",
+    "changed": 108720,
+    "total": 677928,
+    "percent": 16.037101285092223,
+    "dimensions": [
+      [
+        564,
+        1154
+      ],
+      [
+        564,
+        1202
+      ]
+    ]
+  },
+  {
+    "area": "field-focus",
+    "width": 1440,
+    "theme": "light",
+    "before": "field-focus-1440-light-before.png",
+    "after": "field-focus-1440-light-after.png",
+    "diff": "field-focus-1440-light-diff.png",
+    "changed": 108721,
+    "total": 677928,
+    "percent": 16.037248793382187,
+    "dimensions": [
+      [
+        564,
+        1154
+      ],
+      [
+        564,
+        1202
+      ]
+    ]
+  },
+  {
+    "area": "field-focus",
+    "width": 390,
+    "theme": "dark",
+    "before": "field-focus-390-dark-before.png",
+    "after": "field-focus-390-dark-after.png",
+    "diff": "field-focus-390-dark-diff.png",
+    "changed": 76414,
+    "total": 453228,
+    "percent": 16.85994687000803,
+    "dimensions": [
+      [
+        358,
+        1218
+      ],
+      [
+        358,
+        1266
+      ]
+    ]
+  },
+  {
+    "area": "field-focus",
+    "width": 390,
+    "theme": "light",
+    "before": "field-focus-390-light-before.png",
+    "after": "field-focus-390-light-after.png",
+    "diff": "field-focus-390-light-diff.png",
+    "changed": 76382,
+    "total": 453228,
+    "percent": 16.852886405959033,
+    "dimensions": [
+      [
+        358,
+        1218
+      ],
+      [
+        358,
+        1266
+      ]
+    ]
+  },
+  {
+    "area": "shared-controls",
+    "width": 1440,
+    "theme": "dark",
+    "before": "shared-controls-1440-dark-before.png",
+    "after": "shared-controls-1440-dark-after.png",
+    "diff": "shared-controls-1440-dark-diff.png",
+    "changed": 108500,
+    "total": 677928,
+    "percent": 16.004649461299724,
+    "dimensions": [
+      [
+        564,
+        1154
+      ],
+      [
+        564,
+        1202
+      ]
+    ]
+  },
+  {
+    "area": "shared-controls",
+    "width": 1440,
+    "theme": "light",
+    "before": "shared-controls-1440-light-before.png",
+    "after": "shared-controls-1440-light-after.png",
+    "diff": "shared-controls-1440-light-diff.png",
+    "changed": 108501,
+    "total": 677928,
+    "percent": 16.00479696958969,
+    "dimensions": [
+      [
+        564,
+        1154
+      ],
+      [
+        564,
+        1202
+      ]
+    ]
+  },
+  {
+    "area": "shared-controls",
+    "width": 390,
+    "theme": "dark",
+    "before": "shared-controls-390-dark-before.png",
+    "after": "shared-controls-390-dark-after.png",
+    "diff": "shared-controls-390-dark-diff.png",
+    "changed": 76194,
+    "total": 453228,
+    "percent": 16.81140617967116,
+    "dimensions": [
+      [
+        358,
+        1218
+      ],
+      [
+        358,
+        1266
+      ]
+    ]
+  },
+  {
+    "area": "shared-controls",
+    "width": 390,
+    "theme": "light",
+    "before": "shared-controls-390-light-before.png",
+    "after": "shared-controls-390-light-after.png",
+    "diff": "shared-controls-390-light-diff.png",
+    "changed": 76162,
+    "total": 453228,
+    "percent": 16.80434571562216,
+    "dimensions": [
+      [
+        358,
+        1218
+      ],
+      [
+        358,
+        1266
+      ]
+    ]
+  }
+]

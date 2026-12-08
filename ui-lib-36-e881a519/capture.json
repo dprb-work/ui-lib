@@ -1,0 +1,403 @@
+{
+  "base": "ddeb5effdeb93562f0c721f6d1004121077e6e89",
+  "head": "e881a519236eee2779f3f5daff36b2641ae0625a",
+  "browser": "Playwright Chromium151.0.7922.34",
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "comparison": "Exact unequal RGBA pixels over union dimensions; absent pixels count as changed",
+  "records": [
+    {
+      "area": "shared-controls",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "shared-controls-390-light-before.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "field-focus-390-light-before.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "danger-hover-390-light-before.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(252, 234, 232)",
+        "ink": "rgb(178, 64, 61)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "choice-open-390-light-before.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "color-picker-390-light-before.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "shared-controls-390-dark-before.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "field-focus-390-dark-before.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "danger-hover-390-dark-before.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(50, 26, 24)",
+        "ink": "rgb(220, 101, 95)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "choice-open-390-dark-before.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "color-picker-390-dark-before.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "shared-controls-1440-light-before.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "field-focus-1440-light-before.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "danger-hover-1440-light-before.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(252, 234, 232)",
+        "ink": "rgb(178, 64, 61)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "choice-open-1440-light-before.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "color-picker-1440-light-before.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "shared-controls-1440-dark-before.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "field-focus-1440-dark-before.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "danger-hover-1440-dark-before.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(50, 26, 24)",
+        "ink": "rgb(220, 101, 95)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "choice-open-1440-dark-before.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "color-picker-1440-dark-before.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "danger-role-notes-390-light-before.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "danger-role-notes-390-dark-before.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "danger-role-notes-1440-light-before.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "danger-role-notes-1440-dark-before.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "shared-controls-390-light-after.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "field-focus-390-light-after.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "danger-hover-390-light-after.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(165, 51, 50)",
+        "ink": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "choice-open-390-light-after.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "color-picker-390-light-after.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "shared-controls-390-dark-after.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "field-focus-390-dark-after.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "danger-hover-390-dark-after.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(182, 67, 64)",
+        "ink": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "choice-open-390-dark-after.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "color-picker-390-dark-after.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "shared-controls-1440-light-after.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "field-focus-1440-light-after.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "danger-hover-1440-light-after.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(165, 51, 50)",
+        "ink": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "choice-open-1440-light-after.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "color-picker-1440-light-after.png"
+    },
+    {
+      "area": "shared-controls",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "shared-controls-1440-dark-after.png"
+    },
+    {
+      "area": "field-focus",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "field-focus-1440-dark-after.png"
+    },
+    {
+      "area": "danger-hover",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "danger-hover-1440-dark-after.png",
+      "deleteHovered": true,
+      "nameHovered": false,
+      "deletePaint": {
+        "background": "rgb(182, 67, 64)",
+        "ink": "rgb(255, 255, 255)"
+      }
+    },
+    {
+      "area": "choice-open",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "choice-open-1440-dark-after.png"
+    },
+    {
+      "area": "color-picker",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "color-picker-1440-dark-after.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "danger-role-notes-390-light-after.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "danger-role-notes-390-dark-after.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "danger-role-notes-1440-light-after.png"
+    },
+    {
+      "area": "danger-role-notes",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "danger-role-notes-1440-dark-after.png"
+    }
+  ],
+  "errors": []
+}

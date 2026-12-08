@@ -555,9 +555,9 @@ Vitest and the configured Node test commands create the worktree's `.scratch/tmp
 and set its absolute path as `TMPDIR` before starting workers or child processes.
 For standalone Node test runs, use
 `node --import ./scripts/test-scratch.mjs --test <test-file>`.
-Vitest browser screenshots go to `.scratch/playwright`; this repository uses
-Vitest's Playwright provider, not the Playwright Test runner's `outputDir`.
-Neither setup clears unrelated `.scratch` content or moves build caches.
+Vitest browser screenshots go to `.scratch/playwright`. The optional
+Playwright Test visual checks write results to `.scratch/playwright/states`.
+Neither runner clears unrelated `.scratch` content or moves build caches.
 
 The dead-code check needs uv and Python 3.12 or later; `uv sync --locked`
 prepares its locked Vulture environment. The pnpm install prepares locked Knip.

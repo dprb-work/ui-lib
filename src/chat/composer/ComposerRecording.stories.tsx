@@ -124,10 +124,10 @@ const meta = {
     }
     const canvas = within(canvasElement);
     const root = canvasElement.ownerDocument.documentElement;
-    const message = canvas.getByRole("textbox", { name: "Message", exact: true });
+    const message = canvas.getByRole("textbox", { name: /^Message$/ });
     const sent = canvas.getByRole("status", { name: "Sent message" });
-    const mic = canvas.getByRole("button", { name: "Record voice", exact: true });
-    const send = canvas.getByRole("button", { name: "Send", exact: true });
+    const mic = canvas.getByRole("button", { name: /^Record voice$/ });
+    const send = canvas.getByRole("button", { name: /^Send$/ });
 
     // GIVEN
     await waitFor(() => expect(root.classList.contains("dark")).toBe(globals.theme === "dark"));
@@ -152,9 +152,9 @@ const meta = {
     await expect(canvas.getByRole("img", { name: "Recorded audio" })).toBeVisible();
     await expect(canvas.queryByRole("combobox", { name: "Model" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("slider")).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Record voice", exact: true })).not.toBeInTheDocument();
-    const stop = canvas.getByRole("button", { name: "Stop recording", exact: true });
-    const transcribe = canvas.getByRole("button", { name: "Send", exact: true });
+    await expect(canvas.queryByRole("button", { name: /^Record voice$/ })).not.toBeInTheDocument();
+    const stop = canvas.getByRole("button", { name: /^Stop recording$/ });
+    const transcribe = canvas.getByRole("button", { name: /^Send$/ });
     await waitFor(() => {
       expectSameRectangle(stop.getBoundingClientRect(), micRect);
       expectSameRectangle(transcribe.getBoundingClientRect(), sendRect);
@@ -168,25 +168,25 @@ const meta = {
     await expect(canvas.getByRole("combobox", { name: "Model" })).toHaveValue("terra");
     await expect(canvas.getByRole("slider")).toHaveValue("1");
     await waitFor(() => {
-      expectSameRectangle(canvas.getByRole("button", { name: "Record voice", exact: true }).getBoundingClientRect(), micRect);
-      expectSameRectangle(canvas.getByRole("button", { name: "Send", exact: true }).getBoundingClientRect(), sendRect);
+      expectSameRectangle(canvas.getByRole("button", { name: /^Record voice$/ }).getBoundingClientRect(), micRect);
+      expectSameRectangle(canvas.getByRole("button", { name: /^Send$/ }).getBoundingClientRect(), sendRect);
     });
-    await userEvent.click(canvas.getByRole("button", { name: "Record voice", exact: true }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Record voice$/ }));
     await userEvent.click(message);
     await userEvent.keyboard("{Control>}{End}{/Control}{Enter}");
     await expect(sent).toBeEmptyDOMElement();
     await expect(message).toHaveValue(`${retainedDraft}\n`);
     await expect(canvas.getByRole("img", { name: "Recorded audio" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Send", exact: true }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Send$/ }));
     const transcribedDraft = `${retainedDraft}\n\n${sampleTranscript}`;
     await expect(message).toHaveValue(transcribedDraft);
     await expect(sent).toBeEmptyDOMElement();
     await expect(canvas.queryByRole("img", { name: "Recorded audio" })).not.toBeInTheDocument();
     expect(root.scrollWidth, "Recording controls do not cause horizontal overflow").toBeLessThanOrEqual(root.clientWidth);
-    await userEvent.click(canvas.getByRole("button", { name: "Send", exact: true }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Send$/ }));
     expect(sent.textContent).toBe(transcribedDraft);
     await expect(message).toHaveValue("");
-    await expect(canvas.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: /^Send$/ })).toBeDisabled();
   },
 } satisfies Meta<StoryArgs>;
 

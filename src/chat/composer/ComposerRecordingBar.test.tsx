@@ -41,7 +41,7 @@ describe("ComposerRecordingBar", () => {
     render(<Example />);
     expect(screen.getByRole("img", { name: "Recorded audio" })).toBeVisible();
     // WHEN
-    await user.click(screen.getByRole("button", { name: action, exact: true }));
+    await user.click(screen.getByRole("button", { name: action }));
     // THEN
     expect(screen.getByRole("status", { name: "Recording result" })).toHaveTextContent(expected);
     expect(screen.getByRole("status", { name: "Message submission" })).toHaveTextContent("Not submitted");
@@ -68,8 +68,8 @@ describe("ComposerRecordingBar", () => {
 
     // GIVEN
     render(<Example />);
-    const stop = screen.getByRole("button", { name: "Stop recording", exact: true });
-    const send = screen.getByRole("button", { name: "Send", exact: true });
+    const stop = screen.getByRole("button", { name: /^Stop recording$/ });
+    const send = screen.getByRole("button", { name: /^Send$/ });
     expect(stop).toBeDisabled();
     expect(send).toBeDisabled();
     expect(screen.getByRole("img", { name: "Recorded audio" })).toBeVisible();

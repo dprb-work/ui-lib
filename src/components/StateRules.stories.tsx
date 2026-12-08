@@ -411,7 +411,7 @@ async function checkFieldGeometry(canvasElement: HTMLElement, width: number) {
   await browser(width);
   const scopeList = themes.map((theme) => within(canvasElement).getByRole("region", { name: `${theme} geometry fields` }));
   for (const scope of scopeList) {
-    await within(scope).getByTestId("pointer-parking").focus();
+    within(scope).getByTestId("pointer-parking").focus();
     for (const name of fieldNames) {
       const input = field(scope, name);
       const rest = getComputedStyle(input);

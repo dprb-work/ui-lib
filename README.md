@@ -366,13 +366,19 @@ below 640px) with Close in its place; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
 padding. The dialog uses a subtle zoom-in/out animation,
-disabled under reduced motion. With `expansion="zoom"` (charts, images, diagrams),
+disabled under reduced motion. With `expansion="zoom"` (charts, diagrams),
 Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
 Zoom out are mutually exclusive toggles: select a direction, then click the
 content to zoom at that point; select the active toggle again to turn click zoom
 off. Selecting a toggle does not itself zoom. The wheel zooms around the pointer
 from 25% to 800%, drag pans, `0` resets, and `+`/`-` step. With
 `expansion="scroll"` (tables, code, pages) the expanded content scrolls.
+For images, declare `expansion="image"` to add **Fit image** alongside the zoom
+controls. Fit starts off. Turning it on resets zoom and scales each nested `img`
+to the expanded viewport, preserving its aspect ratio and capping it at twice
+its natural dimensions. Turning it off restores the image's authored size.
+Fit updates when images load or the viewport resizes; manual zoom remains
+available on top of the fitted size.
 Content may style its expanded layout with the
 `in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
 remain in the consumer.

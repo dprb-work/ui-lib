@@ -95,7 +95,9 @@ function ComposerExample() {
           />
         ) : undefined}
       >
+        <label htmlFor="composer-message" className="text-sm">Message</label>
         <ComposerInput
+          id="composer-message"
           value={value}
           onValueChange={setValue}
           onSubmit={submit}

@@ -69,7 +69,7 @@ function RecordingComposer() {
           />
         ) : undefined}
       >
-        <label htmlFor="recording-message" className="sr-only">Message</label>
+        <label htmlFor="recording-message" className="text-sm">Message</label>
         <ComposerInput
           id="recording-message"
           className="composer-input"
@@ -131,6 +131,7 @@ const meta = {
 
     // GIVEN
     await waitFor(() => expect(root.classList.contains("dark")).toBe(globals.theme === "dark"));
+    await expect(canvas.getByText(/^Message$/)).toBeVisible();
     await expect(message).toHaveValue(retainedDraft);
     await expect(sent).toBeEmptyDOMElement();
     await expect(canvas.getByRole("combobox", { name: "Model" })).toBeVisible();

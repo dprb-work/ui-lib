@@ -51,7 +51,12 @@ export const SortUsesOnlyTheActiveHeaderChevron: Story = {
 
 export const ZebraAndColumnRulesReplaceRowRules: Story = {
   play: async ({ canvasElement }) => {
-    const rows = within(canvasElement).getAllByRole("row").slice(1);
+    const query = within(canvasElement);
+    // Load the runner-only context here so ordinary Storybook can still load this module.
+    const { page } = await import("@vitest/browser/context");
+    // Establish resting row paint independently of the pointer left by earlier stories.
+    await page.elementLocator(query.getByRole("button", { name: "Expand" })).hover();
+    const rows = query.getAllByRole("row").slice(1);
     const first = rows[0]!;
     const second = rows[1]!;
     expect(paints(first), "neighboring rows have distinct zebra backgrounds").not.toEqual(paints(second));

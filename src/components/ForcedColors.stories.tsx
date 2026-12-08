@@ -211,42 +211,47 @@ export const SwitchForcedColors: Story = {
   },
 };
 
-export const SwatchesForcedColors: Story = {
-  args: { kind: "swatches" },
-  play: async ({ canvasElement }) => {
-    // Linux Chromium emulates the forced-colors media feature and its default system palette; it is not native Windows High Contrast.
-    // Browser APIs exist only in Vitest's browser runner, not Storybook's ordinary story runtime.
-    const { userEvent } = await import("@vitest/browser/context");
-    try {
-      for (const palette of palettes) {
-        await emulateForcedPalette(palette);
-        for (const width of widths) {
-          await viewport(width);
-          for (const theme of themes) {
-            const canvas = within(themeScope(canvasElement, theme, "swatches"));
-            const controls = swatchColors.map((_, index) => canvas.getByRole("button", { name: `${theme} data color ${index + 1}` }));
-            const paints = controls.map((control) => paint(control));
-            expect(paintDistance(paints[0]!, paints[1]!), `Data swatches remain distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
-            for (const [index, control] of controls.entries()) {
-              const resting = focusPaint(control);
-              await keyboardFocus(control, index + 1);
-              await expect(control).toHaveFocus();
-              expect(control.matches(":focus-visible")).toBe(true);
-              hasVisibleFocusCue(control, resting);
-              expect(paint(control)).toEqual(rgba(swatchColors[index]!));
-              await userEvent.click(control);
-              const dialog = await within(document.body).findByRole("dialog", { name: `${theme} data color ${index + 1} picker` });
-              await expect(dialog).toBeVisible();
-              await userEvent.keyboard("{Escape}");
-              await waitFor(() => expect(control).toHaveFocus());
-              await expect(dialog).not.toBeInTheDocument();
-              expect(paint(control)).toEqual(rgba(swatchColors[index]!));
-            }
-          }
+async function checkSwatchesForcedColors(canvasElement: HTMLElement, palette: (typeof palettes)[number]) {
+  // Linux Chromium emulates the forced-colors media feature and its default system palette; it is not native Windows High Contrast.
+  // Browser APIs exist only in Vitest's browser runner, not Storybook's ordinary story runtime.
+  const { userEvent } = await import("@vitest/browser/context");
+  try {
+    await emulateForcedPalette(palette);
+    for (const width of widths) {
+      await viewport(width);
+      for (const theme of themes) {
+        const canvas = within(themeScope(canvasElement, theme, "swatches"));
+        const controls = swatchColors.map((_, index) => canvas.getByRole("button", { name: `${theme} data color ${index + 1}` }));
+        const paints = controls.map((control) => paint(control));
+        expect(paintDistance(paints[0]!, paints[1]!), `Data swatches remain distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
+        for (const [index, control] of controls.entries()) {
+          const resting = focusPaint(control);
+          await keyboardFocus(control, index + 1);
+          await expect(control).toHaveFocus();
+          expect(control.matches(":focus-visible")).toBe(true);
+          hasVisibleFocusCue(control, resting);
+          expect(paint(control)).toEqual(rgba(swatchColors[index]!));
+          await userEvent.click(control);
+          const dialog = await within(document.body).findByRole("dialog", { name: `${theme} data color ${index + 1} picker` });
+          await expect(dialog).toBeVisible();
+          await userEvent.keyboard("{Escape}");
+          await waitFor(() => expect(control).toHaveFocus());
+          await expect(dialog).not.toBeInTheDocument();
+          expect(paint(control)).toEqual(rgba(swatchColors[index]!));
         }
       }
-    } finally {
-      await clearForcedPalette();
     }
-  },
+  } finally {
+    await clearForcedPalette();
+  }
+}
+
+export const SwatchesForcedColorsLight: Story = {
+  args: { kind: "swatches" },
+  play: ({ canvasElement }) => checkSwatchesForcedColors(canvasElement, "light"),
+};
+
+export const SwatchesForcedColorsDark: Story = {
+  args: { kind: "swatches" },
+  play: ({ canvasElement }) => checkSwatchesForcedColors(canvasElement, "dark"),
 };

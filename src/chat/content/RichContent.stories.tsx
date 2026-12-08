@@ -5,7 +5,6 @@ import { ChatBlock } from "./ChatBlock";
 import { AssistantMarkdown } from "./AssistantMarkdown";
 import { ChartOutput } from "./ChartOutput";
 import { ChatPresentationProvider } from "./ChatPresentation";
-import { FileDeletion } from "./FileDeletion";
 
 const meta = {
   title: "Chat/Rich content",
@@ -43,19 +42,6 @@ export const Chart: Story = {
         { label: "Worker", value: 18 },
         { label: "Search", value: 67 },
       ]}
-    />
-  ),
-};
-
-export const Deletion: Story = {
-  render: () => (
-    <FileDeletion
-      rawInput={'{"file_path":"src/reports/obsolete.ts"}'}
-      deletion={{
-        path: "src/reports/obsolete.ts",
-        removedContent: "export const obsolete = true;",
-        state: "confirmed",
-      }}
     />
   ),
 };

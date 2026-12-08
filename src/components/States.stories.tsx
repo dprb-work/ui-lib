@@ -4,7 +4,6 @@ import { type ReactNode, useState } from "react";
 
 import { Button } from "./Button";
 import { Checkbox, Switch } from "./BinaryControls";
-import { Calendar } from "./Calendar";
 import { ColorSelector } from "./ColorSelector";
 import { IconButton } from "./IconButton";
 import { CopyButton, Tabs } from "./Interactions";
@@ -41,8 +40,6 @@ function StateExample({ theme }: { theme: Theme }) {
   const [selected, setSelected] = useState(true);
   const [tab, setTab] = useState("graph");
   const [segment, setSegment] = useState("one");
-  const [month, setMonth] = useState(new Date(2026, 0, 1));
-  const [day, setDay] = useState<Date | null>(new Date(2026, 0, 16));
   const [colors, setColors] = useState(["#4c88c5", "#aa7a35"]);
   const [message, setMessage] = useState("Use Tab to inspect keyboard focus. Hold Space or the pointer to inspect press feedback.");
   return (
@@ -89,8 +86,7 @@ function StateExample({ theme }: { theme: Theme }) {
         </Tabs>
       </div>
       <div className="grid justify-items-start gap-3">
-        <h3 className="font-semibold">Calendar and user-owned color</h3>
-        <Calendar ariaLabel={`${theme} date choice`} month={month} onMonthChange={setMonth} value={day} onValueChange={setDay} />
+        <h3 className="font-semibold">User-owned color</h3>
         <ColorSelector label={`${theme} data color`} colors={colors} onValueChange={(index, value) => setColors(colors.map((color, slot) => slot === index ? value : color))} />
       </div>
     </ThemeScope>

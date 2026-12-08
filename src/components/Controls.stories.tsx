@@ -35,7 +35,7 @@ const meta = {
     },
     size: {
       control: "select",
-      options: ["small", "default", "icon"],
+      options: ["small", "default"],
     },
   },
 } satisfies Meta<typeof Button>;

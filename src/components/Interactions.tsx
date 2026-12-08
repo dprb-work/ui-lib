@@ -242,6 +242,7 @@ export type DialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenAutoFocus?: ComponentPropsWithoutRef<typeof RadixDialog.Content>["onOpenAutoFocus"];
+  onCloseAutoFocus?: ComponentPropsWithoutRef<typeof RadixDialog.Content>["onCloseAutoFocus"];
   title: ReactNode;
   trigger: ReactElement;
   children: ReactNode | ((close: () => void) => ReactNode);
@@ -255,6 +256,7 @@ export function Dialog({
   open,
   onOpenChange,
   onOpenAutoFocus,
+  onCloseAutoFocus,
   title,
   trigger,
   children,
@@ -275,6 +277,8 @@ export function Dialog({
         <RadixDialog.Content
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
+            onCloseAutoFocus?.(event);
+            if (event.defaultPrevented) return;
             // Return focus to the trigger ourselves so its tooltip knows the focus is restored.
             event.preventDefault();
             restoringFocus = true;

@@ -1,9 +1,9 @@
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { Button } from "./Button";
+import { ButtonControl, type ButtonProps } from "./Button";
 
 export type IconButtonProps = Omit<
-  ComponentPropsWithRef<typeof Button>,
+  ButtonProps,
   "aria-label" | "children" | "label" | "size" | "title" | "tooltip"
 > & {
   label: string;
@@ -30,7 +30,7 @@ export function IconButton({
 }: IconButtonProps) {
   const classes = [sizeClasses[size], className].filter(Boolean).join(" ");
   return (
-    <Button
+    <ButtonControl
       {...buttonProps}
       ref={ref}
       aria-label={label}
@@ -40,6 +40,6 @@ export function IconButton({
       tooltip={tooltip === undefined ? label : tooltip}
     >
       {children}
-    </Button>
+    </ButtonControl>
   );
 }

@@ -1,7 +1,6 @@
 import {
   type KeyboardEvent,
   type Ref,
-  type ReactNode,
   useId,
   useImperativeHandle,
   useMemo,
@@ -39,7 +38,6 @@ export type ComposerInputProps = {
   className?: string;
   ariaDescribedBy?: string;
   submitOnEnter?: boolean;
-  trailing?: ReactNode;
 };
 
 type Completion = {
@@ -109,7 +107,6 @@ export function ComposerInput({
   className,
   ariaDescribedBy,
   submitOnEnter = true,
-  trailing,
 }: ComposerInputProps) {
   const listboxId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -203,7 +200,6 @@ export function ComposerInput({
         disabled={disabled}
         placeholder={placeholder}
         className={className}
-        trailing={trailing}
         aria-describedby={ariaDescribedBy}
         aria-autocomplete="list"
         aria-controls={visible ? listboxId : undefined}

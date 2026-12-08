@@ -87,10 +87,10 @@
   padding-inline: var(--composer-inline, 1rem);
 }
 .composer-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
   min-height: 2rem;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: start;
   gap: 0.5rem;
 }
 .composer-input {

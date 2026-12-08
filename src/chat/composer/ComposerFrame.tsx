@@ -11,6 +11,7 @@ export type ComposerFrameProps = {
   controls: ReactNode;
   actions: ReactNode;
   notices?: ReactNode;
+  footer?: ReactNode;
   className?: string;
 };
 
@@ -22,6 +23,7 @@ export function ComposerFrame({
   controls,
   actions,
   notices,
+  footer,
   className,
 }: ComposerFrameProps) {
   const { density } = useChatPresentation();
@@ -46,12 +48,14 @@ export function ComposerFrame({
         }}
       >
         {children}
-        <div className="composer-actions">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            {controls}
+        {footer ?? (
+          <div className="composer-actions">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              {controls}
+            </div>
+            {actions}
           </div>
-          {actions}
-        </div>
+        )}
       </form>
     </div>
   );

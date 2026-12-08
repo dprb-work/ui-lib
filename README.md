@@ -263,8 +263,7 @@ would remove the exception.
 When a button belongs to an input (search, composer send or filter action),
 match its height exactly to the input, using the smaller of the two sizes.
 Keep this sizing in the shared controls rather than independent consumer values.
-The trailing-slot and input-height ghost-button contract is owned by
-[ui-lib#105](https://github.com/dprb-work/ui-lib/issues/105).
+Composer recording actions use the same size as the normal Send button.
 
 Keep page titles. Do not add explanatory subheadings under them, status or hint
 text beside buttons, or option descriptions unless the option is ambiguous
@@ -341,17 +340,8 @@ Compose wrapped text with `CopyButton` when a value needs a copy action.
 `TextareaInput` accepts native textarea props, including `ref`, and shares the
 input appearance and accessible error contract. It grows with content where
 the browser supports `field-sizing`; `rows` supplies the native fallback.
-Consumers control maximum height, resizing, and submission behavior.
-
-`TextInput`, `TextareaInput`, and `ComposerInput` accept `trailing` content in a
-separate region at the field's end, outside the editing area. Use
-`<IconButton size="input" label="Record voice"><Mic /></IconButton>` there for a
-ghost action that fills the field's height, including when a textarea grows.
-The icon scales with the available height and stays within the button's width.
-Consumers own the action, its accessible label, and its disabled or busy state;
-disabling the field does not disable independently supplied trailing content.
-Keep labels outside the field wrapper rather than wrapping both the field and
-its trailing button in one `<label>`.
+Consumers control maximum height and submission behavior. Manual resizing is
+disabled by default; content-driven growth is unchanged.
 
 `NativeSelect` styles a native HTML select with a decorative chevron. Use native
 `option` children and select props, including `ref`, `name`, `value`,
@@ -472,11 +462,26 @@ Keep unchanged message objects and renderer callbacks stable so streaming update
 skip historical message rendering. Replace a message object when its content changes.
 `ChatMessageContent` composes rich text, reasoning, attachments, and tool content.
 
-`ComposerFrame`, `ComposerInput`, `ComposerSubmitButton`, and `ModelControls`
-accept controlled values and callbacks. `ModelControls` owns its reasoning
-slider. The application owns drafts, submission, model options, permission
-checks, and session lifecycle.
+`ComposerFrame`, `ComposerInput`, `ComposerRecordingBar`, `ComposerSubmitButton`,
+and `ModelControls` accept controlled values and callbacks. `ModelControls` owns
+its reasoning slider. The application owns drafts, submission, model options,
+permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
+
+Use `ComposerFrame.footer` to replace the normal controls/actions row with
+`ComposerRecordingBar` during recording. The bar accepts `waveform` content,
+`onDiscard`, `onTranscribe`, and optional `disabled` and `className` props.
+Stop calls `onDiscard`; Send calls `onTranscribe`, not the form's submit handler.
+The library never requests microphone access or calls a transcription provider.
+
+In the normal row, group a default-size ghost mic `IconButton` and
+`ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.
+Both rows share a two-column grid with top-aligned actions so mic/Stop and Send
+keep their positions when the model controls wrap. Keep the input mounted and
+set `submitOnEnter={false}` during recording. Route the form's `onSubmit` to
+transcription in that mode, and append the returned transcript to the draft
+without sending a message. The Composer stories use a fixed sample transcript;
+they do not capture audio.
 
 `ComposerSubmitButton` delegates its busy spinner to `Button`; it does not add
 a second spinner. While running, hover or keyboard focus reveals the available

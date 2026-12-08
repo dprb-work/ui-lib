@@ -28,6 +28,7 @@ export function ComposerRecordingBar({
         <IconButton
           type="button"
           label="Stop recording"
+          autoFocus
           disabled={disabled}
           onClick={onDiscard}
         >

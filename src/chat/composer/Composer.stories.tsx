@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Mic } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { IconButton } from "../../components/IconButton";
 
@@ -35,16 +35,16 @@ function ComposerExample() {
   const [reasoning, setReasoning] = useState("medium");
   const [submitted, setSubmitted] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const returnToDraft = () => {
+    setRecording(false);
+    inputRef.current?.focus();
+  };
   const transcribe = () => {
     setValue((draft) => draft ? `${draft}\n${sampleTranscript}` : sampleTranscript);
-    setRecording(false);
+    returnToDraft();
   };
   const submit = () => {
-    if (recording) {
-      transcribe();
-      return;
-    }
-    if (!value.trim()) return;
     setSubmitted(value);
     setValue("");
   };
@@ -90,7 +90,7 @@ function ComposerExample() {
         footer={recording ? (
           <ComposerRecordingBar
             waveform={<SampleWaveform />}
-            onDiscard={() => setRecording(false)}
+            onDiscard={returnToDraft}
             onTranscribe={transcribe}
           />
         ) : undefined}
@@ -98,6 +98,7 @@ function ComposerExample() {
         <label htmlFor="composer-message" className="text-sm">Message</label>
         <ComposerInput
           id="composer-message"
+          inputRef={inputRef}
           value={value}
           onValueChange={setValue}
           onSubmit={submit}

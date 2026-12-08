@@ -478,10 +478,11 @@ In the normal row, group a default-size ghost mic `IconButton` and
 `ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.
 Both rows share a two-column grid with top-aligned actions so mic/Stop and Send
 keep their positions when the model controls wrap. Keep the input mounted and
-set `submitOnEnter={false}` during recording. Route the form's `onSubmit` to
-transcription in that mode, and append the returned transcript to the draft
-without sending a message. The Composer stories use a fixed sample transcript;
-they do not capture audio.
+set `submitOnEnter={false}` during recording. Append the returned transcript to
+the draft without sending a message. The bar focuses Stop when it mounts;
+after discard or transcription, return focus to the mounted message input
+through `ComposerInput.inputRef`. The Composer stories use a fixed sample
+transcript; they do not capture audio.
 
 `ComposerSubmitButton` delegates its busy spinner to `Button`; it does not add
 a second spinner. While running, hover or keyboard focus reveals the available

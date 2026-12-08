@@ -99,7 +99,6 @@
   min-height: 2rem;
   max-height: min(14rem, 30dvh);
   width: 100%;
-  resize: none;
   border: 0;
   padding: 0.5rem 0;
   background: transparent;

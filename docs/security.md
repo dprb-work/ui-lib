@@ -57,9 +57,9 @@ possible private information or secrets.
 ## Dependency advisory fixes
 
 The security-only update for [#129](https://github.com/dprb-work/ui-lib/issues/129)
-uses vulnerable-range overrides in `pnpm-workspace.yaml`. Direct dependency
-ranges remain unchanged; the lockfile updates Vite within its existing 7.x range.
-The Storybook docgen chain requires patched major
+added vulnerable-range overrides in `pnpm-workspace.yaml` without changing direct
+dependency ranges. The separate Vite 8 upgrade supersedes its Vite 7 lockfile fix
+and retains all seven overrides. The Storybook docgen chain requires patched major
 versions of glob and minimatch; rehype-katex requires a patched KaTeX minor
 outside its declared range. KaTeX uses the same version already installed for
 the library's math renderer.
@@ -74,7 +74,7 @@ the library's math renderer.
 | source-map-js | 1.2.2 | [GHSA-68fv-2mgg-jv7q](https://github.com/advisories/GHSA-68fv-2mgg-jv7q) |
 | ws | 8.23.0 | [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) |
 | zod | 4.6.6 | [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) |
-| vite | 7.3.8 | [GHSA-698v-4r3x-3vcv](https://github.com/advisories/GHSA-698v-4r3x-3vcv), [GHSA-r825-w8mm-5pxw](https://github.com/advisories/GHSA-r825-w8mm-5pxw), [GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm), [GHSA-9jrq-w75r-8gcw](https://github.com/advisories/GHSA-9jrq-w75r-8gcw), [GHSA-rq7h-c2jc-7f22](https://github.com/advisories/GHSA-rq7h-c2jc-7f22); first fixed in 7.3.7 |
+| vite | 8.4.1 | [GHSA-698v-4r3x-3vcv](https://github.com/advisories/GHSA-698v-4r3x-3vcv), [GHSA-r825-w8mm-5pxw](https://github.com/advisories/GHSA-r825-w8mm-5pxw), [GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm), [GHSA-9jrq-w75r-8gcw](https://github.com/advisories/GHSA-9jrq-w75r-8gcw), [GHSA-rq7h-c2jc-7f22](https://github.com/advisories/GHSA-rq7h-c2jc-7f22); first fixed in 7.3.7 |
 
 All pinned releases were published more than 72 hours before this update on
 December 7, 2026. No cooldown exception is needed; `minimumReleaseAge: 4320`

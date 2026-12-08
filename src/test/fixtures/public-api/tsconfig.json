@@ -1,0 +1,4 @@
+{
+  "extends": "../../../../tsconfig.app.json",
+  "include": ["./consumer.tsx", "../../../vite-env.d.ts"]
+}

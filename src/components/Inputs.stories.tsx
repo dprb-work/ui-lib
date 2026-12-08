@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
-import { TextInput } from "./Inputs";
+import { TextareaInput, TextInput } from "./Inputs";
 
 const meta = {
   title: "Components/Inputs",
@@ -63,4 +63,39 @@ export const NarrowSearch: Story = {
       </label>
     </div>
   ),
+};
+
+export const TextareaStates: Story = {
+  globals: { theme: "light" },
+  render: () => (
+    <div className="grid w-72 max-w-full gap-5 text-sm text-ui-foreground">
+      <label className="grid gap-1">
+        Review notes
+        <TextareaInput defaultValue="Check the composer controls." />
+      </label>
+      <label className="grid gap-1">
+        Additional notes
+        <TextareaInput appearance="subtle" defaultValue="Keep keyboard access." />
+      </label>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // GIVEN
+    for (const name of ["Review notes", "Additional notes"]) {
+      const field = canvas.getByRole("textbox", { name });
+      expect(getComputedStyle(field).resize, "Base textareas have no manual resize handle").toBe("none");
+      const initialHeight = field.getBoundingClientRect().height;
+      // WHEN
+      await userEvent.clear(field);
+      await userEvent.type(field, "Check search\nCheck editing\nCheck focus\nCheck errors\nCheck actions\nCheck submission\nCheck wrapping\nCheck growth");
+      // THEN
+      expect(field.getBoundingClientRect().height, "Content sizing remains available without manual resizing").toBeGreaterThan(initialHeight);
+    }
+  },
+};
+
+export const TextareaStatesDark: Story = {
+  ...TextareaStates,
+  globals: { theme: "dark" },
 };

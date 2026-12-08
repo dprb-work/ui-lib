@@ -5,7 +5,7 @@ import { cn } from "../cn";
 import { Tooltip } from "./Interactions";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "small" | "default" | "icon";
+export type ButtonSize = "small" | "default";
 
 export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "title"> & {
   variant?: ButtonVariant;
@@ -13,10 +13,14 @@ export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "title"> & {
   tooltip?: ReactNode | false;
 };
 
+type ButtonControlProps = Omit<ButtonProps, "size"> & {
+  size?: ButtonSize | "icon";
+};
+
 const baseClasses =
   "relative inline-flex items-center justify-center gap-ui-icon-text rounded-md border [font-family:inherit] font-semibold outline-hidden transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0";
 
-const sizeClasses: Record<ButtonSize, string> = {
+const sizeClasses: Record<ButtonSize | "icon", string> = {
   small: "h-7 px-2.5 text-xs [&_svg]:size-3.5",
   default: "h-8 px-3 text-xs [&_svg]:size-4",
   icon: "h-8 w-8 p-0 text-xs [&_svg]:size-4",
@@ -33,7 +37,11 @@ const variantClasses: Record<ButtonVariant, string> = {
     "border-ui-danger-ink bg-transparent text-ui-danger hover:bg-ui-danger-fill active:bg-ui-danger-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-danger-ink)]",
 };
 
-export function Button({
+export function Button(props: ButtonProps) {
+  return <ButtonControl {...props} />;
+}
+
+export function ButtonControl({
   className,
   children,
   "aria-busy": ariaBusy,
@@ -43,7 +51,7 @@ export function Button({
   tooltip,
   ref,
   ...buttonProps
-}: ButtonProps) {
+}: ButtonControlProps) {
   const busy = ariaBusy === true || ariaBusy === "true";
   const selected = buttonProps["aria-pressed"] === true || buttonProps["aria-pressed"] === "true";
   const iconOnly = size === "icon";

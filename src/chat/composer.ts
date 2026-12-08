@@ -18,10 +18,6 @@ export {
   type ModelControlsProps,
 } from "./composer/ModelControls";
 export {
-  ReasoningSlider,
-  type ReasoningSliderProps,
-} from "./composer/ReasoningSlider";
-export {
   ChatTranscript,
   type ChatTranscriptProps,
 } from "./composer/ChatTranscript";

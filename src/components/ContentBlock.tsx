@@ -1,4 +1,4 @@
-import { Maximize2, X } from "lucide-react";
+import { Maximize2, Scaling, X } from "lucide-react";
 import {
   type ComponentPropsWithoutRef,
   Fragment,
@@ -18,7 +18,7 @@ export type ContentBlockAction =
   | { kind: "button"; label: string; icon: ReactNode; onSelect: () => void; pressed?: boolean; disabled?: boolean }
   | { kind: "copy"; label: string; text: string };
 
-export type ContentBlockExpansion = "scroll" | "zoom";
+export type ContentBlockExpansion = "scroll" | "zoom" | "image";
 
 export type ContentBlockProps = Omit<ComponentPropsWithoutRef<"section">, "title" | "children" | "aria-label"> & {
   label: string;
@@ -32,6 +32,8 @@ export type ContentBlockProps = Omit<ComponentPropsWithoutRef<"section">, "title
 
 // Touch screens get 44px targets; the icons stay the same size.
 const controlClassName = "pointer-coarse:size-11";
+
+const maximumImageScale = 2;
 
 type CaptionBarProps = {
   icon: ReactNode;
@@ -95,8 +97,39 @@ type ExpandedBodyProps = Omit<CaptionBarProps, "zoom" | "toggle"> & {
 function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBodyProps) {
   const [view, setView] = useState<ZoomView>(fittedView);
   const [zoomDirection, setZoomDirection] = useState<"in" | "out" | null>(null);
+  const [fitImages, setFitImages] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
-  const zoomable = expansion === "zoom";
+  const zoomable = expansion !== "scroll";
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!fitImages || !element) return;
+    // Native img descendants may be nested or load later; their natural sizes live in the DOM.
+    const originalSizes = new Map<HTMLImageElement, { width: string; height: string }>();
+    const fit = () => {
+      for (const image of element.querySelectorAll("img")) {
+        if (!image.naturalWidth || !image.naturalHeight) continue;
+        if (!originalSizes.has(image)) {
+          originalSizes.set(image, { width: image.style.width, height: image.style.height });
+        }
+        const scale = Math.min(maximumImageScale, element.clientWidth / image.naturalWidth, element.clientHeight / image.naturalHeight);
+        image.style.width = `${image.naturalWidth * scale}px`;
+        image.style.height = `${image.naturalHeight * scale}px`;
+      }
+    };
+    const resize = new ResizeObserver(fit);
+    resize.observe(element);
+    element.addEventListener("load", fit, true);
+    fit();
+    return () => {
+      resize.disconnect();
+      element.removeEventListener("load", fit, true);
+      for (const [image, size] of originalSizes) {
+        image.style.width = size.width;
+        image.style.height = size.height;
+      }
+    };
+  }, [fitImages, children]);
   const close = (
     <IconButton label="Close" className={controlClassName} onClick={onClose}>
       <X aria-hidden="true" />
@@ -120,13 +153,28 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
       <CaptionBar
         {...caption}
         zoom={zoomable && (
-          <ZoomControls
-            view={view}
-            onViewChange={setView}
-            zoomDirection={zoomDirection}
-            onZoomDirectionChange={setZoomDirection}
-            buttonClassName={controlClassName}
-          />
+          <>
+            <ZoomControls
+              view={view}
+              onViewChange={setView}
+              zoomDirection={zoomDirection}
+              onZoomDirectionChange={setZoomDirection}
+              buttonClassName={controlClassName}
+            />
+            {expansion === "image" && (
+              <IconButton
+                label="Fit image"
+                className={controlClassName}
+                aria-pressed={fitImages}
+                onClick={() => {
+                  if (!fitImages) setView(fittedView);
+                  setFitImages(!fitImages);
+                }}
+              >
+                <Scaling aria-hidden="true" />
+              </IconButton>
+            )}
+          </>
         )}
         toggle={close}
       />

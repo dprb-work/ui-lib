@@ -28,6 +28,10 @@ if (gitOutput(["status", "--porcelain", "--untracked-files=all"]).trim() !== "")
   fail("the checkout has uncommitted changes; commit or stash them so the checks see the pushed commit.");
 }
 
+const privateScan = spawnSync("python3", ["-B", "scripts/scan_private.py", "commits", "--remote", process.argv[2]], { stdio: "inherit" });
+if (privateScan.error) throw privateScan.error;
+if (privateScan.status !== 0) process.exit(privateScan.status ?? 1);
+
 const mergeBase = git(["merge-base", "HEAD", "origin/main"]);
 const base = mergeBase.status === 0 ? mergeBase.stdout.trim() : "";
 // Without a merge base with origin/main the change set is unknown, and the planner selects the full verify.

@@ -44,7 +44,7 @@ type ChartTooltipModel = {
   dataPoints: readonly ChartTooltipPoint[];
 };
 
-export const SERIES_COLOR_TOKENS = [
+const SERIES_COLOR_TOKENS = [
   "--color-ui-series-1",
   "--color-ui-series-2",
   "--color-ui-series-3",

@@ -1,12 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CircleCheck, CircleX, Info, MoreHorizontal, Trash2, TriangleAlert } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import { CircleCheck, CircleX, Info, Trash2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { Dialog } from "./Interactions";
-import { MenuItem } from "./MenuItem";
 import { TextInput } from "./Inputs";
 import { StatusMessage } from "./StatusMessage";
 import { StatusPanel } from "./StatusPanel";
@@ -113,20 +111,12 @@ function DangerExample() {
   return (
     <main className="mx-auto grid max-w-2xl gap-5 text-sm text-ui-foreground">
       <h1 className="text-xl font-semibold">Danger: outlined, solid only to confirm</h1>
-      <p>Red is status-only, outside the ten families. Error text, invalid fields, destructive menu items and badges share its readable ink.</p>
+      <p>Red is status-only, outside the ten families. Error text, invalid fields and badges share its readable ink.</p>
       <div className="flex flex-wrap items-center gap-3">
         <Dialog open={state === "confirming"} onOpenChange={(open) => setState(open ? "confirming" : "ready")} title="Delete this sample?" trigger={<Button variant="danger"><Trash2 aria-hidden="true" />Delete sample</Button>}>
           {(close) => <div className="grid gap-4"><p>This permanently removes the sample in this example.</p><div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" className="bg-ui-danger text-ui-on-danger hover:bg-ui-danger-hover active:bg-[color-mix(in_srgb,var(--color-ui-danger-hover)_88%,black)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-danger)]" onClick={() => setState("removed")}>Confirm deletion</Button></div></div>}
         </Dialog>
         <Button variant="danger" disabled>Delete unavailable</Button>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild><Button variant="secondary"><MoreHorizontal aria-hidden="true" />More actions</Button></DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content className="rounded-md border border-ui-border bg-ui-surface p-1 shadow-sm" sideOffset={4}>
-              <MenuItem icon={<Trash2 aria-hidden="true" size={16} />} className="cursor-pointer rounded p-2 text-ui-danger outline-hidden data-highlighted:bg-ui-danger-fill focus-visible:ring-2 focus-visible:ring-ui-danger" onSelect={() => setState("confirming")}>Delete sample</MenuItem>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
       </div>
       <p role="status">{state === "removed" ? "Sample deleted." : "Sample is present."}</p>
       <Badge tone="danger" className="justify-self-start"><CircleX aria-hidden="true" size={14} />Save failed</Badge>

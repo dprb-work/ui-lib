@@ -11,11 +11,17 @@ push hook.
 | `workflow_dispatch` | `docs` and `verify` | `docs` and `verify` |
 
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
-`verify:fast` runs the base dependency check, dead-code check, ESLint, strict
-TypeScript, unit tests and the library build. `verify` adds the browser-backed Storybook tests
+`verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
+strict TypeScript 7, unit tests and the library build. `verify` adds the browser-backed Storybook tests
 and starts `pnpm run dev` to check that the Storybook dev server listens only
 on loopback and refuses framing by foreign sites, and to print ContentBlock
 documents through headless Chromium's real PDF path.
+
+`pnpm run lint` uses `.oxlintrc.json` and the `oxlint-tsgolint` backend.
+The configuration preserves the previous lint rules except the two React Compiler
+configuration guards documented beside their exemption. It adds 12 type-aware
+rules; [the remaining recommended rules](https://github.com/dprb-work/ui-lib/issues/134)
+are a separate change, not part of this tool migration.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
@@ -58,7 +64,7 @@ Vulture scans repository Python scripts; its ignored names are Knip enum
 members consumed by iteration. Knip scans the library, scripts, tests and
 configuration with its installed Storybook, Vitest, Vite and Playwright plugins.
 The four authored package entry points preserve the public library exports.
-The hook's Node entry point and the TypeScript compile-only public API fixture
+The hook's Node entry point and the TypeScript compile-only public API fixtures
 are explicit entries because they are invoked outside the import graph.
 Knip itself is launched from Python; Tailwind is imported from CSS. Those two
 dependencies are explicitly admitted rather than mistaken for unused packages.
@@ -85,6 +91,40 @@ SHA through `DEAD_CODE_BASE`; an invalid explicit base fails rather than
 silently broadening. Python tooling setup is `uv sync --locked`; pnpm and uv
 both enforce the 72-hour admission cooldown for dependency resolution.
 
+## Dependency updates
+
+`.github/dependabot.yml` checks the root pnpm and uv graphs and GitHub Actions
+weekly. Each ecosystem has a three-day version cooldown, one minor/patch group,
+and one major group. The configuration adapts the
+[project-template baseline](https://github.com/dprb-work/project-template/issues/33)
+with the newer [grouped-major policy](https://github.com/dprb-work/coex/issues/492).
+It omits `target-branch`, so updates target the default branch, currently `main`,
+matching this repository's CI rather than the template's `release` branch.
+
+Major groups are for triage, never automatic merging: record each upgrade as a
+card with its migration, or skip it with a reason, then close the bot PR.
+Grouped minor/patch updates may use the shared automatic merge route when green;
+CoEx #492 owns that automation and the bot admission exemption. This configuration
+does not install either mechanism or change verification requirements.
+Dependency changes still need full verification of their exact head before merge.
+
+There are no owner-pin ignores in this repository. An exact version is not an
+update hold; the completed [Vitest/Storybook upgrade](https://github.com/dprb-work/ui-lib/issues/43)
+does not justify a continuing ignore. Keep Storybook packages coordinated and
+check their Vitest peer requirements when reviewing a group.
+If an owner later holds a dependency, document the reason and the condition for
+lifting the hold beside its `ignore` entry. Remove that entry when the condition
+is met rather than leaving an unexplained permanent exclusion.
+
+These groups apply only to version updates. Dependabot security updates bypass
+the version cooldown and still target the default branch. The pnpm and uv
+resolution cooldowns remain in force; an urgent security exception needs its own
+advisory and fixed-version evidence. Existing advisory handling and the separate
+[lockfile-scanner adoption](https://github.com/dprb-work/ui-lib/issues/63) are
+unchanged. No provider security settings or CI budgets are changed here.
+See the [Dependabot options reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)
+for cooldown, grouping, and default-branch behavior.
+
 ## Local push hook
 
 Enable the routed hook once per clone:
@@ -97,6 +137,11 @@ git config core.hooksPath .githooks
 against `origin/main` and runs the selected check on `HEAD`. It refuses a push
 whose outgoing commit is not `HEAD` or whose checkout has uncommitted changes.
 Without `origin/main` it runs the full `verify`.
+
+Before either tier, the hook runs the destination-scoped private-information
+scan. The existing hosted `plan` job provisions the same pinned scanner for its
+guard tests and scans PR titles and descriptions on pull-request events.
+See [private-information scanning](security.md) for setup, rules, and limits.
 
 ## Aggregate
 

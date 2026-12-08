@@ -1,0 +1,163 @@
+{
+  "base": "47eebcf5a85bebfbc8c5cc33b1031c714e69fed5",
+  "head": "4a22e3e78c6b56ec75ad33b3f0f9046af7efd109",
+  "parents": [
+    "86203476b0b3c71ff8c046c322a2155733e41edf",
+    "47eebcf5a85bebfbc8c5cc33b1031c714e69fed5"
+  ],
+  "sha256": {
+    "README.md": "e3e9bc99a65b3cdaa804f33de08ea866f482b9ea6f1f3aa97f3bc7df7452586c",
+    "src/components/Tooltip.stories.tsx": "1c0e91c7979b860230e5c51154fd49ad4442e536fe416a4a8836d34d9da63276",
+    "tests/storybook-theme.test.mjs": "2fe6bbc63aeea39c6b07e646fc35423aec10e58ba397aa1e7bf8b1160cd0d50b",
+    "vite.config.ts": "0eede4d1be1645f9184b41ba6a61c7699f2849903365e01e4bd7ea8b0b6e3eab",
+    ".storybook/main.ts": "b94d437ca6a342cfa799d6a30393c2088121eb79060f5d3e633f81daee1ca2b8",
+    ".storybook/preview.tsx": "4e5ef5ab7b52568abb907c1a4a203c436308dbf21e23e2206fc9288b34d91313",
+    "package.json": "0a4e13c280ec069f82eed115217669996c446ab20c3031f09664d4271c38d48a",
+    "pnpm-lock.yaml": "77750114368c690390edb9f4e8986406c1bb8ed3d8fa7222bdf148380893e1ad"
+  },
+  "binding": "Captured resolved working tree; eight recorded inputs match finalized commit without content changes",
+  "browser": "Playwright Chromium 151.0.7922.34",
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      1440,
+      900
+    ]
+  ],
+  "comparison": "Exact unequal RGBA pixels over viewport; all eight comparisons are 100 percent because the stock error screen/background is replaced by the normally themed story",
+  "expectedBeforeError": "vitest/browser can be imported only inside the Browser Mode. Instead, it was imported outside of Vitest.",
+  "records": [
+    {
+      "area": "tooltip-hover",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "tooltip-hover-390-light-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 390,
+      "theme": "light",
+      "side": "before",
+      "path": "tooltip-keyboard-390-light-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "tooltip-hover-390-dark-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 390,
+      "theme": "dark",
+      "side": "before",
+      "path": "tooltip-keyboard-390-dark-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "tooltip-hover-1440-light-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 1440,
+      "theme": "light",
+      "side": "before",
+      "path": "tooltip-keyboard-1440-light-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "tooltip-hover-1440-dark-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 1440,
+      "theme": "dark",
+      "side": "before",
+      "path": "tooltip-keyboard-1440-dark-before.png",
+      "errorPage": true
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "tooltip-hover-390-light-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 390,
+      "theme": "light",
+      "side": "after",
+      "path": "tooltip-keyboard-390-light-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "tooltip-hover-390-dark-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 390,
+      "theme": "dark",
+      "side": "after",
+      "path": "tooltip-keyboard-390-dark-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "tooltip-hover-1440-light-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 1440,
+      "theme": "light",
+      "side": "after",
+      "path": "tooltip-keyboard-1440-light-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-hover",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "tooltip-hover-1440-dark-after.png",
+      "errorPage": false
+    },
+    {
+      "area": "tooltip-keyboard",
+      "width": 1440,
+      "theme": "dark",
+      "side": "after",
+      "path": "tooltip-keyboard-1440-dark-after.png",
+      "errorPage": false
+    }
+  ],
+  "unexpectedAfterPageErrors": []
+}

@@ -1,0 +1,170 @@
+[
+  {
+    "area": "tooltip-hover",
+    "width": 1440,
+    "theme": "dark",
+    "before": "tooltip-hover-1440-dark-before.png",
+    "after": "tooltip-hover-1440-dark-after.png",
+    "diff": "tooltip-hover-1440-dark-diff.png",
+    "changed": 1296000,
+    "total": 1296000,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-hover",
+    "width": 1440,
+    "theme": "light",
+    "before": "tooltip-hover-1440-light-before.png",
+    "after": "tooltip-hover-1440-light-after.png",
+    "diff": "tooltip-hover-1440-light-diff.png",
+    "changed": 1296000,
+    "total": 1296000,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-hover",
+    "width": 390,
+    "theme": "dark",
+    "before": "tooltip-hover-390-dark-before.png",
+    "after": "tooltip-hover-390-dark-after.png",
+    "diff": "tooltip-hover-390-dark-diff.png",
+    "changed": 329160,
+    "total": 329160,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-hover",
+    "width": 390,
+    "theme": "light",
+    "before": "tooltip-hover-390-light-before.png",
+    "after": "tooltip-hover-390-light-after.png",
+    "diff": "tooltip-hover-390-light-diff.png",
+    "changed": 329160,
+    "total": 329160,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-keyboard",
+    "width": 1440,
+    "theme": "dark",
+    "before": "tooltip-keyboard-1440-dark-before.png",
+    "after": "tooltip-keyboard-1440-dark-after.png",
+    "diff": "tooltip-keyboard-1440-dark-diff.png",
+    "changed": 1296000,
+    "total": 1296000,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-keyboard",
+    "width": 1440,
+    "theme": "light",
+    "before": "tooltip-keyboard-1440-light-before.png",
+    "after": "tooltip-keyboard-1440-light-after.png",
+    "diff": "tooltip-keyboard-1440-light-diff.png",
+    "changed": 1296000,
+    "total": 1296000,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-keyboard",
+    "width": 390,
+    "theme": "dark",
+    "before": "tooltip-keyboard-390-dark-before.png",
+    "after": "tooltip-keyboard-390-dark-after.png",
+    "diff": "tooltip-keyboard-390-dark-diff.png",
+    "changed": 329160,
+    "total": 329160,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "area": "tooltip-keyboard",
+    "width": 390,
+    "theme": "light",
+    "before": "tooltip-keyboard-390-light-before.png",
+    "after": "tooltip-keyboard-390-light-after.png",
+    "diff": "tooltip-keyboard-390-light-diff.png",
+    "changed": 329160,
+    "total": 329160,
+    "percent": 100.0,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  }
+]

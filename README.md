@@ -485,6 +485,9 @@ corepack pnpm run dev
 
 Storybook is the component catalog and browser verification surface.
 
+The Tooltip reduced-motion story loads Vitest's browser context only when its
+hidden play function runs. The static catalog does not require a Vitest runner.
+
 The library build uses Vite 8 and `@vitejs/plugin-react` 6.
 `vite.config.ts` preserves Vite 7's browser floor for consumers.
 

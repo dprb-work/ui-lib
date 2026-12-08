@@ -602,9 +602,10 @@ export const PersistentSelectionLight: Story = {
       await userEvent.keyboard(" ");
       await expect(nextSegment).toHaveAttribute("aria-pressed", "true");
       await expect(nextSegment).toHaveFocus();
-      await settled(nextSegment);
-      expectSelectionInk(nextSegment);
       const segmentTrack = canvas.getByRole("group", { name: "State segments" });
+      // The moving selection indicator is a sibling of the focused trigger.
+      await settled(segmentTrack);
+      expectSelectionInk(nextSegment);
       const segmentIndicator = Array.from(segmentTrack.children).find((child) => child.getAttribute("role") !== "button") as HTMLElement | undefined;
       expect(segmentIndicator).toBeDefined();
       expect(paint(segmentIndicator!)).toBe(role(nextSegment, "accent"));

@@ -21,6 +21,7 @@
       "src/charts.ts",
       "src/data-table.tsx",
       "scripts/ci-local.mjs",
+      "src/test/fixtures/public-api/consumer.tsx",
       "src/test/fixtures/status-panel-public-api.tsx"
     ],
     "project": [

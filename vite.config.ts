@@ -25,6 +25,8 @@ export default defineConfig({
     },
   ],
   build: {
+    // Keep Vite 7's browser floor when upgrading the build pipeline.
+    target: ["chrome107", "edge107", "firefox104", "safari16"],
     emptyOutDir: false,
     cssCodeSplit: true,
     lib: {

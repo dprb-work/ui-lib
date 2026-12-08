@@ -129,6 +129,12 @@ its visible or ARIA label, and `PopoverContent` requires `aria-label` or
 `aria-labelledby`. Use a menu component instead when choices require menu roles
 and menu keyboard behavior.
 
+`Dialog` exposes `onOpenAutoFocus` and `onCloseAutoFocus` with Radix's cancelable
+focus events, including when composed as an unstyled sheet or drawer. To return
+focus somewhere other than the trigger, call `event.preventDefault()` in
+`onCloseAutoFocus` and focus the target. Without cancellation, Dialog returns
+focus to its trigger without opening the trigger's tooltip.
+
 `MatrixDataTable` keeps both its static matrix and opt-in interactive modes.
 Consumers own domain formatting, captions, chart pairing, and surrounding
 workflow.
@@ -187,17 +193,10 @@ theme mappings that point to the retired properties, including the two readable
 The `--ui-chart-*` runtime properties are retained; they are not color-role aliases
 for generating utilities.
 
-Set canonical role overrides in product CSS loaded after the library, at the
-application root or on a local container. Utilities and plain CSS read the same
-properties. Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
-For example:
-
-```css
-.product-region {
-  --color-ui-surface: #f4f2ee;
-  --color-ui-surface-foreground: #172b4d;
-}
-```
+For a stated [appearance exception](#styling-and-composition), set canonical role
+overrides in product CSS loaded after the library, at the application root or on
+a local container. Utilities and plain CSS read the same properties.
+Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
 
 Override accent fill, hover, on-accent and link together and verify their contrast.
 CSS variable references resolve where they are declared: replace palette stops
@@ -254,6 +253,24 @@ or `src/chat`. Run the [Storybook catalog](#develop) to compare behavior and sta
 Compose controls and hooks around product content rather than copying their markup
 or adding a parallel primitive for a different visual treatment.
 
+ui-lib owns appearance for every consumer, including Reporter, CoEx and Olaf:
+focus, press feedback (`:active`), selected states, hover, disabled states and
+cursors. Use the shared treatment rather than recreating it in product CSS.
+When a consumer must override appearance, put a comment above the override's
+block stating what changes, why ui-lib cannot carry it, and which ui-lib card
+would remove the exception.
+
+When a button belongs to an input (search, composer send or filter action),
+match its height exactly to the input, using the smaller of the two sizes.
+Keep this sizing in the shared controls rather than independent consumer values.
+The trailing-slot and input-height ghost-button contract is owned by
+[ui-lib#105](https://github.com/dprb-work/ui-lib/issues/105).
+
+Keep page titles. Do not add explanatory subheadings under them, status or hint
+text beside buttons, or option descriptions unless the option is ambiguous
+without one. Let the label say it and the control show its state. Keep task
+content, errors that say what failed, and one-line empty states.
+
 Prefer Tailwind utilities for readable point-of-use layout, spacing, sizing and
 typography. Use semantic roles such as `bg-ui-surface`, `text-ui-foreground` and
 `border-ui-border`; do not substitute a hex value or a palette class such as
@@ -283,9 +300,10 @@ The theme imports `src/palette.css` for the existing raw `--color-*` ramps;
 both authored files ship with the package. Products reference the public theme
 entry instead of copying either source.
 
-The consuming component owns layout. Pass `className` at the usage site to change
-size, spacing, radius, color, or typography; conflict-aware Tailwind merging makes
-those classes replace the component defaults without `!important`.
+The consuming component owns layout. Pass `className` at the usage site for
+layout and documented composition; conflict-aware Tailwind merging replaces
+component defaults without `!important`. Appearance overrides still require the
+stated exception above.
 
 Use parent layout gaps for space between sibling components. Internal content
 padding belongs to the component; page gutters and safe areas belong to the
@@ -294,10 +312,10 @@ separate itself from its neighbors.
 
 Keep navigation, domain models, workflow policy and dense technical grids in the
 product. Local density must not shrink the library's phone-facing defaults.
-Root semantic-variable overrides and point-of-use classes may adapt presentation;
-preserve accessible names, keyboard behavior, focus, state semantics and theme
-contrast. Data-series colors remain distinct from action emphasis, even when
-their hues overlap.
+Root semantic-variable overrides and point-of-use classes follow the same
+appearance-ownership rule. Preserve accessible names, keyboard behavior, focus,
+state semantics and theme contrast. Data-series colors remain distinct from
+action emphasis, even when their hues overlap.
 
 Shared controls own hover, held-press and keyboard-focus presentation. Fields
 use a 2px underline and faint tint; ordinary buttons use a 2px inside edge,
@@ -358,13 +376,19 @@ below 640px) with Close in its place; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
 padding. The dialog uses a subtle zoom-in/out animation,
-disabled under reduced motion. With `expansion="zoom"` (charts, images, diagrams),
+disabled under reduced motion. With `expansion="zoom"` (charts, diagrams),
 Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
 Zoom out are mutually exclusive toggles: select a direction, then click the
 content to zoom at that point; select the active toggle again to turn click zoom
 off. Selecting a toggle does not itself zoom. The wheel zooms around the pointer
 from 25% to 800%, drag pans, `0` resets, and `+`/`-` step. With
 `expansion="scroll"` (tables, code, pages) the expanded content scrolls.
+For images, declare `expansion="image"` to add **Fit image** alongside the zoom
+controls. Fit starts off. Turning it on resets zoom and scales each nested `img`
+to the expanded viewport, preserving its aspect ratio and capping it at twice
+its natural dimensions. Turning it off restores the image's authored size.
+Fit updates when images load or the viewport resizes; manual zoom remains
+available on top of the fitted size.
 Content may style its expanded layout with the
 `in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
 remain in the consumer.
@@ -471,6 +495,9 @@ corepack pnpm run dev
 
 Storybook is the component catalog and browser verification surface.
 
+The library build uses Vite 8 and `@vitejs/plugin-react` 6.
+`vite.config.ts` preserves Vite 7's browser floor for consumers.
+
 Unit and Storybook tests use Vitest 5.1.2. Browser tests run Chromium through
 `@vitest/browser-playwright`; all Storybook packages are coordinated at 10.6.9.
 Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.
@@ -503,7 +530,7 @@ corepack pnpm run build
 git config core.hooksPath .githooks
 ```
 
-`verify` runs the base dependency and dead-code checks, ESLint, strict TypeScript, unit tests,
+`verify` runs the base dependency and dead-code checks, type-aware Oxlint, strict TypeScript 7, unit tests,
 the library build and browser-backed Storybook tests. `verify:fast` omits the
 Storybook tests; it is the hosted check for ready pull requests. The routed
 pre-push hook runs `verify` for non-prose changes; [CI checks](docs/ci.md)

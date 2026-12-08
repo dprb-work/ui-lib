@@ -89,7 +89,7 @@ export function AttachmentViewer({
         href={localDownloadHref}
         onTitleClick={onDownload}
         download={localDownloadHref ? attachment.name : undefined}
-        expansion={imageHref ? "zoom" : undefined}
+        expansion={imageHref ? "image" : undefined}
       >
         <div className="in-data-[content-block-viewport=expanded]:contents">
           {imageHref && (

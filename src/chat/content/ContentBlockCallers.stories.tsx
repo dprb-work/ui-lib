@@ -86,6 +86,13 @@ export const ExpandedChartTableScrolls: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Expand" }));
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
     const table = await within(dialog).findByRole("table");
+    // The dialog DOM mounts before native snapshots stop owning pointer hit testing.
+    await waitFor(() => {
+      const snapshotActive = CSS.supports("selector(:active-view-transition)")
+        && document.documentElement.matches(":active-view-transition");
+      expect(snapshotActive, "native snapshot motion finishes before scrolling").toBe(false);
+    });
+    await nextFrame();
     // Tables are not zoomed (D-053): no zoom section while the table is showing.
     expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
 

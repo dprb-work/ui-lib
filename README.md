@@ -496,7 +496,7 @@ corepack pnpm run build
 git config core.hooksPath .githooks
 ```
 
-`verify` runs the base dependency and dead-code checks, ESLint, strict TypeScript, unit tests,
+`verify` runs the base dependency and dead-code checks, type-aware Oxlint, strict TypeScript 7, unit tests,
 the library build and browser-backed Storybook tests. `verify:fast` omits the
 Storybook tests; it is the hosted check for ready pull requests. The routed
 pre-push hook runs `verify` for non-prose changes; [CI checks](docs/ci.md)

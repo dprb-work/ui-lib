@@ -473,6 +473,12 @@ Use `ComposerFrame.footer` to replace the normal controls/actions row with
 `onDiscard`, `onTranscribe`, and optional `disabled` and `className` props.
 Stop calls `onDiscard`; Send calls `onTranscribe`, not the form's submit handler.
 The library never requests microphone access or calls a transcription provider.
+Waveform content is scaled to half its height within the action height, giving
+a full-height waveform `0.5rem` of clearance above and below. Its wrapper adds
+`0.5rem` of left padding. At desktop widths (at least `48rem`), SVG waveform
+artwork stretches across the available recording section without changing
+Stop/Send sizing or positions. Phone waveform viewports and action geometry
+remain unchanged.
 
 In the normal row, group a default-size ghost mic `IconButton` and
 `ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.

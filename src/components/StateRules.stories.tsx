@@ -805,10 +805,12 @@ function ConsumerOverrideProbe() {
 
 export const ConsumerOverrides: Story = {
   render: () => <BothThemes kind="overrides" />,
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const { cdp, userEvent } = await browser();
     const session = cdp();
     for (const scope of scopes(canvasElement)) {
+      // Each theme gets its own test budget for native pointer and paint checks.
+      if (scope.dataset.theme !== args.theme) continue;
       const canvas = within(scope);
       const controls = [
         canvas.getByRole("textbox", { name: "Override text" }),
@@ -839,6 +841,11 @@ export const ConsumerOverrides: Story = {
       }
     }
   },
+};
+
+export const ConsumerOverridesDark: Story = {
+  ...ConsumerOverrides,
+  args: { theme: "dark" },
 };
 
 function expectTint(element: HTMLElement, scope: HTMLElement, percentage: number, base: number[]) {

@@ -50,13 +50,16 @@ function ComposerExample() {
   };
 
   return (
-    <div className="w-full max-w-2xl">
+    <div className="flex min-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col justify-end">
+      {submitted && (
+        <p className="mb-2 text-sm text-ui-muted-foreground">
+          Sent: {submitted}
+        </p>
+      )}
       <ComposerFrame
         running={false}
         onSubmit={submit}
-        context={
-          <p className="mb-2 text-sm text-ui-muted-foreground">New chat</p>
-        }
+        context={null}
         controls={
           <ModelControls
             value={model}
@@ -95,7 +98,7 @@ function ComposerExample() {
           />
         ) : undefined}
       >
-        <label htmlFor="composer-message" className="text-sm">Message</label>
+        <label htmlFor="composer-message" className="sr-only">Message</label>
         <ComposerInput
           id="composer-message"
           inputRef={inputRef}
@@ -115,11 +118,6 @@ function ComposerExample() {
           ]}
         />
       </ComposerFrame>
-      {submitted && (
-        <p className="mt-2 text-sm text-ui-muted-foreground">
-          Sent: {submitted}
-        </p>
-      )}
     </div>
   );
 }

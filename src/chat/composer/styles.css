@@ -92,6 +92,7 @@
   min-height: 2rem;
   align-items: start;
   gap: 0.5rem;
+  padding-top: 0.5rem;
 }
 .composer-input {
   display: block;
@@ -103,8 +104,8 @@
   padding: 0.5rem 0;
   background: transparent;
   color: var(--color-ui-foreground);
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  font-size: 1rem;
+  line-height: 1.5;
   outline: none;
   box-shadow: none;
 }
@@ -307,10 +308,10 @@
   border-top: 1px solid var(--color-ui-accent);
 }
 .composer-area--compact .composer-input {
-  min-height: 3rem;
+  min-height: 0;
   border: 0;
   padding: 0.25rem 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 .transcript--compact {
   --transcript-block-gap: 1rem;

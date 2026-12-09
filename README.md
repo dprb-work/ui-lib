@@ -468,6 +468,13 @@ its reasoning slider. The application owns drafts, submission, model options,
 permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
 
+`ComposerInput` starts at one line with `1rem` text, grows with its content up to
+`min(14rem, 30dvh)`, then scrolls. Height changes animate briefly without
+per-frame JavaScript; reduced motion skips or cancels that animation. Applications
+own bottom docking so growth moves upward rather than moving the action row down.
+Give the input an accessible label, which may be visually hidden. The action row
+keeps `0.5rem` of space below the input divider.
+
 Use `ComposerFrame.footer` to replace the normal controls/actions row with
 `ComposerRecordingBar` during recording. The bar accepts `waveform` content,
 `onDiscard`, `onTranscribe`, and optional `disabled` and `className` props.

@@ -482,15 +482,15 @@ Stop calls `onDiscard`; Send calls `onTranscribe`, not the form's submit handler
 The library never requests microphone access or calls a transcription provider.
 Waveform content is scaled to half its height within the action height, giving
 a full-height waveform `0.5rem` of clearance above and below. Its wrapper adds
-`0.5rem` of left padding. At desktop widths (at least `48rem`), SVG waveform
-artwork stretches across the available recording section without changing
-Stop/Send sizing or positions. Phone waveform viewports and action geometry
-remain unchanged.
+`0.5rem` of left padding and grows to fill the recording row beside the
+fixed-size Stop/Send group. The supplied waveform renderer owns its artwork
+sizing; the bar does not modify SVG attributes.
 
 In the normal row, group a default-size ghost mic `IconButton` and
 `ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.
-Both rows share a two-column grid with top-aligned actions so mic/Stop and Send
-keep their positions when the model controls wrap. Keep the input mounted and
+The normal row uses a two-column grid; the recording row uses flex layout.
+Both keep top-aligned actions so mic/Stop and Send retain their positions when
+the model controls wrap. Keep the input mounted and
 set `submitOnEnter={false}` during recording. Append the returned transcript to
 the draft without sending a message. The bar focuses Stop when it mounts;
 after discard or transcription, return focus to the mounted message input

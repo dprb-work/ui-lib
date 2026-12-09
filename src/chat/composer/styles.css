@@ -94,6 +94,9 @@
   gap: 0.5rem;
   padding-top: 0.5rem;
 }
+.composer-actions--recording {
+  display: flex;
+}
 .composer-input {
   display: block;
   field-sizing: content;

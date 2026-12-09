@@ -85,7 +85,7 @@ function rgba(value: string): number[] {
   return Array.from(context.getImageData(0, 0, 1, 1).data);
 }
 
-function paint(element: Element, property: "backgroundColor" | "color" = "backgroundColor"): number[] {
+function paint(element: Element, property: "backgroundColor" | "color" | "fill" = "backgroundColor"): number[] {
   return rgba(getComputedStyle(element)[property]);
 }
 
@@ -181,7 +181,8 @@ export const SwitchForcedColors: Story = {
           await viewport(width);
           for (const theme of themes) {
             const control = within(themeScope(canvasElement, theme, "switch")).getByRole("switch", { name: `${theme} feature` });
-            const thumb = control.firstElementChild;
+            // The thumb is painted by the circle's fill, not the enclosing SVG's transparent background.
+            const thumb = control.querySelector("circle");
             expect(thumb).not.toBeNull();
             control.blur();
             const resting = focusPaint(control);
@@ -192,7 +193,7 @@ export const SwitchForcedColors: Story = {
               }
               await expect(control).toHaveAttribute("aria-checked", String(checked));
               const trackPaint = paint(control);
-              const thumbPaint = paint(thumb!);
+              const thumbPaint = paint(thumb!, "fill");
               expect(paintDistance(trackPaint, thumbPaint), `Switch track and thumb remain visibly distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
               await expect(control).toHaveFocus();
               expect(control.matches(":focus-visible")).toBe(true);

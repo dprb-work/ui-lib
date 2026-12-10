@@ -62,7 +62,7 @@ jobs:
           fi
       - name: Set up uv
         if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast') || contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
-        uses: astral-sh/setup-uv@v10.3.3
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.13.7"
       - name: Install Python tooling

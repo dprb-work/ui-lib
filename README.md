@@ -484,7 +484,9 @@ Waveform content is scaled to half its height within the action height, giving
 a full-height waveform `0.5rem` of clearance above and below. Its wrapper adds
 `0.5rem` of left padding and grows to fill the recording row beside the
 fixed-size Stop/Send group. The supplied waveform renderer owns its artwork
-sizing; the bar does not modify SVG attributes.
+sizing; the bar does not modify SVG attributes. The sample renderer preserves
+its phone proportions and stretches horizontally on desktop with fixed-width
+strokes.
 
 In the normal row, group a default-size ghost mic `IconButton` and
 `ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.

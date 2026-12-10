@@ -23,8 +23,8 @@ const sampleTranscript = "Review the input changes.";
 
 function SampleWaveform() {
   return (
-    <svg role="img" aria-label="Sample speech activity" viewBox="0 0 240 32" className="h-8 w-full text-ui-muted-foreground">
-      <path d="M0 16h16m8-4v8m8-12v16m8-20v24m8-16v8m8-12v16m8-24v32m8-26v20m8-14v8m8-10v12m8-18v24m8-28v32m8-20v8m8-14v20m8-24v28m8-18v8m8-12v16m8-22v28m8-20v12m8-10v8m8-16v24m8-18v12m8-8v4m8-6v8m8-4h16" fill="none" stroke="currentColor" strokeWidth="2" />
+    <svg role="img" aria-label="Sample speech activity" viewBox="0 0 240 32" preserveAspectRatio="none" className="mx-auto h-auto max-h-8 w-full max-w-60 text-ui-muted-foreground md:h-8 md:max-w-none">
+      <path className="md:[vector-effect:non-scaling-stroke]" d="M0 16h16m8-4v8m8-12v16m8-20v24m8-16v8m8-12v16m8-24v32m8-26v20m8-14v8m8-10v12m8-18v24m8-28v32m8-20v8m8-14v20m8-24v28m8-18v8m8-12v16m8-22v28m8-20v12m8-10v8m8-16v24m8-18v12m8-8v4m8-6v8m8-4h16" fill="none" stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }

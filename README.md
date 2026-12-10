@@ -485,6 +485,8 @@ corepack pnpm run dev
 
 Storybook is the component catalog and browser verification surface.
 
+When Storybook is reached through a reverse proxy, set `STORYBOOK_ALLOWED_HOSTS` to a comma-separated list of host names that the dev server accepts, and `STORYBOOK_HMR_CLIENT_PORT` to the external port the browser uses for the HMR socket. Unset, Storybook keeps Vite's loopback-only defaults.
+
 The Tooltip reduced-motion story loads Vitest's browser context only when its
 hidden play function runs. The static catalog does not require a Vitest runner.
 

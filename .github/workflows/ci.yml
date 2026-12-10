@@ -16,18 +16,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  plan:
+  aggregate:
+    name: aggregate
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true) }}
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
-    outputs:
-      tier: ${{ steps.plan.outputs.tier }}
-      checks: ${{ steps.plan.outputs.checks }}
-      run_heavy: ${{ steps.plan.outputs.run_heavy }}
-      head: ${{ steps.plan.outputs.head }}
-      base: ${{ steps.plan.outputs.base }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Provision the pinned private-information scanner
         run: |
           python3 -B scripts/scan_private.py provision "$RUNNER_TEMP/gitleaks"
@@ -44,40 +44,13 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SHA: ${{ github.sha }}
           EVENT_BEFORE: ${{ github.event.before }}
-        run: |
-          node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync } from 'node:fs';
-          import { execFileSync } from 'node:child_process';
-          import { plan } from './scripts/ci-plan.mjs';
-          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-          let paths = [];
-          let head = process.env.EVENT_SHA;
-          let base = '';
-          if (process.env.EVENT_NAME === 'pull_request') {
-            head = event.pull_request.head.sha;
-            base = event.pull_request.base.sha;
-            paths = execFileSync('git', ['diff', '--no-renames', '--name-only', '-z', `${base}...${head}`], { encoding: 'utf8' }).split('\0').filter(Boolean);
-          } else if (process.env.EVENT_NAME === 'push') {
-            base = process.env.EVENT_BEFORE || '';
-            if (base && !/^0+$/.test(base)) paths = execFileSync('git', ['diff', '--no-renames', '--name-only', '-z', `${base}..${head}`], { encoding: 'utf8' }).split('\0').filter(Boolean);
-          }
-          const result = plan({ event: process.env.EVENT_NAME, draft: event.pull_request?.draft === true, paths });
-          appendFileSync(process.env.GITHUB_OUTPUT, `tier=${result.tier}\nchecks=${JSON.stringify(result.checks)}\nrun_heavy=${result.run_heavy}\nhead=${head}\nbase=${base}\n`);
-          console.log(`Selected ${result.tier}: ${result.checks.join(', ') || 'no application checks'}`);
-          NODE
-
-  docs:
-    needs: plan
-    if: needs.plan.result == 'success' && contains(fromJSON(needs.plan.outputs.checks || '[]'), 'docs')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+        run: node scripts/ci-aggregate.mjs plan
       - name: Check whitespace errors
+        id: docs
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'docs')
         env:
-          BASE: ${{ needs.plan.outputs.base }}
-          HEAD: ${{ needs.plan.outputs.head }}
+          BASE: ${{ steps.plan.outputs.base }}
+          HEAD: ${{ steps.plan.outputs.head }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -87,117 +60,61 @@ jobs:
           else
             git diff --check HEAD^...HEAD
           fi
-
-  fast:
-    needs: plan
-    if: needs.plan.result == 'success' && contains(fromJSON(needs.plan.outputs.checks || '[]'), 'fast')
-    runs-on: ubuntu-latest
-    env:
-      DEAD_CODE_BASE: ${{ needs.plan.outputs.base }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Set up uv
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast') || contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
         uses: astral-sh/setup-uv@v10.3.3
         with:
           version: "0.13.7"
       - name: Install Python tooling
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast') || contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
         run: uv sync --locked
-      - uses: actions/setup-node@v4
+      - name: Set up Node
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast') || contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
+        uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
       - name: Enable pnpm
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast') || contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
         run: corepack enable
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Run fast checks
-        run: pnpm run verify:fast
-
-  verify:
-    needs: plan
-    if: needs.plan.result == 'success' && contains(fromJSON(needs.plan.outputs.checks || '[]'), 'verify')
-    runs-on: ubuntu-latest
-    env:
-      DEAD_CODE_BASE: ${{ needs.plan.outputs.base }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Set up uv
-        uses: astral-sh/setup-uv@v10.3.3
-        with:
-          version: "0.13.7"
-      - name: Install Python tooling
-        run: uv sync --locked
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-      - name: Enable pnpm
-        run: corepack enable
-      - name: Install dependencies
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast') || contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
         run: pnpm install --frozen-lockfile
       - name: Install Storybook browser
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
         run: pnpm exec playwright install --with-deps chromium
       - name: Install PDF inspection tools
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Run fast checks
+        id: fast
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'fast')
+        env:
+          DEAD_CODE_BASE: ${{ steps.plan.outputs.base }}
+        run: pnpm run verify:fast
       - name: Verify library
+        id: verify
+        if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'verify')
+        env:
+          DEAD_CODE_BASE: ${{ steps.plan.outputs.base }}
         run: pnpm run verify
-
-  aggregate:
-    permissions:
-      contents: read
-      pull-requests: read
-    name: aggregate
-    if: always()
-    needs: [plan, docs, fast, verify]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - id: freshness
         name: Read current candidate refs
+        if: always()
         env:
           EVENT_NAME: ${{ github.event_name }}
-          EXPECTED_BASE: ${{ needs.plan.outputs.base }}
+          EXPECTED_BASE: ${{ steps.plan.outputs.base }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          node --input-type=module <<'NODE'
-          import { appendFileSync, readFileSync } from 'node:fs';
-          import { execFileSync } from 'node:child_process';
-          const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-          let head = '';
-          let base = process.env.EXPECTED_BASE || '';
-          if (process.env.EVENT_NAME === 'pull_request') {
-            const pull = JSON.parse(execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/pulls/${event.number}`], { encoding: 'utf8' }));
-            if (pull.state !== 'open' || pull.draft) throw new Error('PR is not open and ready for verification.');
-            head = pull.head.sha;
-            base = execFileSync('gh', ['api', `repos/${pull.base.repo.full_name}/commits/${pull.base.ref}`, '--jq', '.sha'], { encoding: 'utf8' }).trim();
-          } else {
-            head = execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/commits/${event.ref.replace('refs/heads/', '')}`, '--jq', '.sha'], { encoding: 'utf8' }).trim();
-          }
-          appendFileSync(process.env.GITHUB_OUTPUT, ['head=' + head, 'base=' + base, ''].join(String.fromCharCode(10)));
-          NODE
+        run: node scripts/ci-aggregate.mjs freshness
       - name: Require selected checks and current candidate
+        if: always()
         env:
-          TIER: ${{ needs.plan.outputs.tier }}
-          CHECKS: ${{ needs.plan.outputs.checks }}
-          DOCS_RESULT: ${{ needs.docs.result }}
-          FAST_RESULT: ${{ needs.fast.result }}
-          VERIFY_RESULT: ${{ needs.verify.result }}
-          EXPECTED_HEAD: ${{ needs.plan.outputs.head }}
-          EXPECTED_BASE: ${{ needs.plan.outputs.base }}
+          TIER: ${{ steps.plan.outputs.tier }}
+          CHECKS: ${{ steps.plan.outputs.checks }}
+          DOCS_RESULT: ${{ steps.docs.outcome }}
+          FAST_RESULT: ${{ steps.fast.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
+          EXPECTED_HEAD: ${{ steps.plan.outputs.head }}
+          EXPECTED_BASE: ${{ steps.plan.outputs.base }}
           ACTUAL_HEAD: ${{ steps.freshness.outputs.head }}
           ACTUAL_BASE: ${{ steps.freshness.outputs.base }}
-        run: |
-          node --input-type=module <<'NODE'
-          import { aggregateSuccess } from './scripts/ci-plan.mjs';
-          const selected = JSON.parse(process.env.CHECKS || '[]');
-          const results = { docs: process.env.DOCS_RESULT, fast: process.env.FAST_RESULT, verify: process.env.VERIFY_RESULT };
-          const expectedBase = process.env.EXPECTED_BASE || process.env.EXPECTED_HEAD;
-          const actualBase = process.env.ACTUAL_BASE || expectedBase;
-          if (process.env.TIER === 'draft' || !aggregateSuccess(selected, results, process.env.EXPECTED_HEAD, process.env.ACTUAL_HEAD, expectedBase, actualBase)) throw new Error('Required checks are not all successful for the current candidate and base.');
-          console.log(`CI tier ${process.env.TIER} passed for current candidate.`);
-          NODE
+        run: node scripts/ci-aggregate.mjs require

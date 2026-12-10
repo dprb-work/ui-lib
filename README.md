@@ -522,7 +522,7 @@ Preserve controlled and uncontrolled values, native form behavior, refs, labels,
 ```bash
 corepack pnpm run verify
 corepack pnpm run build
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 ```
 
 `verify` runs the base dependency and dead-code checks, type-aware Oxlint, strict TypeScript 7, unit tests,

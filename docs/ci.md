@@ -130,8 +130,10 @@ for cooldown, grouping, and default-branch behavior.
 Enable the routed hook once per clone:
 
 ```bash
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 ```
+
+`soul-lfs install` chains the Git LFS `pre-push` dispatcher into the hook path, so the LFS hook runs alongside the routed check.
 
 `.githooks/pre-push` runs `scripts/ci-local.mjs`. It plans the commit's changes
 against `origin/main` and runs the selected check on `HEAD`. It refuses a push

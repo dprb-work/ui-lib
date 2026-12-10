@@ -29,7 +29,7 @@ function selectChecks() {
 
 function readCandidate() {
   const event = readEvent();
-  let head = '';
+  let head;
   let base = env.EXPECTED_BASE || '';
   if (env.EVENT_NAME === 'pull_request') {
     const pull = JSON.parse(execFileSync('gh', ['api', `repos/${env.GITHUB_REPOSITORY}/pulls/${event.number}`], { encoding: 'utf8' }));

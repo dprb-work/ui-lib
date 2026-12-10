@@ -10,6 +10,9 @@ push hook.
 | Push to `main` | `docs`: `git diff --check` | `verify`: `pnpm run verify` |
 | `workflow_dispatch` | `docs` and `verify` | `docs` and `verify` |
 
+The hosted workflow runs these as steps of the single `aggregate` job, which
+also provides the required aggregate check. The step ids match the table names.
+
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
 strict TypeScript 7, unit tests and the library build. `verify` adds the browser-backed Storybook tests
@@ -141,7 +144,7 @@ whose outgoing commit is not `HEAD` or whose checkout has uncommitted changes.
 Without `origin/main` it runs the full `verify`.
 
 Before either tier, the hook runs the destination-scoped private-information
-scan. The existing hosted `plan` job provisions the same pinned scanner for its
+scan. The hosted `aggregate` job provisions the same pinned scanner for its
 guard tests and scans PR titles and descriptions on pull-request events.
 See [private-information scanning](security.md) for setup, rules, and limits.
 

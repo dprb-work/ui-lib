@@ -29,8 +29,8 @@ are a separate change, not part of this tool migration.
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
 `verify` in the local push hook. Push to `main` keeps the full `verify` as the
-post-merge check. Draft pull requests skip application verification and do not
-satisfy the aggregate check.
+post-merge check. Draft pull requests start no hosted jobs. Their skipped
+`aggregate` status is metadata, not verification of the selected checks.
 
 ## ContentBlock print checks
 
@@ -152,10 +152,11 @@ See [private-information scanning](security.md) for setup, rules, and limits.
 
 Pull-request title and description edits do not trigger verification: a newer
 skipped run can shadow the required check for the same head and block merging.
-Ready-for-review and converted-to-draft transitions still run the normal route.
+Marking a pull request ready runs the selected checks on its current head.
+Converting it to draft skips the job before runner allocation.
 After correcting a title or retargeting a base branch, push a new commit to
 refresh verification; edits alone do not re-evaluate the previous result.
 
-The aggregate requires the selected check to succeed for the current pull
-request head and base, or the current `main` head. Skipped or stale checks do
-not count as a successful run.
+For a ready pull request, the aggregate requires the selected check to succeed
+for the current head and base, or the current `main` head on a push.
+Skipped or stale selected checks do not count as successful verification.

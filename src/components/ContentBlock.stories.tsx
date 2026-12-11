@@ -162,7 +162,7 @@ function ModeSpecificCode() {
         </Button>
       )}
     >
-      <CodeViewport wrap={wrap}>{code}</CodeViewport>
+      <CodeText aria-label="Build records" code={code} wrap={wrap} />
     </ContentBlock>
   );
 }

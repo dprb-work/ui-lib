@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
+import "../test/fixtures/content-block-morph.css";
 import { ContentBlock } from "./ContentBlock";
 
 const meta = {
@@ -14,10 +15,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Box = { left: number; top: number; width: number; height: number };
 type Pose = { frame: Box; caption: Box };
-type Track = { subject: string; poses: Box[] };
+type Track = { subject: string; poses: Box[]; read: () => Box };
 type Exit = "Close" | "Escape" | "Back";
 type PageState = { scroll: number[]; neighbors: Box[]; drawings: Box[] };
-type MotionObservation = { samples: PageState[]; tracks: () => Track[]; stop: () => Promise<void> };
+type MotionObservation = { samples: PageState[]; tracks: () => Track[]; seek: (fraction: number) => void; stop: () => Promise<void> };
 
 const desktop = { width: 1440, height: 900 };
 const narrow = { width: 390, height: 844 };
@@ -29,10 +30,16 @@ function MorphExample() {
   return (
     <main style={{ paddingTop: 160, paddingLeft: 24, maxWidth: 640 }}>
       <p data-morph-neighbor="before">Measurements before the drawing</p>
-      <ContentBlock label="Survey drawing" title="Survey drawing" expansion="scroll">
+      <ContentBlock
+        label="Survey drawing"
+        title="Survey drawing"
+        icon={<svg aria-hidden="true" data-morph-key viewBox="0 0 16 16"><rect width="16" height="16" /></svg>}
+        expansion="scroll"
+      >
         <svg data-morph-drawing role="img" aria-label="Survey boundary" width={drawingSize.width} height={drawingSize.height} style={{ flexShrink: 0 }}>
           <rect x="4" y="4" width="172" height="82" fill="none" stroke="currentColor" strokeWidth="2" />
-          <circle cx="90" cy="45" r="24" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="90" cy="45" r="32" />
+          <text x="90" y="50" textAnchor="middle" fill="white">10 m</text>
         </svg>
       </ContentBlock>
       <p data-morph-neighbor="after">Measurements after the drawing</p>
@@ -115,6 +122,12 @@ function snapshotBox(pseudo: string): Box {
 function observeMotion(): MotionObservation {
   const previous = new Set(document.getAnimations());
   const animations = new Set<Animation>();
+  const seek = (fraction: number) => {
+    for (const animation of animations) {
+      const timing = animation.effect!.getComputedTiming();
+      animation.currentTime = Number(timing.delay) + Number(timing.activeDuration) * fraction;
+    }
+  };
   const samples: PageState[] = [];
   let stopped = false;
   let request = 0;
@@ -132,6 +145,7 @@ function observeMotion(): MotionObservation {
   request = requestAnimationFrame(collect);
   return {
     samples,
+    seek,
     tracks(): Track[] {
       const groups = new Set<string>();
       for (const animation of animations) {
@@ -146,13 +160,10 @@ function observeMotion(): MotionObservation {
         const caption = surface.querySelector("[data-content-block-caption]");
         if (caption) subjects.push({ subject: "live caption", read: () => box(caption) });
       }
-      const tracks = subjects.map(({ subject }) => ({ subject, poses: [] as Box[] }));
+      const tracks = subjects.map((subject) => ({ ...subject, poses: [] as Box[] }));
       for (const fraction of fractions) {
-        for (const animation of animations) {
-          const timing = animation.effect!.getComputedTiming();
-          animation.currentTime = Number(timing.delay) + Number(timing.activeDuration) * fraction;
-        }
-        subjects.forEach(({ read }, index) => tracks[index]!.poses.push(read()));
+        seek(fraction);
+        for (const track of tracks) track.poses.push(track.read());
         samples.push(pageState());
       }
       return tracks;
@@ -168,7 +179,7 @@ function observeMotion(): MotionObservation {
 }
 
 function expectConnected(tracks: Track[], from: Pose, to: Pose) {
-  for (const part of ["frame", "caption"] as const) {
+  const connected = (part: keyof Pose) => {
     const track = tracks.find(({ poses }) => near(poses[0]!, from[part]) && near(poses[2]!, to[part]));
     expect(track, `${part} motion connects the inline spot and fullscreen, rather than popping near fullscreen; observed ${JSON.stringify(tracks)}`).toBeDefined();
     const middle = track!.poses[1]!;
@@ -179,6 +190,53 @@ function expectConnected(tracks: Track[], from: Pose, to: Pose) {
       expect(middle[key]).toBeGreaterThanOrEqual(Math.min(from[part][key], to[part][key]) - tolerance);
       expect(middle[key]).toBeLessThanOrEqual(Math.max(from[part][key], to[part][key]) + tolerance);
     }
+    return track!.read;
+  };
+  return { frame: connected("frame"), caption: connected("caption") };
+}
+
+// Inspect composited pixels: the live drawing can be undistorted even when two snapshots are painted.
+async function expectSingleTarget({ frame, caption }: Pose, opening: boolean, fraction: number) {
+  // Vitest's browser context is unavailable in the ordinary Storybook runtime.
+  const { cdp } = await import("@vitest/browser/context");
+  // Capture the viewport, not a body screenshot that scrolls the test page into view.
+  const { data: encoded } = await cdp().send("Page.captureScreenshot");
+  const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${encoded}`)).blob());
+  const { width, height } = image;
+  const context = new OffscreenCanvas(width, height).getContext("2d")!;
+  context.drawImage(image, 0, 0);
+  image.close();
+  const pixels = context.getImageData(0, 0, width, height).data;
+  const drawing = { left: width, top: height, right: -1, bottom: -1 };
+  const key = { ...drawing };
+  // Ignore neutral page ink and antialiasing. A faded target loses its fully saturated center.
+  const ghostContrast = 40;
+  const solidContrast = 240;
+  const greenMidpoint = 128;
+  let ghosts = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const contrast = (pixels[i]! - pixels[i + 2]!) * (opening ? 1 : -1);
+    if (contrast < -ghostContrast) ghosts++;
+    if (contrast < solidContrast) continue;
+    const marker = pixels[i + 1]! < greenMidpoint ? drawing : key;
+    const x = (i / 4) % width;
+    const y = Math.floor(i / 4 / width);
+    marker.left = Math.min(marker.left, x);
+    marker.top = Math.min(marker.top, y);
+    marker.right = Math.max(marker.right, x);
+    marker.bottom = Math.max(marker.bottom, y);
+  }
+  const step = `${opening ? "fullscreen" : "inline"} at ${fraction}`;
+  expect(ghosts, `${step}: no other drawing or caption remains`).toBe(0);
+  const scale = width / innerWidth;
+  for (const [name, marker, area] of [["drawing", drawing, frame], ["caption", key, caption]] as const) {
+    const span = marker.right - marker.left;
+    expect(span, `${step}: opaque target ${name} is visible`).toBeGreaterThan(0);
+    expect(Math.abs(span - (marker.bottom - marker.top)), `${step}: ${name} is not stretched or doubled`).toBeLessThanOrEqual(tolerance);
+    expect(marker.left / scale).toBeGreaterThanOrEqual(area.left - tolerance);
+    expect(marker.right / scale).toBeLessThanOrEqual(area.left + area.width + tolerance);
+    expect(marker.top / scale).toBeGreaterThanOrEqual(area.top - tolerance);
+    expect(marker.bottom / scale).toBeLessThanOrEqual(area.top + area.height + tolerance);
   }
 }
 
@@ -210,11 +268,23 @@ async function morph(canvasElement: HTMLElement, exit?: Exit, size = desktop) {
       await expand(canvasElement);
       await waitFor(() => expect(near(pose(within(document.body).getByRole("dialog")).frame, fullscreen.frame)).toBe(true));
       await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
+      await document.activeViewTransition?.finished;
     }
+    const checkPixels = !exit || exit === "Close";
+    if (checkPixels) await expectSingleTarget(exit ? fullscreen : inline, !!exit, 1);
     observation = observeMotion();
     if (exit) await close(exit);
     else await expand(canvasElement);
-    await waitFor(() => expectConnected(observation!.tracks(), exit ? fullscreen : inline, exit ? inline : fullscreen));
+    const moving = await waitFor(() => expectConnected(observation!.tracks(), exit ? fullscreen : inline, exit ? inline : fullscreen));
+    if (checkPixels) {
+      for (const fraction of [0.2, 0.5, 0.8]) {
+        observation.seek(fraction);
+        const frame = moving.frame();
+        const caption = moving.caption();
+        expect(Math.abs(frame.top + frame.height - caption.top - caption.height), "caption follows the frame bottom").toBeLessThanOrEqual(tolerance);
+        await expectSingleTarget({ frame, caption }, !exit, fraction);
+      }
+    }
     const samples = observation.samples;
     await observation.stop();
     observation = undefined;
@@ -242,6 +312,10 @@ export const ExpandConnectsNarrowDark: Story = {
   play: async ({ canvasElement }) => morph(canvasElement, undefined, narrow),
 };
 export const CloseReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Close") };
+export const CloseReturnsNarrowDark: Story = {
+  ...ExpandConnectsNarrowDark,
+  play: async ({ canvasElement }) => morph(canvasElement, "Close", narrow),
+};
 export const EscapeReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Escape") };
 export const BackReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Back") };
 

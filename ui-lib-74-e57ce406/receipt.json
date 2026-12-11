@@ -1,0 +1,74 @@
+[
+  {
+    "mode": "inline",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "changed": 26741,
+    "total": 329160,
+    "percent": 8.124012638230647
+  },
+  {
+    "mode": "fullscreen",
+    "width": 390,
+    "height": 844,
+    "theme": "light",
+    "changed": 87709,
+    "total": 329160,
+    "percent": 26.646311824036943
+  },
+  {
+    "mode": "inline",
+    "width": 390,
+    "height": 844,
+    "theme": "dark",
+    "changed": 27340,
+    "total": 329160,
+    "percent": 8.305991007412809
+  },
+  {
+    "mode": "fullscreen",
+    "width": 390,
+    "height": 844,
+    "theme": "dark",
+    "changed": 89675,
+    "total": 329160,
+    "percent": 27.243589743589745
+  },
+  {
+    "mode": "inline",
+    "width": 1440,
+    "height": 844,
+    "theme": "light",
+    "changed": 50843,
+    "total": 1215360,
+    "percent": 4.183369536598209
+  },
+  {
+    "mode": "fullscreen",
+    "width": 1440,
+    "height": 844,
+    "theme": "light",
+    "changed": 123538,
+    "total": 1215360,
+    "percent": 10.164724855186941
+  },
+  {
+    "mode": "inline",
+    "width": 1440,
+    "height": 844,
+    "theme": "dark",
+    "changed": 52002,
+    "total": 1215360,
+    "percent": 4.278732227488152
+  },
+  {
+    "mode": "fullscreen",
+    "width": 1440,
+    "height": 844,
+    "theme": "dark",
+    "changed": 123538,
+    "total": 1215360,
+    "percent": 10.164724855186941
+  }
+]

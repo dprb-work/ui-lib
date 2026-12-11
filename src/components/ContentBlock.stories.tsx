@@ -143,3 +143,31 @@ export const CodeCommandOutputUntitled: Story = {
     </ContentBlock>
   ),
 };
+
+function ModeSpecificCode() {
+  const [wrap, setWrap] = useState(false);
+  return (
+    <ContentBlock
+      label="Build records"
+      title="build.log"
+      expansion="scroll"
+      actions={[{ kind: "copy", label: "Copy records", text: code }]}
+      controls={(mode) => (
+        <Button
+          variant="ghost"
+          aria-pressed={wrap}
+          onClick={() => setWrap((current) => !current)}
+        >
+          {mode === "inline" ? "Wrap" : "Wrap lines"}
+        </Button>
+      )}
+    >
+      <CodeText aria-label="Build records" code={code} wrap={wrap} />
+    </ContentBlock>
+  );
+}
+
+export const ModeSpecificControls: Story = {
+  args: { label: "Build records", children: null },
+  render: () => <ModeSpecificCode />,
+};

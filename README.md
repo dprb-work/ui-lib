@@ -263,8 +263,7 @@ would remove the exception.
 When a button belongs to an input (search, composer send or filter action),
 match its height exactly to the input, using the smaller of the two sizes.
 Keep this sizing in the shared controls rather than independent consumer values.
-The trailing-slot and input-height ghost-button contract is owned by
-[ui-lib#105](https://github.com/dprb-work/ui-lib/issues/105).
+Composer recording actions use the same size as the normal Send button.
 
 Keep page titles. Do not add explanatory subheadings under them, status or hint
 text beside buttons, or option descriptions unless the option is ambiguous
@@ -341,7 +340,8 @@ Compose wrapped text with `CopyButton` when a value needs a copy action.
 `TextareaInput` accepts native textarea props, including `ref`, and shares the
 input appearance and accessible error contract. It grows with content where
 the browser supports `field-sizing`; `rows` supplies the native fallback.
-Consumers control maximum height, resizing, and submission behavior.
+Consumers control maximum height and submission behavior. Manual resizing is
+disabled by default; content-driven growth is unchanged.
 
 `NativeSelect` styles a native HTML select with a decorative chevron. Use native
 `option` children and select props, including `ref`, `name`, `value`,
@@ -462,11 +462,42 @@ Keep unchanged message objects and renderer callbacks stable so streaming update
 skip historical message rendering. Replace a message object when its content changes.
 `ChatMessageContent` composes rich text, reasoning, attachments, and tool content.
 
-`ComposerFrame`, `ComposerInput`, `ComposerSubmitButton`, and `ModelControls`
-accept controlled values and callbacks. `ModelControls` owns its reasoning
-slider. The application owns drafts, submission, model options, permission
-checks, and session lifecycle.
+`ComposerFrame`, `ComposerInput`, `ComposerRecordingBar`, `ComposerSubmitButton`,
+and `ModelControls` accept controlled values and callbacks. `ModelControls` owns
+its reasoning slider. The application owns drafts, submission, model options,
+permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
+
+`ComposerInput` starts at one line with `1rem` text, grows with its content up to
+`min(14rem, 30dvh)`, then scrolls. Height changes animate briefly without
+per-frame JavaScript; reduced motion skips or cancels that animation. Applications
+own bottom docking so growth moves upward rather than moving the action row down.
+Give the input an accessible label, which may be visually hidden. The action row
+keeps `0.5rem` of space below the input divider.
+
+Use `ComposerFrame.footer` to replace the normal controls/actions row with
+`ComposerRecordingBar` during recording. The bar accepts `waveform` content,
+`onDiscard`, `onTranscribe`, and optional `disabled` and `className` props.
+Stop calls `onDiscard`; Send calls `onTranscribe`, not the form's submit handler.
+The library never requests microphone access or calls a transcription provider.
+Waveform content is scaled to half its height within the action height, giving
+a full-height waveform `0.5rem` of clearance above and below. Its wrapper adds
+`0.5rem` of left padding and grows to fill the recording row beside the
+fixed-size Stop/Send group. The supplied waveform renderer owns its artwork
+sizing; the bar does not modify SVG attributes. The sample renderer preserves
+its phone proportions and stretches horizontally on desktop with fixed-width
+strokes.
+
+In the normal row, group a default-size ghost mic `IconButton` and
+`ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.
+The normal row uses a two-column grid; the recording row uses flex layout.
+Both keep top-aligned actions so mic/Stop and Send retain their positions when
+the model controls wrap. Keep the input mounted and
+set `submitOnEnter={false}` during recording. Append the returned transcript to
+the draft without sending a message. The bar focuses Stop when it mounts;
+after discard or transcription, return focus to the mounted message input
+through `ComposerInput.inputRef`. The Composer stories use a fixed sample
+transcript; they do not capture audio.
 
 `ComposerSubmitButton` delegates its busy spinner to `Button`; it does not add
 a second spinner. While running, hover or keyboard focus reveals the available

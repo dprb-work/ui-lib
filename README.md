@@ -388,7 +388,8 @@ below 640px) with Close in its place; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
 padding. The frame and caption morph between the inline and expanded positions;
-content snapshots keep their natural size and are clipped rather than stretched.
+only the destination content and caption appear during the move. Each scales
+to fit without stretching or overlapping the other.
 The backdrop fades independently while the page stays still. Reduced motion or
 missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),
 Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and

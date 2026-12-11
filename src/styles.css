@@ -104,6 +104,10 @@
   view-transition-class: ui-content-block-frame;
 }
 
+[data-content-block-viewport] {
+  view-transition-class: ui-content-block-viewport;
+}
+
 [data-content-block-caption] {
   view-transition-class: ui-content-block-caption;
 }
@@ -119,6 +123,7 @@
 }
 
 ::view-transition-group(.ui-content-block-frame),
+::view-transition-group(.ui-content-block-viewport),
 ::view-transition-group(.ui-content-block-caption),
 ::view-transition-group(.ui-content-block-backdrop) {
   animation-duration: 180ms;
@@ -133,11 +138,16 @@
   z-index: 1;
 }
 
-::view-transition-group(.ui-content-block-caption) {
+::view-transition-group(.ui-content-block-viewport) {
   z-index: 2;
 }
 
+::view-transition-group(.ui-content-block-caption) {
+  z-index: 3;
+}
+
 ::view-transition-image-pair(.ui-content-block-frame),
+::view-transition-image-pair(.ui-content-block-viewport),
 ::view-transition-image-pair(.ui-content-block-caption) {
   height: 100%;
   overflow: clip;
@@ -150,40 +160,32 @@
   outline-offset: -1px;
 }
 
+::view-transition-image-pair(.ui-content-block-viewport) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
 ::view-transition-image-pair(.ui-content-block-caption) {
+  background: var(--color-ui-surface);
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
 
-/* Resize the frame, not the captured text, image, or canvas pixels. */
+/* The image pair draws the frame. Only the destination content and caption move. */
 ::view-transition-old(.ui-content-block-frame),
 ::view-transition-new(.ui-content-block-frame),
-::view-transition-old(.ui-content-block-caption),
+::view-transition-old(.ui-content-block-viewport),
+::view-transition-old(.ui-content-block-caption) {
+  display: none;
+}
+
+::view-transition-new(.ui-content-block-viewport),
 ::view-transition-new(.ui-content-block-caption) {
+  animation: none;
+  mix-blend-mode: normal;
   width: 100%;
   height: 100%;
-  object-fit: none;
-  object-position: top left;
-}
-
-::view-transition-old(.ui-content-block-frame),
-::view-transition-old(.ui-content-block-caption) {
-  animation-name: ui-content-block-fade-out;
-  mix-blend-mode: normal;
-}
-
-::view-transition-new(.ui-content-block-frame),
-::view-transition-new(.ui-content-block-caption) {
-  animation-name: ui-content-block-fade-in;
-  mix-blend-mode: normal;
-}
-
-@keyframes ui-content-block-fade-out {
-  to { opacity: 0; }
-}
-
-@keyframes ui-content-block-fade-in {
-  from { opacity: 0; }
+  object-fit: contain;
 }
 
 @media (width < 40rem) {
@@ -192,6 +194,7 @@
   }
 
   ::view-transition-image-pair(.ui-content-block-frame),
+  ::view-transition-image-pair(.ui-content-block-viewport),
   ::view-transition-image-pair(.ui-content-block-caption) {
     animation: ui-content-block-square-corners 180ms ease-in-out both;
     animation-direction: var(--ui-content-block-corner-direction, normal);

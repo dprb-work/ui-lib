@@ -194,17 +194,18 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
 const historyMarker = "ui-content-block-expanded";
 
 function nameSnapshot(surface: HTMLElement, name: string) {
-  const caption = surface.querySelector<HTMLElement>("[data-content-block-caption]");
+  // Give the content its own box so it fits above the moving caption at every size.
+  const viewport = surface.querySelector<HTMLElement>(":scope > [data-content-block-viewport]");
+  const caption = surface.querySelector<HTMLElement>(":scope > [data-content-block-caption]");
   const previousName = surface.style.viewTransitionName;
+  const previousViewportName = viewport?.style.viewTransitionName ?? "";
   const previousCaptionName = caption?.style.viewTransitionName ?? "";
-  const previousBorderColor = surface.style.borderColor;
-  // The moving frame draws the border; do not capture another border at the content's natural size.
-  surface.style.borderColor = "transparent";
   surface.style.viewTransitionName = name;
+  if (viewport) viewport.style.viewTransitionName = `${name}-viewport`;
   if (caption) caption.style.viewTransitionName = `${name}-caption`;
   return () => {
     surface.style.viewTransitionName = previousName;
-    surface.style.borderColor = previousBorderColor;
+    if (viewport) viewport.style.viewTransitionName = previousViewportName;
     if (caption) caption.style.viewTransitionName = previousCaptionName;
   };
 }
@@ -358,6 +359,7 @@ export function ContentBlock({
       data-content-block
       className={cn(
         "flex max-h-[80dvh] min-w-0 flex-col overflow-hidden rounded-lg border border-ui-border bg-ui-background text-sm text-ui-foreground",
+        expanded && !printing && "invisible",
         className,
       )}
     >

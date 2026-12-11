@@ -271,9 +271,11 @@ export const OuterHorizontalInnerVerticalScroll: Story = {
     const cellTop = firstCell.getBoundingClientRect().top;
     vertical!.focus();
     await browserUserEvent.keyboard("{End}");
-    await waitFor(() => expect(vertical!.scrollTop).toBeGreaterThan(0));
-    expect(Math.abs(headers[0]!.getBoundingClientRect().top - headerTop), "vertical scrolling keeps the header fixed").toBeLessThanOrEqual(tolerance);
-    expect(firstCell.getBoundingClientRect().top, "body rows actually move vertically").toBeLessThan(cellTop - tolerance);
+    await waitFor(() => {
+      expect(vertical!.scrollTop).toBeGreaterThan(0);
+      expect(Math.abs(headers[0]!.getBoundingClientRect().top - headerTop), "vertical scrolling keeps the header fixed").toBeLessThanOrEqual(tolerance);
+      expect(firstCell.getBoundingClientRect().top, "body rows actually move vertically").toBeLessThan(cellTop - tolerance);
+    });
   },
 };
 

@@ -10,6 +10,9 @@ push hook.
 | Push to `main` | `docs`: `git diff --check` | `verify`: `pnpm run verify` |
 | `workflow_dispatch` | `docs` and `verify` | `docs` and `verify` |
 
+The hosted workflow runs these as steps of the single `aggregate` job, which
+also provides the required aggregate check. The step ids match the table names.
+
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
 strict TypeScript 7, unit tests and the library build. `verify` adds the browser-backed Storybook tests
@@ -26,8 +29,8 @@ are a separate change, not part of this tool migration.
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
 `verify` in the local push hook. Push to `main` keeps the full `verify` as the
-post-merge check. Draft pull requests skip application verification and do not
-satisfy the aggregate check.
+post-merge check. Draft pull requests start no hosted jobs. Their skipped
+`aggregate` status is metadata, not verification of the selected checks.
 
 ## ContentBlock print checks
 
@@ -130,8 +133,10 @@ for cooldown, grouping, and default-branch behavior.
 Enable the routed hook once per clone:
 
 ```bash
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 ```
+
+`soul-lfs install` chains the Git LFS `pre-push` dispatcher into the hook path, so the LFS hook runs alongside the routed check.
 
 `.githooks/pre-push` runs `scripts/ci-local.mjs`. It plans the commit's changes
 against `origin/main` and runs the selected check on `HEAD`. It refuses a push
@@ -139,7 +144,7 @@ whose outgoing commit is not `HEAD` or whose checkout has uncommitted changes.
 Without `origin/main` it runs the full `verify`.
 
 Before either tier, the hook runs the destination-scoped private-information
-scan. The existing hosted `plan` job provisions the same pinned scanner for its
+scan. The hosted `aggregate` job provisions the same pinned scanner for its
 guard tests and scans PR titles and descriptions on pull-request events.
 See [private-information scanning](security.md) for setup, rules, and limits.
 
@@ -147,10 +152,11 @@ See [private-information scanning](security.md) for setup, rules, and limits.
 
 Pull-request title and description edits do not trigger verification: a newer
 skipped run can shadow the required check for the same head and block merging.
-Ready-for-review and converted-to-draft transitions still run the normal route.
+Marking a pull request ready runs the selected checks on its current head.
+Converting it to draft skips the job before runner allocation.
 After correcting a title or retargeting a base branch, push a new commit to
 refresh verification; edits alone do not re-evaluate the previous result.
 
-The aggregate requires the selected check to succeed for the current pull
-request head and base, or the current `main` head. Skipped or stale checks do
-not count as a successful run.
+For a ready pull request, the aggregate requires the selected check to succeed
+for the current head and base, or the current `main` head on a push.
+Skipped or stale selected checks do not count as successful verification.

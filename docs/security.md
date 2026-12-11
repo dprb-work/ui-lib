@@ -1,8 +1,8 @@
 # Private-information scanning
 
 The push hook refuses added lines, commit messages, and changed file names that
-contain tailnet hosts, tailnet addresses, or user home paths. The `plan` job also
-refuses pull-request titles and descriptions containing those shapes.
+contain tailnet hosts, tailnet addresses, or user home paths. The `aggregate` job
+also refuses those shapes in ready pull-request titles and descriptions.
 
 ## Setup and local checks
 
@@ -40,9 +40,9 @@ ui-lib has no automatic template sync.
 
 ## Hosted checks and limits
 
-The existing `plan` job provisions the pinned Linux x64 scanner after verifying
-its archive digest, then runs the hook's guard tests. On `pull_request` events it
-also scans the title and description through `GITHUB_EVENT_PATH`:
+The `aggregate` job provisions the pinned Linux x64 scanner after verifying
+its archive digest, then runs the hook's guard tests. On ready `pull_request`
+events it also scans the title and description through `GITHUB_EVENT_PATH`:
 
 ```sh
 python3 -B scripts/scan_private.py pull-request

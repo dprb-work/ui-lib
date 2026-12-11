@@ -516,6 +516,11 @@ corepack pnpm run dev
 
 Storybook is the component catalog and browser verification surface.
 
+When Storybook is reached through a reverse proxy, set `STORYBOOK_ALLOWED_HOSTS` to a comma-separated list of host names that the dev server accepts, and `STORYBOOK_HMR_CLIENT_PORT` to the external port the browser uses for the HMR socket. Unset, Storybook keeps Vite's loopback-only defaults.
+
+The Tooltip reduced-motion story loads Vitest's browser context only when its
+hidden play function runs. The static catalog does not require a Vitest runner.
+
 The library build uses Vite 8 and `@vitejs/plugin-react` 6.
 `vite.config.ts` preserves Vite 7's browser floor for consumers.
 
@@ -548,7 +553,7 @@ Preserve controlled and uncontrolled values, native form behavior, refs, labels,
 ```bash
 corepack pnpm run verify
 corepack pnpm run build
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 ```
 
 `verify` runs the base dependency and dead-code checks, type-aware Oxlint, strict TypeScript 7, unit tests,

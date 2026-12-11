@@ -27,7 +27,6 @@ import {
 import { cn } from "./cn";
 import { Button } from "./components/Button";
 import { ContentBlock } from "./components/ContentBlock";
-import { MenuItem } from "./components/MenuItem";
 import { tooltipSurfaceClassName } from "./components/tooltipStyles";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -1027,18 +1026,18 @@ function ChartTimeRangeMenu({
           className="z-50 min-w-24 rounded-md border border-ui-border bg-ui-surface p-1 text-sm text-ui-foreground shadow-sm"
         >
           {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
-            <MenuItem
+            <DropdownMenu.Item
               key={option.value}
               aria-label={option.label}
               aria-current={value === option.value ? "true" : undefined}
               onSelect={() => onValueChange(option.value)}
               className={cn(
-                "cursor-pointer rounded px-3 py-2 outline-hidden data-highlighted:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+                "flex min-w-0 items-center gap-ui-icon-text cursor-pointer rounded px-3 py-2 outline-hidden data-highlighted:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
                 value === option.value && "text-ui-accent-link",
               )}
             >
-              {option.shortLabel}
-            </MenuItem>
+              <span className="min-w-0">{option.shortLabel}</span>
+            </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

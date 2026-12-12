@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { execPath } from "node:process";
 import test from "node:test";
 import { parseEnv } from "node:util";
 
@@ -24,7 +25,7 @@ function nightlyPlan(t, runs) {
     GITHUB_OUTPUT: join(dir, "output"),
   };
   writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({ schedule: "0 3 * * *" }));
-  execFileSync(process.execPath, [aggregate, "plan"], { env, input: JSON.stringify({ workflow_runs: runs }) });
+  execFileSync(execPath, [aggregate, "plan"], { env, input: JSON.stringify({ workflow_runs: runs }) });
   return parseEnv(readFileSync(env.GITHUB_OUTPUT, "utf8"));
 }
 
@@ -56,7 +57,7 @@ test("reusing a successful nightly still requires the current head", (t) => {
     VERIFY_RESULT: "skipped",
   };
   // WHEN
-  const requireHead = (actual) => spawnSync(process.execPath, [aggregate, "require"], {
+  const requireHead = (actual) => spawnSync(execPath, [aggregate, "require"], {
     env: { ...env, ACTUAL_HEAD: actual }, encoding: "utf8",
   });
   const fresh = requireHead(head);

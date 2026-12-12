@@ -89,8 +89,13 @@ function valueRows(): string[][] {
     .flatMap((row) => {
       const header = within(row).queryAllByRole("rowheader");
       if (header.length === 0) return [];
-      return [[...header, ...within(row).getAllByRole("cell")].map((cell) => cell.textContent ?? "")];
+      const [, ...values] = within(row).getAllByRole("cell");
+      return [[...header, ...values].map((cell) => cell.textContent ?? "")];
     });
+}
+
+async function showAllPoints(user: UserEvent) {
+  await user.selectOptions(screen.getByRole("combobox", { name: "Rows per page" }), "50");
 }
 
 beforeEach(() => {
@@ -161,9 +166,11 @@ describe("chart time-range presets", () => {
     expectSelectedRange("All");
 
     await user.click(screen.getByRole("button", { name: "Show values" }));
+    await showAllPoints(user);
     expect(valueRows()).toEqual(lastDailyRows(DAILY_POINTS));
 
     await selectRange(user, "1M");
+    await showAllPoints(user);
     expect(valueRows()).toEqual(lastDailyRows(30));
 
     await selectRange(user, "1W");
@@ -190,8 +197,10 @@ describe("chart time-range presets", () => {
     await expectRangeOptions(user, ["1M", "1W", "1D", "All"]);
     expectSelectedRange("All");
     await user.click(screen.getByRole("button", { name: "Show values" }));
+    await showAllPoints(user);
     expect(valueRowLabels()).toEqual(labels);
     await selectRange(user, "1M");
+    await showAllPoints(user);
     expect(valueRowLabels()).toEqual(labels.slice(1));
     unmount();
 
@@ -201,6 +210,7 @@ describe("chart time-range presets", () => {
     await expectRangeOptions(user, ["1M", "1W", "1D"]);
     expectSelectedRange("1M");
     await user.click(screen.getByRole("button", { name: "Show values" }));
+    await showAllPoints(user);
     expect(valueRowLabels()).toEqual(labels);
   });
 
@@ -329,6 +339,7 @@ describe("stacked bar charts", () => {
     expect(screen.getByRole("button", { name: "Show graph" })).toBeVisible();
     const table = screen.getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "ID",
       "Day",
       "Personal account",
       "Work account",

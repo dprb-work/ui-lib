@@ -1,27 +1,123 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 
 import { DistributionChart } from "./charts";
-import { MatrixDataTable } from "./data-table";
+import { ChartOutput } from "./chat/content/ChartOutput";
+import { DataTable, type DataTableLabels, type DataTableProps } from "./data-table";
+
+const items = {
+  caption: "Items",
+  headers: ["Name", "Score"],
+  rows: Array.from({ length: 30 }, (_, index) => [
+    index === 29 ? "Needle" : `Row ${index + 1}`,
+    String(30 - index),
+  ]),
+} satisfies DataTableProps;
+
+function visibleItems() {
+  return within(screen.getByRole("table", { name: "Items" }))
+    .getAllByRole<HTMLTableRowElement>("row").slice(1)
+    .map((row) => Array.from(row.cells, (cell) => cell.textContent));
+}
 
 describe("optional components", () => {
-  test("matrix table filters, sorts, and paginates string data", async () => {
-    const rows = Array.from({ length: 30 }, (_, index) => [
-      index === 29 ? "Needle" : `Row ${index + 1}`,
-      String(30 - index),
-    ]);
-    render(<MatrixDataTable caption="Items" headers={["Name", "Score"]} rows={rows} interactive />);
+  test.each([
+    [9, undefined, false],
+    [10, undefined, true],
+    [9, true, true],
+    [30, false, false],
+  ] as const)("chooses controls for %i rows with interactive=%s", (count, interactive, enabled) => {
+    const rows = items.rows.slice(0, count);
+    render(<DataTable {...items} rows={rows} interactive={interactive} />);
 
-    expect(screen.getByText("Showing 1–25 of 30 filtered rows.")).toBeVisible();
-    const filter = screen.getByRole("searchbox", { name: "Filter rows" });
-    await userEvent.type(filter, "Needle");
-    expect(screen.getByText("Needle")).toBeVisible();
-    expect(screen.getByText("Showing 1–1 of 1 filtered rows (30 total).")).toBeVisible();
-    await userEvent.clear(filter);
-    await userEvent.type(filter, "Absent");
+    const table = within(screen.getByRole("table", { name: items.caption }));
+    expect(table.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["ID", "Name", "Score"]);
+    expect(visibleItems()).toEqual(rows.map((row, index) => [String(index + 1), ...row]));
+    expect(Boolean(table.queryByRole("button", { name: "Score" }))).toBe(enabled);
+    expect(Boolean(screen.queryByRole("button", { name: /search|filter/i }))).toBe(enabled);
+    expect(Boolean(screen.queryByRole("button", { name: /next/i }))).toBe(enabled);
+  });
+
+  test("pages by 25 and keeps input IDs when sorting the entire table and restoring input order", async () => {
+    // GIVEN
+    const user = userEvent.setup();
+    render(<DataTable {...items} />);
+    const id = screen.getByRole("button", { name: "ID" });
+    expect(id.closest("th")).toHaveAttribute("aria-sort", "ascending");
+    const sizes = screen.getByRole("combobox", { name: "Rows per page" });
+    expect(within(sizes).getAllByRole("option").map((option) => option.textContent)).toEqual(["10", "25", "50", "100"]);
+    expect(sizes).toHaveDisplayValue("25");
+    expect(screen.getByText("1–25")).toBeVisible();
+    expect(visibleItems()).toHaveLength(25);
+    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
+
+    // WHEN
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(screen.getByText("26–30")).toBeVisible();
+    expect(visibleItems()[0]).toEqual(["26", "Row 26", "5"]);
+    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /previous/i }));
+    await user.click(screen.getByRole("button", { name: "Score" }));
+    expect(visibleItems()[0]).toEqual(["30", "Needle", "1"]);
+    await user.click(id);
+
+    // THEN
+    expect(visibleItems()).toEqual(items.rows.slice(0, 25).map((row, index) => [String(index + 1), ...row]));
+  });
+
+  test("search replaces the pager and both Escape and clear restore it without a stale filter", async () => {
+    // GIVEN
+    const user = userEvent.setup();
+    const labels: Partial<DataTableLabels> = { next: "More items", filter: "Find items" };
+    render(<DataTable {...items} labels={labels} pageSizes={[4, 8]} initialPageSize={4} />);
+    const next = () => screen.getByRole("button", { name: labels.next });
+    const search = () => screen.getByRole("button", { name: /search|filter|find/i });
+    await user.click(next());
+    expect(visibleItems()[0]).toEqual(["5", "Row 5", "26"]);
+
+    // WHEN
+    await user.click(search());
+    const filter = screen.getByRole("searchbox", { name: labels.filter });
+    expect(filter).toHaveFocus();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: labels.next })).not.toBeInTheDocument();
+    await user.keyboard("neeDLe");
+    expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
+    await user.keyboard("{Escape}");
+
+    // THEN
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(search()).toHaveFocus();
+    expect(next()).toBeEnabled();
+    expect(screen.getByRole("combobox")).toHaveDisplayValue("4");
+    await user.click(search());
+    await user.keyboard("Absent");
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
-    expect(screen.getByText("Page 0 of 0")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /clear/i }));
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(visibleItems()[0]).toEqual(["1", "Row 1", "30"]);
+    expect(next()).toBeEnabled();
+  });
+
+  test("chat chart values keep their units and numeric order when sorted", async () => {
+    // GIVEN
+    const points = [2.5, 2.11, 0, -1, 21, -8, 10, 4, 5, 6, Number.NaN].map((value, index) => ({
+      label: `Reading ${index + 1}`,
+      value,
+    }));
+    render(<ChartOutput title="Temperatures" points={points} unit="°C" />);
+
+    // WHEN
+    await userEvent.click(screen.getByRole("button", { name: "Show table" }));
+    await userEvent.click(screen.getByRole("button", { name: "Value" }));
+
+    // THEN
+    const rows = screen.getAllByRole<HTMLTableRowElement>("row").slice(1);
+    expect(Array.from(rows[0].cells, (cell) => cell.textContent)).toEqual(["6", "Reading 6", "-8 °C"]);
+    expect(rows.map((row) => row.cells[2].textContent)).toEqual([
+      "-8 °C", "-1 °C", "0 °C", "2.11 °C", "2.5 °C", "4 °C", "5 °C", "6 °C", "10 °C", "21 °C",
+    ]);
   });
 
   test("non-canvas distribution views expose an optional accessible name", () => {

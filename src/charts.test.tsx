@@ -47,14 +47,13 @@ describe("multi-series chart contracts", () => {
     render(<MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Usage" unit="%" tableCaption="Weekly usage values" />);
 
     await userEvent.click(screen.getByRole("button", { name: "Show values" }));
-    const table = screen.getByRole("table");
-    expect(within(table).getByText("Weekly usage values")).toBeInTheDocument();
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Day", "Requests", "Errors", "Timeouts"]);
+    const table = screen.getByRole("table", { name: "Weekly usage values" });
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["ID", "Day", "Requests", "Errors", "Timeouts"]);
     expect(within(table).getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(labels);
     expect(within(table).getByRole("cell", { name: "64%" })).toBeInTheDocument();
     expect(within(table).getByRole("cell", { name: "18%" })).toBeInTheDocument();
     expect(within(table).getByRole("cell", { name: "—" })).toBeInTheDocument();
-    expect(table.querySelectorAll('th[scope="col"]')).toHaveLength(4);
+    expect(table.querySelectorAll('th[scope="col"]')).toHaveLength(5);
     expect(table.querySelectorAll('th[scope="row"]')).toHaveLength(3);
   });
 

@@ -15,8 +15,11 @@ import { TextInput } from "./Inputs";
 import { NativeSelect } from "./NativeSelect";
 
 const interactiveThreshold = 10;
-const idWidthRem = 5;
-const dataWidthRem = 8;
+const idWidthRem = 4;
+const dataWidthRem = 7;
+const maxInitialWidthRem = 18;
+const cellPaddingRem = 2;
+const averageCharactersPerRem = 2;
 const keyboardStep = 12;
 const minimumWidth = 64;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
@@ -66,9 +69,11 @@ function columnsFor(headers: Row): ColumnDef<typeof features, Row>[] {
       if (index === 0) return left.index - right.index;
       const a = left.original[index - 1];
       const b = right.original[index - 1];
-      if (typeof a === "object" && typeof b === "object" && a.value !== undefined && b.value !== undefined) {
-        return a.value - b.value;
-      }
+      const first = typeof a === "object" ? a.value : undefined;
+      const second = typeof b === "object" ? b.value : undefined;
+      if (first !== undefined && second !== undefined) return first - second;
+      if (first !== undefined) return -1;
+      if (second !== undefined) return 1;
       return collator.compare(String(left.getValue(id)), String(right.getValue(id)));
     },
   }));
@@ -137,7 +142,7 @@ function SearchField({ label, placeholder, value, change, close, className }: {
     return () => window.removeEventListener("keydown", escape, true);
   }, [close]);
   return (
-    <TextInput ref={input} autoFocus type="search" appearance="subtle" aria-label={label} placeholder={placeholder}
+    <TextInput ref={input} autoFocus role="searchbox" appearance="subtle" aria-label={label} placeholder={placeholder}
       value={value} onChange={(event) => change(event.currentTarget.value)} className={cn("w-36", className)} />
   );
 }
@@ -196,13 +201,22 @@ export function useDataTable(props: TableProps) {
       </div>
     );
   };
-  const tracks = widths.length === columns.length ? widths : columns.map((_, index) => index === 0 ? idWidthRem : dataWidthRem);
+  // Sample the first source row, not the current page, so sorting never resizes columns.
+  const initialWidths = useMemo(() => [
+    idWidthRem,
+    ...headers.map((header, index) => {
+      const length = Math.max(text(header).length, text(rows[0]?.[index] ?? "").length);
+      const estimate = cellPaddingRem + length / averageCharactersPerRem;
+      return Math.min(maxInitialWidthRem, Math.max(dataWidthRem, estimate));
+    }),
+  ], [headers, rows]);
+  const tracks = widths.length === columns.length ? widths : initialWidths;
   const visible = table.getRowModel().rows;
   const viewport = (
     <div className={cn("flex min-h-0 flex-auto overflow-x-auto", props.scrollClassName)} tabIndex={0}>
       <table className={cn("ui-data-table", props.tableClassName)} aria-label={caption}
         style={{
-          minWidth: `var(--table-print-width, ${idWidthRem + headers.length * dataWidthRem}rem)`,
+          minWidth: `var(--table-print-width, ${initialWidths.reduce((sum, width) => sum + width)}rem)`,
           gridTemplateColumns: tracks.map((width) => `${width}fr`).join(" "),
         }}>
         <thead>
@@ -213,11 +227,11 @@ export function useDataTable(props: TableProps) {
               const Arrow = order === "desc" ? ChevronDown : ChevronUp;
               const direction = order === "desc" ? "descending" : "ascending";
               return (
-                <th scope="col" key={column.id} aria-sort={order ? direction : "none"}>
+                <th scope="col" key={column.id} aria-label={text(header) || `Column ${index}`} aria-sort={order ? direction : "none"}>
                   {display(header)}
                   {interactive && (
                     <Button variant="ghost" aria-label={text(header) || `Column ${index}`}
-                      className="absolute inset-0 h-full w-full rounded-none border-0" onClick={() => column.toggleSorting()} />
+                      className="absolute inset-0 h-full w-full rounded-none border-0 hover:bg-transparent" onClick={() => column.toggleSorting()} />
                   )}
                   {order && <Arrow aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2" />}
                   {index < headers.length && <Boundary index={index} label={text(header)} tracks={tracks} resize={resize} />}

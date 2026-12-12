@@ -1,4 +1,4 @@
-import { Children, isValidElement, useState, type ReactNode } from "react";
+import { Children, isValidElement, useMemo, useState, type ReactNode } from "react";
 import type { Element, RootContent } from "hast";
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -229,11 +229,17 @@ function elements(children: ReactNode) {
   );
 }
 
+function cellText(node: RootContent): string {
+  if (node.type !== "element") return nodeText(node);
+  if (node.tagName === "img") return String(node.properties.alt ?? "");
+  return node.children.map(cellText).join("");
+}
+
 function MarkdownTable({ children }: { children?: ReactNode }) {
   const [headers, ...rows] = elements(children).flatMap((group) =>
     elements(group.props.children).map((row) =>
       elements(row.props.children).map(({ props }) => ({
-        text: props.node ? nodeText(props.node) : "",
+        text: props.node ? cellText(props.node) : "",
         content: props.children,
       })),
     ),
@@ -341,8 +347,8 @@ const components: Components = {
 };
 
 export function AssistantMarkdown({ content }: { content: string }) {
-  return (
-    <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
+  // Re-parsing identical content replaces table rows and resets the current page.
+  const body = useMemo(() => (
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}
         rehypePlugins={[[rehypeKatex, katexOptions]]}
@@ -352,6 +358,10 @@ export function AssistantMarkdown({ content }: { content: string }) {
       >
         {normalizeMdc(content)}
       </Markdown>
+  ), [content]);
+  return (
+    <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
+      {body}
     </div>
   );
 }

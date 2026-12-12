@@ -2,7 +2,7 @@ import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { Bold, Italic, RefreshCw } from "lucide-react";
 import { Toolbar } from "radix-ui";
 import { useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
@@ -86,6 +86,9 @@ function horizontalScroller(table: HTMLElement, viewportElement: HTMLElement) {
 // D-20261129-036: content tables reach the right and bottom edges of the ContentBlock viewport with no gap,
 // end at the horizontal scrollbar when one shows, and keep header and body columns aligned.
 async function expectTableReachesEdges(container: HTMLElement, overflowsSideways: boolean) {
+  if (container.getAttribute("role") === "dialog") {
+    await userEvent.selectOptions(within(container).getByRole("combobox", { name: "Rows per page" }), "50");
+  }
   const table = within(container).getByRole("table");
   const viewportElement = table.closest<HTMLElement>("[data-content-block-viewport]");
   expect(viewportElement, "the table renders inside a ContentBlock viewport").not.toBeNull();

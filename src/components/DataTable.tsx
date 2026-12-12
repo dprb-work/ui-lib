@@ -4,7 +4,7 @@ import {
   tableFeatures, useTable, type ColumnDef,
 } from "@tanstack/react-table";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, Table2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../cn";
 import type { DataTableLabels, DataTableProps } from "../data-table";
@@ -98,12 +98,14 @@ function Boundary({ index, label, tracks, resize }: {
 }) {
   const drag = useRef<{ start: number; widths: number[] } | null>(null);
   return (
-    <span
+    <span // NOSONAR(S6847,S6819): this is a keyboard-operated window splitter, not a thematic break
       role="separator"
       aria-orientation="vertical"
       aria-label={`Resize ${label}`}
       aria-valuenow={Math.round(100 * tracks[index] / (tracks[index] + tracks[index + 1]))}
-      tabIndex={0}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      tabIndex={0} // NOSONAR(S6845): keyboard users resize adjacent columns with the arrow keys
       className="absolute inset-y-0 right-0 z-10 w-3 cursor-col-resize touch-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-accent-link"
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -142,14 +144,16 @@ function SearchField({ label, placeholder, value, change, close, className }: {
     return () => window.removeEventListener("keydown", escape, true);
   }, [close]);
   return (
-    <TextInput ref={input} autoFocus role="searchbox" appearance="subtle" aria-label={label} placeholder={placeholder}
-      value={value} onChange={(event) => change(event.currentTarget.value)} className={cn("w-36", className)} />
+    <TextInput ref={input} autoFocus type="search" appearance="subtle" aria-label={label} placeholder={placeholder}
+      value={value} onChange={(event) => change(event.currentTarget.value)}
+      className={cn("w-36 [&::-webkit-search-cancel-button]:hidden", className)} />
   );
 }
 
 export function useDataTable(props: TableProps) {
   const { caption, headers, rows, interactive = rows.length >= interactiveThreshold, pageSizes = [10, 25, 50, 100], initialPageSize = 25 } = props;
   const labels = { ...defaultLabels, ...props.labels };
+  const captionId = useId();
   const columns = useMemo(() => columnsFor(headers), [headers]);
   const [widths, resize] = useState<number[]>([]);
   const [searching, setSearching] = useState(false);
@@ -213,12 +217,16 @@ export function useDataTable(props: TableProps) {
   const tracks = widths.length === columns.length ? widths : initialWidths;
   const visible = table.getRowModel().rows;
   const viewport = (
-    <div className={cn("flex min-h-0 flex-auto overflow-x-auto", props.scrollClassName)} tabIndex={0}>
-      <table className={cn("ui-data-table", props.tableClassName)} aria-label={caption}
+    <section aria-labelledby={`${captionId} ${captionId}-axis`} className={cn("flex min-h-0 flex-auto overflow-x-auto", props.scrollClassName)}
+      tabIndex={0} // NOSONAR(S6845): named viewport supports horizontal keyboard scrolling
+    >
+      <span hidden id={`${captionId}-axis`}>columns</span>
+      <table className={cn("ui-data-table", props.tableClassName)}
         style={{
           minWidth: `var(--table-print-width, ${initialWidths.reduce((sum, width) => sum + width)}rem)`,
           gridTemplateColumns: tracks.map((width) => `${width}fr`).join(" "),
         }}>
+        <caption id={captionId} className="sr-only">{caption}</caption>
         <thead>
           <tr>
             {table.getAllLeafColumns().map((column, index) => {
@@ -231,7 +239,8 @@ export function useDataTable(props: TableProps) {
                   {display(header)}
                   {interactive && (
                     <Button variant="ghost" aria-label={text(header) || `Column ${index}`}
-                      className="absolute inset-0 h-full w-full rounded-none border-0 hover:bg-transparent" onClick={() => column.toggleSorting()} />
+                      className="absolute inset-0 h-full w-full rounded-none border-0 hover:bg-transparent active:bg-transparent"
+                      onClick={() => column.toggleSorting()} />
                   )}
                   {order && <Arrow aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 size-3 -translate-y-1/2" />}
                   {index < headers.length && <Boundary index={index} label={text(header)} tracks={tracks} resize={resize} />}
@@ -240,20 +249,22 @@ export function useDataTable(props: TableProps) {
             })}
           </tr>
         </thead>
-        <tbody tabIndex={0} aria-label={caption}>
+        <tbody aria-labelledby={captionId}
+          tabIndex={0} // NOSONAR(S6845): named row group supports vertical keyboard scrolling
+        >
           {visible.map((row) => (
             <tr key={row.id}>
               <td>{row.index + 1}</td>
               {headers.map((_, index) => {
                 const content = display(row.original[index] ?? "");
-                return props.rowHeaders && index === 0 ? <th key={index} scope="row">{content}</th> : <td key={index}>{content}</td>;
+                return props.rowHeaders && index === 0 ? <th key={index} scope="row">{content}</th> : <td key={index}>{content}</td>; // NOSONAR(S6479): matrix column positions are fixed; sorting only reorders rows
               })}
             </tr>
           ))}
           {!visible.length && <tr><td className={props.emptyClassName} colSpan={columns.length}>{labels.empty(filter)}</td></tr>}
         </tbody>
       </table>
-    </div>
+    </section>
   );
   const metadata = [
     <span key="count" className={cn("ui-table-count", props.countClassName)}>

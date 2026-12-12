@@ -251,7 +251,7 @@ export const OuterHorizontalInnerVerticalScroll: Story = {
     const horizontal = candidates.find((element) => /auto|scroll/.test(getComputedStyle(element).overflowX)
       && element.scrollWidth > element.clientWidth + tolerance && headers.every((header) => element.contains(header)) && element.contains(firstCell));
     await expect(horizontal, "the outer horizontal scroller contains both headers and body cells").toBeDefined();
-    const scrollRegion = within(region).getByRole("region", { name: "Test runs" });
+    const scrollRegion = within(region).getByRole("region", { name: "Test runs columns" });
     await expect(horizontal).toBe(scrollRegion);
     await expect(scrollRegion.tabIndex, "the table scroll region is in the tab order").toBeGreaterThanOrEqual(0);
     const vertical = candidates.find((element) => /auto|scroll/.test(getComputedStyle(element).overflowY)

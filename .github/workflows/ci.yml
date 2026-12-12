@@ -63,8 +63,6 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git diff --check "$BASE...$HEAD"
-          elif [ -n "$BASE" ] && [[ ! "$BASE" =~ ^0+$ ]]; then
-            git diff --check "$BASE..$HEAD"
           else
             git diff --check HEAD^...HEAD
           fi

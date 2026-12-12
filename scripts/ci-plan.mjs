@@ -27,7 +27,7 @@ export function plan({ event, draft, paths, head, previous }) {
   if (event === "workflow_dispatch") return manualPlan();
   // A ready pull request runs only the cheap hosted tier; the browser-backed verify stays in the local push hook.
   if (event === "pull_request") return validPaths(paths) && paths.every(proseDocs) ? docsPlan() : cheapPlan();
-  if (!validPaths(paths) || (event !== "push" && event !== "local")) return appPlan("full");
+  if (event !== "local" || !validPaths(paths)) return appPlan("full");
   if (paths.every(proseDocs)) return docsPlan();
   if (paths.every((path) => fullPaths.some((pattern) => pattern.test(path)))) return appPlan("full");
   if (paths.every((path) => [...knownPaths, ...fullPaths].some((pattern) => pattern.test(path)))) return appPlan("targeted");

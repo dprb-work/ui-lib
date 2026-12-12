@@ -41,8 +41,10 @@ The aggregate reads `main` again before accepting either result.
 
 The separate Nightly watch workflow runs at 20:37 UTC. It fails if the latest
 scheduled CI run on `main` has not passed or no run started in the past 40 hours.
-The window allows for delayed GitHub schedules. Check Actions failure notifications
-for both workflows. If GitHub stops scheduling both, neither can report the outage.
+The window allows for delayed GitHub schedules. GitHub sends [scheduled workflow
+notifications](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+to the last person who edited each cron expression. If GitHub stops scheduling
+both workflows, neither can report the outage.
 
 ## ContentBlock print checks
 

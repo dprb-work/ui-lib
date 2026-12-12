@@ -99,27 +99,136 @@
   to { opacity: 0; }
 }
 
-.ui-content-block-motion[data-state="open"] {
-  animation: ui-content-block-open 160ms ease-out;
+.ui-content-block-motion {
+  --ui-block-max-width: 90vw;
+  --ui-block-max-height: 90dvh;
+  /* The content fits inside the two border edges and above the caption. */
+  --ui-block-width: calc(var(--ui-block-max-width) - 2px);
+  --ui-block-height: calc(var(--ui-block-max-height) - 2px - var(--ui-block-caption));
+  min-width: min(20rem, var(--ui-block-max-width));
+  max-width: var(--ui-block-max-width);
+  max-height: var(--ui-block-max-height);
 }
 
-.ui-content-block-motion[data-state="closed"] {
-  animation: ui-content-block-close 140ms ease-in;
+.ui-content-block-motion [data-content-block-caption] {
+  /* A long title truncates instead of widening a small drawing. */
+  contain: inline-size;
 }
 
-@keyframes ui-content-block-open {
-  from { transform: scale(0.97); }
-  to { transform: scale(1); }
+[data-content-block],
+.ui-content-block-motion {
+  view-transition-class: ui-content-block-frame;
 }
 
-@keyframes ui-content-block-close {
-  from { transform: scale(1); }
-  to { transform: scale(0.97); }
+[data-content-block-viewport] {
+  view-transition-class: ui-content-block-viewport;
+}
+
+[data-content-block-caption] {
+  view-transition-class: ui-content-block-caption;
+}
+
+/* The page stays live and still; only this block and its backdrop get snapshots. */
+:root:active-view-transition-type(ui-content-block) {
+  view-transition-name: none;
+}
+
+:root:active-view-transition-type(ui-content-block) .ui-content-block-backdrop {
+  view-transition-name: match-element;
+  view-transition-class: ui-content-block-backdrop;
+}
+
+::view-transition-group(.ui-content-block-frame),
+::view-transition-group(.ui-content-block-viewport),
+::view-transition-group(.ui-content-block-caption),
+::view-transition-group(.ui-content-block-backdrop) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-in-out;
+}
+
+::view-transition-group(.ui-content-block-backdrop) {
+  z-index: 0;
+}
+
+::view-transition-group(.ui-content-block-frame) {
+  z-index: 1;
+}
+
+::view-transition-group(.ui-content-block-viewport) {
+  z-index: 2;
+}
+
+::view-transition-group(.ui-content-block-caption) {
+  z-index: 3;
+}
+
+::view-transition-image-pair(.ui-content-block-frame),
+::view-transition-image-pair(.ui-content-block-viewport),
+::view-transition-image-pair(.ui-content-block-caption) {
+  height: 100%;
+  overflow: clip;
+  border-radius: 0.5rem;
+}
+
+::view-transition-image-pair(.ui-content-block-frame) {
+  background: var(--color-ui-background);
+  /* Straddle the edge so fractional snapshot offsets leave one solid pixel. */
+  outline: 2px solid var(--color-ui-border);
+  outline-offset: -1px;
+}
+
+::view-transition-image-pair(.ui-content-block-viewport) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+::view-transition-image-pair(.ui-content-block-caption) {
+  background: var(--color-ui-surface);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* The image pair draws the frame. Only the destination content and caption move. */
+::view-transition-old(.ui-content-block-frame),
+::view-transition-new(.ui-content-block-frame),
+::view-transition-old(.ui-content-block-viewport),
+::view-transition-old(.ui-content-block-caption) {
+  display: none;
+}
+
+::view-transition-new(.ui-content-block-viewport),
+::view-transition-new(.ui-content-block-caption) {
+  animation: none;
+  mix-blend-mode: normal;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (width < 40rem) {
+  .ui-content-block-motion {
+    --ui-block-max-width: 100vw;
+    --ui-block-max-height: 100dvh;
+  }
+
+  :root:active-view-transition-type(ui-content-block-close) {
+    --ui-content-block-corner-direction: reverse;
+  }
+
+  ::view-transition-image-pair(.ui-content-block-frame),
+  ::view-transition-image-pair(.ui-content-block-viewport),
+  ::view-transition-image-pair(.ui-content-block-caption) {
+    animation: ui-content-block-square-corners 180ms ease-in-out both;
+    animation-direction: var(--ui-content-block-corner-direction, normal);
+  }
+}
+
+@keyframes ui-content-block-square-corners {
+  to { border-radius: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-tooltip-motion[data-state],
-  .ui-content-block-motion[data-state] {
+  .ui-tooltip-motion[data-state] {
     animation: none;
   }
 }

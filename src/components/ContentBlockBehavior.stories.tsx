@@ -31,9 +31,9 @@ const maxZoomNotches = 64;
 // One wheel notch in pixel delta mode; negative is wheel up.
 const wheelNotch = 100;
 
-function SitePlan({ reading }: { reading?: number }) {
+function SitePlan({ reading, size = { width: 640, height: 360 } }: { reading?: number; size?: typeof desktop }) {
   return (
-    <svg role="img" aria-label="Site plan drawing" viewBox="0 0 640 360" width={640} height={360} style={{ display: "block" }}>
+    <svg role="img" aria-label="Site plan drawing" viewBox="0 0 640 360" {...size} style={{ display: "block" }}>
       <rect x="8" y="8" width="624" height="344" fill="none" stroke="currentColor" strokeWidth="4" />
       <rect x="40" y="40" width="240" height="160" fill="none" stroke="currentColor" strokeWidth="2" />
       <rect x="360" y="120" width="240" height="200" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -179,6 +179,8 @@ function expectAnchored(before: Box, after: Box, pointer: Point) {
 async function expandSitePlan(canvasElement: HTMLElement) {
   await userEvent.click(within(canvasElement).getByRole("button", { name: "Expand" }));
   const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Site plan" });
+  // The dialog can be laid out while the snapshot still intercepts trusted input.
+  await document.activeViewTransition?.finished;
   const drawing = within(dialog).getByRole("img", { name: "Site plan drawing" });
   return { dialog, drawing, fitted: await settledBox(drawing) };
 }
@@ -232,8 +234,17 @@ export const InlineHeightFollowsContentUpToEightyPercent: Story = {
   },
 };
 
+// Both dimensions exceed the desktop cap as well as the entire phone window.
+function OversizedSitePlan() {
+  return (
+    <ContentBlock label="Site plan" title="Site plan" expansion="scroll">
+      <SitePlan size={desktop} />
+    </ContentBlock>
+  );
+}
+
 export const DesktopDialogIsNinetyPercent: Story = {
-  render: () => <SitePlanBlock />,
+  render: OversizedSitePlan,
   play: async ({ canvasElement }) => {
     await showViewport(desktop);
     const { dialog } = await expandSitePlan(canvasElement);
@@ -249,7 +260,7 @@ export const DesktopDialogIsNinetyPercent: Story = {
 };
 
 export const NarrowDialogCoversViewport: Story = {
-  render: () => <SitePlanBlock />,
+  render: OversizedSitePlan,
   play: async ({ canvasElement }) => {
     await showViewport(narrow);
     const { dialog } = await expandSitePlan(canvasElement);

@@ -1,5 +1,6 @@
 import { Scan, ZoomIn, ZoomOut } from "lucide-react";
 import {
+  type CSSProperties,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -107,13 +108,14 @@ function midpointOf(first: Point, second: Point): Point {
 
 export type ZoomViewportProps = {
   view: ZoomView;
+  style: CSSProperties | undefined;
   viewport: RefObject<HTMLDivElement | null>;
   onViewChange: ViewChange;
   zoomDirection: "in" | "out" | null;
   children: ReactNode;
 };
 
-export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, children }: ZoomViewportProps) {
+export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, style, children }: ZoomViewportProps) {
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
   // A drag that panned must not also count as a click-to-zoom click.
@@ -209,9 +211,10 @@ export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, chil
   return (
     <div // NOSONAR(S6848,S1082): pointer gesture surface; keyboard zoom lives in the zoom buttons and the +, -, 0 keys
       ref={viewport}
+      style={style}
       data-content-block-viewport="expanded"
       className={cn(
-        "relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-ui-background",
+        "relative min-h-0 flex-auto touch-none select-none overflow-hidden bg-ui-background",
         !isFitted(view) && "cursor-grab active:cursor-grabbing",
         zoomDirection === "in" && "cursor-zoom-in",
         zoomDirection === "out" && "cursor-zoom-out",
@@ -223,7 +226,7 @@ export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, chil
       onClick={onClick}
     >
       <div className="size-full origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
-        <div className="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [place-items:safe_center]">{children}</div>
+        <div className="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-center-safe [&>svg]:size-full">{children}</div>
       </div>
     </div>
   );

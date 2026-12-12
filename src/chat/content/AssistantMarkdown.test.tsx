@@ -1,8 +1,34 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import tableMarkdown from "../../test/fixtures/assistant-table.txt?raw";
 import { AssistantMarkdown } from "./AssistantMarkdown";
 
 describe("AssistantMarkdown content boundary", () => {
+  it("sorts Markdown rows without detaching inline formatting, links or safe image alternatives", async () => {
+    // GIVEN
+    render(<AssistantMarkdown content={tableMarkdown} />);
+    const table = within(screen.getByRole("table"));
+    expect(table.getByText("Service", { selector: "strong" })).toBeVisible();
+
+    // WHEN
+    await userEvent.click(table.getByRole("button", { name: "Service" }));
+
+    // THEN
+    const first = within(table.getAllByRole("row")[1]);
+    expect(first.getByText("10")).toBeVisible();
+    expect(first.getByText("Amber")).toBeVisible();
+    const guide = first.getByRole("link", { name: "Guide" });
+    expect(guide).toHaveAttribute("href", "https://example.com/guide");
+    expect(guide).toHaveAttribute("rel", "noopener noreferrer");
+    expect(within(guide).getByText("Guide", { selector: "em" })).toBeVisible();
+    expect(first.getByText("release", { selector: "code" })).toBeVisible();
+    expect(table.queryByRole("link", { name: "Unsafe" })).not.toBeInTheDocument();
+    expect(table.queryByRole("img")).not.toBeInTheDocument();
+    expect(table.getByText("[Image not loaded: preview]")).toBeVisible();
+  });
+
   it("renders allowed MDC content without executing HTML or attribute expressions", () => {
     const html = renderToStaticMarkup(
       <AssistantMarkdown

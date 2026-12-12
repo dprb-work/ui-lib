@@ -1,0 +1,12 @@
+| **Service** | Notes |
+| --- | --- |
+| Zinc | [Runbook](https://example.com/run) |
+| Iris | [Unsafe](javascript:alert) |
+| Lime | ![preview](https://example.com/private.png) |
+| Umber | Offline |
+| Plum | Draining |
+| Reed | Ready |
+| Navy | Ready |
+| Moss | Ready |
+| Violet | Offline |
+| Amber | [*Guide*](https://example.com/guide) for `release` |

@@ -335,6 +335,9 @@ function textBox(element: Element) {
 }
 
 async function expectTableScrollLayout(container: HTMLElement) {
+  if (container.getAttribute("role") === "dialog") {
+    await userEvent.selectOptions(within(container).getByRole("combobox", { name: "Rows per page" }), "50");
+  }
   const headers = within(container).getAllByRole("columnheader");
   for (const header of headers) {
     const cell = header.getBoundingClientRect();

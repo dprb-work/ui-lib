@@ -1,8 +1,8 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '17 3 * * *'
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
@@ -20,6 +20,7 @@ jobs:
     name: aggregate
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft == true) }}
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     runs-on: ubuntu-latest
@@ -36,15 +37,22 @@ jobs:
         if: github.event_name == 'pull_request'
         run: python3 -B scripts/scan_private.py pull-request
       - name: Test CI classifier
-        run: node --import ./scripts/test-scratch.mjs --test scripts/ci-plan.node-test.mjs scripts/ci-local.node-test.mjs
+        run: node --import ./scripts/test-scratch.mjs --test scripts/ci-plan.node-test.mjs scripts/ci-local.node-test.mjs tests/ci-*.node-test.js
       - name: Check base dependency alignment
         run: python3 scripts/check_base_deps.py
       - id: plan
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_SHA: ${{ github.sha }}
-          EVENT_BEFORE: ${{ github.event.before }}
-        run: node scripts/ci-aggregate.mjs plan
+          GH_TOKEN: ${{ github.event_name == 'schedule' && github.token || '' }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" = schedule ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=schedule&branch=main&per_page=2" |
+              node scripts/ci-aggregate.mjs plan
+          else
+            node scripts/ci-aggregate.mjs plan
+          fi
       - name: Check whitespace errors
         id: docs
         if: contains(fromJSON(steps.plan.outputs.checks || '[]'), 'docs')
@@ -55,8 +63,6 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git diff --check "$BASE...$HEAD"
-          elif [ -n "$BASE" ] && [[ ! "$BASE" =~ ^0+$ ]]; then
-            git diff --check "$BASE..$HEAD"
           else
             git diff --check HEAD^...HEAD
           fi

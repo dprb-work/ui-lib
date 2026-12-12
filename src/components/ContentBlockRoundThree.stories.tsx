@@ -5,6 +5,7 @@ import type {} from "@vitest/browser-playwright";
 import { AttachmentViewer } from "../chat/content/AttachmentViewer";
 import { ChartOutput } from "../chat/content/ChartOutput";
 import attachmentImageUrl from "../test/fixtures/content-block-image.svg?no-inline";
+import { inlineTableBlock } from "../test/table-region";
 import catalogMeta, { Chart, Code, Image, Table } from "./ContentBlock.stories";
 
 const CatalogChart = composeStory(Chart, catalogMeta);
@@ -245,11 +246,14 @@ export const OuterHorizontalInnerVerticalScroll: Story = {
     const table = within(canvasElement).getByRole("table");
     const headers = within(table).getAllByRole("columnheader");
     const firstCell = within(table).getAllByRole("cell")[0];
-    const region = within(canvasElement).getByRole("region");
+    const region = inlineTableBlock(canvasElement, "Test runs");
     const candidates = Array.from(region.querySelectorAll<HTMLElement>("*"));
     const horizontal = candidates.find((element) => /auto|scroll/.test(getComputedStyle(element).overflowX)
       && element.scrollWidth > element.clientWidth + tolerance && headers.every((header) => element.contains(header)) && element.contains(firstCell));
     await expect(horizontal, "the outer horizontal scroller contains both headers and body cells").toBeDefined();
+    const scrollRegion = within(region).getByRole("region", { name: "Test runs" });
+    await expect(horizontal).toBe(scrollRegion);
+    await expect(scrollRegion.tabIndex, "the table scroll region is in the tab order").toBeGreaterThanOrEqual(0);
     const vertical = candidates.find((element) => /auto|scroll/.test(getComputedStyle(element).overflowY)
       && element.scrollHeight > element.clientHeight + tolerance && element.contains(firstCell) && headers.every((header) => !element.contains(header)));
     await expect(vertical, "vertical scrolling belongs to the inner body, excluding the header").toBeDefined();
@@ -259,6 +263,7 @@ export const OuterHorizontalInnerVerticalScroll: Story = {
     // Browser context is unavailable when this story is opened outside Vitest.
     const { userEvent: browserUserEvent } = await import("@vitest/browser/context");
     horizontal!.focus();
+    await expect(scrollRegion).toHaveFocus();
     await browserUserEvent.keyboard("{ArrowRight>8/}");
     await waitFor(() => expect(horizontal!.scrollLeft, "native input scrolls the whole table sideways").toBeGreaterThan(0));
     await waitFor(async () => {

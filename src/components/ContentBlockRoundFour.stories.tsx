@@ -6,6 +6,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
+import { inlineTableBlock } from "../test/table-region";
 import { Button } from "./Button";
 import catalogMeta, { Code, Table } from "./ContentBlock.stories";
 import { IconButton } from "./IconButton";
@@ -131,7 +132,7 @@ export const CatalogTableReachesEdges: Story = {
   render: () => <CatalogTable />,
   play: async ({ canvasElement }) => {
     await viewport();
-    await expectTableReachesEdges(within(canvasElement).getByRole("region"), true);
+    await expectTableReachesEdges(inlineTableBlock(canvasElement, "Test runs"), true);
     await expectTableReachesEdges(await expand(canvasElement), false);
   },
 };
@@ -139,7 +140,7 @@ export const CatalogTableReachesEdgesNarrow: Story = {
   render: () => <CatalogTable />,
   play: async ({ canvasElement }) => {
     await viewport(narrow);
-    await expectTableReachesEdges(within(canvasElement).getByRole("region"), true);
+    await expectTableReachesEdges(inlineTableBlock(canvasElement, "Test runs"), true);
     await expectTableReachesEdges(await expand(canvasElement), true);
   },
 };
@@ -149,7 +150,7 @@ export const CallerTableReachesEdges: Story = {
     await viewport();
     const { page } = await browserContext();
     await page.elementLocator(within(canvasElement).getByRole("button", { name: "Show table" })).click();
-    await expectTableReachesEdges(within(canvasElement).getByRole("region"), false);
+    await expectTableReachesEdges(inlineTableBlock(canvasElement, "Latency by service"), false);
     await expectTableReachesEdges(await expand(canvasElement), false);
   },
 };

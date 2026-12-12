@@ -1115,10 +1115,11 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
         label,
         ...shownSeries.map((item) => {
           const value = item.values[index];
-          return value == null || !Number.isFinite(value) ? "—" : format(value);
+          return value == null || !Number.isFinite(value) ? { text: "—" } : { text: format(value), value };
         }),
       ]);
-      return { rows, copyText: [headers, ...rows].map((row) => row.join("\t")).join("\n") };
+      const lines = rows.map((row) => row.map((cell) => typeof cell === "string" ? cell : cell.text).join("\t"));
+      return { rows, copyText: [headers.join("\t"), ...lines].join("\n") };
     }, [shownLabels, shownSeries, xLabel, customFormat, unit]);
     const data = useDataTable({
       caption: resolvedTableCaption,

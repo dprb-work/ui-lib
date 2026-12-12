@@ -330,6 +330,11 @@
   grid-template-columns: inherit;
 }
 
+.ui-data-table tbody th {
+  text-align: left;
+  font-weight: inherit;
+}
+
 .ui-data-table :is(th, td) {
   min-width: 0;
   overflow-wrap: anywhere;

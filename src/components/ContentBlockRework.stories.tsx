@@ -4,6 +4,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
 import { CodeBlock } from "../chat/content/CodeBlock";
+import { inlineTableBlock } from "../test/table-region";
 import catalogMeta, { Chart, Code, CodeCommandOutputUntitled, Table } from "./ContentBlock.stories";
 
 const CatalogChart = composeStory(Chart, catalogMeta);
@@ -369,8 +370,8 @@ export const CatalogTableScrollLayout: Story = {
   render: () => <CatalogTable />,
   play: async ({ canvasElement }) => {
     await viewport(narrow);
-    await expectTableScrollLayout(within(canvasElement).getByRole("region"));
-    const region = within(canvasElement).getByRole("region");
+    const region = inlineTableBlock(canvasElement, "Test runs");
+    await expectTableScrollLayout(region);
     const scroller = Array.from(region.querySelectorAll<HTMLElement>("*")).find((element) => {
       return /auto|scroll/.test(getComputedStyle(element).overflowX) && element.scrollWidth > element.clientWidth + edgeTolerance;
     });
@@ -398,7 +399,7 @@ export const CallerTableScrollLayout: Story = {
   play: async ({ canvasElement }) => {
     await viewport();
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Show table" }));
-    await expectTableScrollLayout(within(canvasElement).getByRole("region"));
+    await expectTableScrollLayout(inlineTableBlock(canvasElement, "Latency by service"));
     const dialog = await expand(canvasElement);
     await expectTableScrollLayout(dialog);
   },

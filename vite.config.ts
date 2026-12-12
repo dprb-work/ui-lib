@@ -92,6 +92,8 @@ export default defineConfig({
         ],
         test: {
           name: "storybook",
+          // Browser interactions can take 19 seconds under shared gate load.
+          testTimeout: 30_000,
           browser: {
             enabled: true,
             headless: true,

@@ -16,6 +16,7 @@ import { DiffViewer } from "./DiffViewer";
 import { MathOutput } from "./MathOutput";
 import { safeHref } from "./chat-links";
 import { nodeText } from "./hast";
+import { katexOptions } from "./katex-options";
 import { normalizeMdc } from "./normalize-mdc";
 import { remarkMdc } from "./remark-mdc";
 
@@ -337,12 +338,7 @@ export function AssistantMarkdown({ content }: { content: string }) {
     <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}
-        rehypePlugins={[
-          [
-            rehypeKatex,
-            { trust: false, strict: "error", maxExpand: 1000, maxSize: 20 },
-          ],
-        ]}
+        rehypePlugins={[[rehypeKatex, katexOptions]]}
         components={components}
         skipHtml
         urlTransform={(value) => safeHref(value) ?? ""}

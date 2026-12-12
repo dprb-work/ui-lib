@@ -6,6 +6,7 @@ import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { Tabs } from "../../components/Interactions";
+import { TableBlock } from "../../components/DataTable";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
 import { ChatBlock } from "./ChatBlock";
@@ -222,6 +223,24 @@ function MdcBlock({
   }
 }
 
+function elements(children: ReactNode) {
+  return Children.toArray(children).filter((child) =>
+    isValidElement<{ children?: ReactNode; node?: Element }>(child),
+  );
+}
+
+function MarkdownTable({ children }: { children?: ReactNode }) {
+  const [headers, ...rows] = elements(children).flatMap((group) =>
+    elements(group.props.children).map((row) =>
+      elements(row.props.children).map(({ props }) => ({
+        text: props.node ? nodeText(props.node) : "",
+        content: props.children,
+      })),
+    ),
+  );
+  return <TableBlock caption="Table" headers={headers} rows={rows} />;
+}
+
 const components: Components = {
   div: ({ node, children, ...props }) =>
     node?.properties["data-mdc"] ? (
@@ -315,21 +334,9 @@ const components: Components = {
       {children}
     </blockquote>
   ),
-  table: ({ children }) => (
-    <div className="max-w-full overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
-        {children}
-      </table>
-    </div>
-  ),
-  th: ({ children }) => (
-    <th className="border border-ui-border bg-ui-muted px-3 py-2 font-medium">
-      {children}
-    </th>
-  ),
-  td: ({ children }) => (
-    <td className="border border-ui-border px-3 py-2 align-top">{children}</td>
-  ),
+  table: MarkdownTable,
+  th: ({ children }) => <>{children}</>,
+  td: ({ children }) => <>{children}</>,
   hr: () => <hr className="border-ui-border" />,
 };
 

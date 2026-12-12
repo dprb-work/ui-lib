@@ -1,9 +1,15 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import "../test/fixtures/content-block-morph.css";
+import chartsMeta, { ModelUsageTimeRange } from "./Charts.stories";
 import { ContentBlock } from "./ContentBlock";
+import catalogMeta, { Code, Image } from "./ContentBlock.stories";
+
+const UsageChart = composeStory(ModelUsageTimeRange, chartsMeta);
+const Records = composeStory(Code, catalogMeta);
+const Pipeline = composeStory(Image, catalogMeta);
 
 const meta = {
   title: "Components/ContentBlock/Fullscreen morph contract",
@@ -17,12 +23,17 @@ type Box = { left: number; top: number; width: number; height: number };
 type Pose = { frame: Box; caption: Box };
 type Track = { subject: string; poses: Box[]; read: () => Box };
 type Exit = "Close" | "Escape" | "Back";
+type Example = "drawing" | "chart" | "diagram" | "code";
 type PageState = { scroll: number[]; neighbors: Box[]; drawings: Box[] };
 type MotionObservation = { samples: PageState[]; tracks: () => Track[]; seek: (fraction: number) => void; stop: () => Promise<void> };
 
 const desktop = { width: 1440, height: 900 };
 const narrow = { width: 390, height: 844 };
 const tolerance = 2;
+const alignment = 1;
+const maxMargin = 16;
+const minWidthRem = 20;
+const catalogInset = 16;
 const drawingSize = { width: 180, height: 90 };
 const fractions = [0, 0.5, 1];
 
@@ -77,16 +88,69 @@ async function environment(size = desktop, reduced = false) {
   return async () => { await cdp().send("Emulation.setEmulatedMedia", { features: [] }); };
 }
 
-function fullscreenPose(inline: Pose): Pose {
-  const small = innerWidth < 640;
-  const frameBox = small
-    ? { left: 0, top: 0, width: innerWidth, height: innerHeight }
-    : { left: innerWidth * 0.05, top: innerHeight * 0.05, width: innerWidth * 0.9, height: innerHeight * 0.9 };
-  const border = small ? 0 : 1;
-  return {
-    frame: frameBox,
-    caption: { left: frameBox.left + border, top: frameBox.top + frameBox.height - border - inline.caption.height, width: frameBox.width - border * 2, height: inline.caption.height },
-  };
+function expectCentered({ left, top, width, height }: Box) {
+  expect(Math.abs(left + width / 2 - innerWidth / 2), "horizontal distance from window center").toBeLessThanOrEqual(alignment);
+  expect(Math.abs(top + height / 2 - innerHeight / 2), "vertical distance from window center").toBeLessThanOrEqual(alignment);
+}
+
+function expectFit(dialog: HTMLElement, example: Example, inline: Pose) {
+  const { frame, caption } = pose(dialog);
+  expectCentered(frame);
+  const limit = innerWidth < 640 ? 1 : 0.9;
+  const maxWidth = innerWidth * limit;
+  const maxHeight = innerHeight * limit;
+  const minWidth = Math.min(maxWidth, minWidthRem * parseFloat(getComputedStyle(document.documentElement).fontSize));
+  expect(frame.width).toBeGreaterThanOrEqual(minWidth - alignment);
+  expect(frame.width).toBeLessThanOrEqual(maxWidth + alignment);
+  expect(frame.height).toBeLessThanOrEqual(maxHeight + alignment);
+  expect(Math.abs(frame.top + frame.height - caption.top - caption.height)).toBeLessThanOrEqual(tolerance);
+  const height = frame.height - caption.height;
+  if (example === "drawing") {
+    expect(frame.width, "small drawing needs only room for controls").toBeLessThanOrEqual(minWidth + tolerance);
+    expect(Math.abs(height - drawingSize.height), "no forced minimum height").toBeLessThanOrEqual(tolerance);
+    return;
+  }
+
+  const content = contentBounds(dialog, example);
+  const margin = maxMargin + alignment;
+  expect(content.left - frame.left, "left margin").toBeLessThanOrEqual(margin);
+  expect(frame.left + frame.width - content.right, "right margin").toBeLessThanOrEqual(margin);
+  expect(content.top - frame.top, "top margin").toBeLessThanOrEqual(margin);
+  expect(caption.top - content.bottom, "bottom margin").toBeLessThanOrEqual(margin);
+  if (example === "chart") {
+    // Include the legend and padding in the aspect, not the reflowing axes or the caption.
+    const aspect = inline.frame.width / (inline.frame.height - inline.caption.height);
+    expect(Math.abs(frame.width / aspect - height), "chart keeps its inline aspect").toBeLessThanOrEqual(tolerance);
+    expect(Math.min(maxWidth - frame.width, maxHeight - frame.height), "chart grows to a window bound").toBeLessThanOrEqual(tolerance);
+  } else {
+    expect(frame.width, "no needless horizontal clipping").toBeGreaterThanOrEqual(Math.min(content.right - content.left, maxWidth) - tolerance);
+    expect(height, "no needless vertical clipping").toBeGreaterThanOrEqual(content.bottom - content.top - tolerance);
+  }
+}
+
+function contentBounds(dialog: HTMLElement, example: Exclude<Example, "drawing">) {
+  if (example === "chart") {
+    const legend = within(dialog).getByRole("list", { name: "Series" }).getBoundingClientRect();
+    const { left, right, bottom } = dialog.querySelector("canvas")!.getBoundingClientRect();
+    return { left, right, top: legend.top, bottom };
+  }
+  if (example === "diagram") {
+    const image = dialog.querySelector("img")!;
+    const rect = image.getBoundingClientRect();
+    expect(Math.abs(rect.width - rect.height * image.naturalWidth / image.naturalHeight)).toBeLessThanOrEqual(tolerance);
+    expect(rect.width).toBeGreaterThanOrEqual(Math.min(image.naturalWidth, innerWidth) - tolerance);
+    return rect;
+  }
+  // Measure the records and gutter, not the full-width pre or the ink of the last glyph.
+  const rows = dialog.querySelectorAll("pre code > *");
+  const range = document.createRange();
+  let right = 0;
+  for (const row of rows) {
+    range.selectNodeContents(row.lastElementChild!);
+    right = Math.max(right, range.getBoundingClientRect().right);
+  }
+  const { left, top } = rows[0]!.getBoundingClientRect();
+  return { left, top, right, bottom: rows[rows.length - 1]!.getBoundingClientRect().bottom };
 }
 
 function pageState(): PageState {
@@ -178,10 +242,11 @@ function observeMotion(): MotionObservation {
   };
 }
 
-function expectConnected(tracks: Track[], from: Pose, to: Pose) {
+function expectConnected(tracks: Track[], from: Pose, to: Pose, closing: boolean) {
   const connected = (part: keyof Pose) => {
     const track = tracks.find(({ poses }) => near(poses[0]!, from[part]) && near(poses[2]!, to[part]));
     expect(track, `${part} motion connects the inline spot and fullscreen, rather than popping near fullscreen; observed ${JSON.stringify(tracks)}`).toBeDefined();
+    if (part === "frame") expectCentered(track!.poses[closing ? 0 : 2]!);
     const middle = track!.poses[1]!;
     // Width changes substantially in both viewports. Midpoint must genuinely progress, not jump.
     expect(middle.width).toBeGreaterThan(Math.min(from[part].width, to[part].width) + tolerance);
@@ -195,8 +260,44 @@ function expectConnected(tracks: Track[], from: Pose, to: Pose) {
   return { frame: connected("frame"), caption: connected("caption") };
 }
 
-// Inspect composited pixels: the live drawing can be undistorted even when two snapshots are painted.
-async function expectSingleTarget({ frame, caption }: Pose, opening: boolean, fraction: number) {
+// Scan every row and column of the straight edges. A content snapshot can hide
+// just the middle of one border even though the frame's DOM box is correct.
+function missingEdges(image: ImageData, frame: Box, step: string) {
+  const { data, width, height } = image;
+  const scale = width / innerWidth;
+  const corner = Math.ceil(10 * scale);
+  const swatch = new OffscreenCanvas(1, 1).getContext("2d")!;
+  swatch.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-ui-border");
+  swatch.fillRect(0, 0, 1, 1);
+  const border = swatch.getImageData(0, 0, 1, 1).data;
+  // Allow antialiasing but not the surface, caption, or neutral backdrop.
+  const maxRgbDistance = 80;
+  const isBorder = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return false;
+    const index = (y * width + x) * 4;
+    return Math.abs(data[index]! - border[0]!) + Math.abs(data[index + 1]! - border[1]!) + Math.abs(data[index + 2]! - border[2]!) <= maxRgbDistance
+      && data[index + 2]! - data[index]! >= (border[2]! - border[0]!) / 3;
+  };
+  const missing: string[] = [];
+  for (const edge of ["left", "right", "top", "bottom"] as const) {
+    const vertical = edge === "left" || edge === "right";
+    const start = vertical ? frame.top : frame.left;
+    const end = start + (vertical ? frame.height : frame.width);
+    const position = (vertical ? frame.left : frame.top) + (edge === "right" ? frame.width : edge === "bottom" ? frame.height : 0);
+    let gaps = 0;
+    for (let along = Math.ceil(start * scale) + corner; along < end * scale - corner; along++) {
+      let found = false;
+      for (let across = Math.floor(position * scale) - 1; across <= Math.ceil(position * scale); across++) {
+        if (vertical ? isBorder(across, along) : isBorder(along, across)) found = true;
+      }
+      if (!found) gaps++;
+    }
+    if (gaps) missing.push(`${step}: ${edge} missing on ${gaps} pixels`);
+  }
+  return missing;
+}
+
+async function inspectPaint({ frame, caption }: Pose, opening: boolean, fraction: number, markers: boolean) {
   // Vitest's browser context is unavailable in the ordinary Storybook runtime.
   const { cdp } = await import("@vitest/browser/context");
   // Capture the viewport, not a body screenshot that scrolls the test page into view.
@@ -206,7 +307,14 @@ async function expectSingleTarget({ frame, caption }: Pose, opening: boolean, fr
   const context = new OffscreenCanvas(width, height).getContext("2d")!;
   context.drawImage(image, 0, 0);
   image.close();
-  const pixels = context.getImageData(0, 0, width, height).data;
+  const pixels = context.getImageData(0, 0, width, height);
+  const step = `${opening ? "fullscreen" : "inline"} at ${fraction}`;
+  if (markers) expectSingleTarget(pixels, { frame, caption }, opening, step);
+  return missingEdges(pixels, frame, step);
+}
+
+// The live drawing can be undistorted even when two snapshots are painted.
+function expectSingleTarget({ data: pixels, width, height }: ImageData, { frame, caption }: Pose, opening: boolean, step: string) {
   const drawing = { left: width, top: height, right: -1, bottom: -1 };
   const key = { ...drawing };
   // Ignore neutral page ink and antialiasing. A faded target loses its fully saturated center.
@@ -226,7 +334,6 @@ async function expectSingleTarget({ frame, caption }: Pose, opening: boolean, fr
     marker.right = Math.max(marker.right, x);
     marker.bottom = Math.max(marker.bottom, y);
   }
-  const step = `${opening ? "fullscreen" : "inline"} at ${fraction}`;
   expect(ghosts, `${step}: no other drawing or caption remains`).toBe(0);
   const scale = width / innerWidth;
   for (const [name, marker, area] of [["drawing", drawing, frame], ["caption", key, caption]] as const) {
@@ -240,9 +347,9 @@ async function expectSingleTarget({ frame, caption }: Pose, opening: boolean, fr
   }
 }
 
-async function expand(canvasElement: HTMLElement) {
+async function expand(canvasElement: HTMLElement, example: Example = "drawing") {
   await userEvent.click(within(canvasElement).getByRole("button", { name: "Expand" }));
-  return within(document.body).findByRole("dialog", { name: "Survey drawing" });
+  return within(document.body).findByRole("dialog", example === "drawing" ? { name: "Survey drawing" } : {});
 }
 
 async function close(exit: Exit) {
@@ -254,48 +361,62 @@ async function close(exit: Exit) {
   } else await userEvent.click(within(document.body).getByRole("button", { name: "Close" }));
 }
 
-async function morph(canvasElement: HTMLElement, exit?: Exit, size = desktop) {
+async function morph(canvasElement: HTMLElement, exit?: Exit, size = desktop, example: Example = "drawing") {
   const restore = await environment(size);
   let observation: MotionObservation | undefined;
   // Begin on a scrolled page, not just at the top where an accidental reset is invisible.
-  window.scrollTo({ top: 80, behavior: "instant" });
+  const markers = example === "drawing";
+  if (markers) window.scrollTo({ top: 80, behavior: "instant" });
   await frame();
   try {
-    const inline = pose(within(canvasElement).getByRole("region", { name: "Survey drawing" }));
-    const fullscreen = fullscreenPose(inline);
+    if (example === "diagram") await canvasElement.querySelector("img")!.decode();
+    const inline = pose(within(canvasElement).getByRole("region", markers ? { name: "Survey drawing" } : {}));
+    const missing: string[] = [];
     const initial = pageState();
+    let current = inline;
     if (exit) {
-      await expand(canvasElement);
-      await waitFor(() => expect(near(pose(within(document.body).getByRole("dialog")).frame, fullscreen.frame)).toBe(true));
+      const dialog = await expand(canvasElement, example);
       await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
       await document.activeViewTransition?.finished;
+      current = pose(dialog);
+      expectCentered(current.frame);
     }
     const checkPixels = !exit || exit === "Close";
-    if (checkPixels) await expectSingleTarget(exit ? fullscreen : inline, !!exit, 1);
+    if (checkPixels) missing.push(...await inspectPaint(current, !!exit, 1, markers));
     observation = observeMotion();
     if (exit) await close(exit);
-    else await expand(canvasElement);
-    const moving = await waitFor(() => expectConnected(observation!.tracks(), exit ? fullscreen : inline, exit ? inline : fullscreen));
+    else await expand(canvasElement, example);
+    const { moving, destination } = await waitFor(() => {
+      const tracks = observation!.tracks();
+      const destination = exit ? inline : pose(within(document.body).getByRole("dialog"));
+      return { moving: expectConnected(tracks, current, destination, !!exit), destination };
+    });
     if (checkPixels) {
-      for (const fraction of [0.2, 0.5, 0.8]) {
+      for (const fraction of [0.1, 0.2, 0.5, 0.8, 0.9]) {
         observation.seek(fraction);
         const frame = moving.frame();
         const caption = moving.caption();
         expect(Math.abs(frame.top + frame.height - caption.top - caption.height), "caption follows the frame bottom").toBeLessThanOrEqual(tolerance);
-        await expectSingleTarget({ frame, caption }, !exit, fraction);
+        missing.push(...await inspectPaint({ frame, caption }, !exit, fraction, markers));
       }
     }
     const samples = observation.samples;
     await observation.stop();
     observation = undefined;
-    expectStill([...samples, pageState()], initial);
+    if (markers) expectStill([...samples, pageState()], initial);
     if (exit) {
       await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
-      expect(near(pose(within(canvasElement).getByRole("region")).frame, inline.frame)).toBe(true);
-    } else {
-      expect(near(pose(within(document.body).getByRole("dialog")).frame, fullscreen.frame)).toBe(true);
+    }
+    const surface = exit ? within(canvasElement).getByRole("region") : within(document.body).getByRole("dialog");
+    const settled = pose(surface);
+    expect(near(settled.frame, destination.frame)).toBe(true);
+    expect(near(settled.caption, destination.caption)).toBe(true);
+    if (checkPixels) missing.push(...await inspectPaint(settled, !exit, 1, markers));
+    if (!exit) {
+      expectFit(surface, example, inline);
       await close("Close");
     }
+    expect(missing, "all four painted borders stay continuous").toEqual([]);
   } finally {
     await observation?.stop();
     await restore();
@@ -319,6 +440,30 @@ export const CloseReturnsNarrowDark: Story = {
 export const EscapeReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Escape") };
 export const BackReturnsToInlineSpot: Story = { render: MorphExample, play: async ({ canvasElement }) => morph(canvasElement, "Back") };
 
+export const UsageChartExpands: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <UsageChart />,
+  play: async ({ canvasElement }) => morph(canvasElement, undefined, desktop, "chart"),
+};
+export const UsageChartCloses: Story = { ...UsageChartExpands, play: async ({ canvasElement }) => morph(canvasElement, "Close", desktop, "chart") };
+export const UsageChartExpandsNarrow: Story = {
+  ...UsageChartExpands,
+  globals: { theme: "dark" },
+  play: async ({ canvasElement }) => morph(canvasElement, undefined, narrow, "chart"),
+};
+export const UsageChartClosesNarrow: Story = { ...UsageChartExpandsNarrow, play: async ({ canvasElement }) => morph(canvasElement, "Close", narrow, "chart") };
+// Vitest does not apply the catalog's padded layout. Leave room for width motion on phones.
+export const DiagramFits: Story = {
+  render: () => <div style={{ padding: catalogInset }}><Pipeline /></div>,
+  play: async ({ canvasElement }) => morph(canvasElement, undefined, desktop, "diagram"),
+};
+export const DiagramFitsNarrow: Story = { ...DiagramFits, globals: { theme: "dark" }, play: async ({ canvasElement }) => morph(canvasElement, undefined, narrow, "diagram") };
+export const RecordsFit: Story = {
+  render: () => <div style={{ padding: catalogInset }}><Records /></div>,
+  play: async ({ canvasElement }) => morph(canvasElement, undefined, desktop, "code"),
+};
+export const RecordsFitNarrow: Story = { ...RecordsFit, globals: { theme: "dark" }, play: async ({ canvasElement }) => morph(canvasElement, undefined, narrow, "code") };
+
 const spatialProperties: Readonly<Record<string, boolean>> = {
   transform: true, translate: true, scale: true, rotate: true,
   width: true, height: true, left: true, top: true, right: true, bottom: true,
@@ -341,10 +486,9 @@ async function instant(canvasElement: HTMLElement, reduced: boolean) {
   try {
     const initial = pageState();
     const inline = pose(within(canvasElement).getByRole("region"));
-    const expected = fullscreenPose(inline);
     const dialog = await expand(canvasElement);
     // Do not settle or seek: the fallback must already be usable in its final geometry.
-    expect(near(pose(dialog).frame, expected.frame), "fallback switches immediately to fullscreen").toBe(true);
+    expectFit(dialog, "drawing", inline);
     expect(movingAnimations(), "fallback has no pending or running movement").toHaveLength(0);
     expectStill([pageState()], initial);
     await close("Escape");

@@ -7,7 +7,7 @@ push hook.
 |---|---|---|
 | Ready pull request | `docs`: `git diff --check` | `fast`: `pnpm run verify:fast` |
 | Local push hook | `docs`: `git diff --check` | `verify`: `pnpm run verify` |
-| Push to `main` | `docs`: `git diff --check` | `verify`: `pnpm run verify` |
+| Nightly on `main` | `verify` unless unchanged | `verify` unless unchanged |
 | `workflow_dispatch` | `docs` and `verify` | `docs` and `verify` |
 
 The hosted workflow runs these as steps of the single `aggregate` job, which
@@ -28,9 +28,21 @@ are a separate change, not part of this tool migration.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
-`verify` in the local push hook. Push to `main` keeps the full `verify` as the
-post-merge check. Draft pull requests start no hosted jobs. Their skipped
+`verify` in the local push hook. Pushes to `main` start no hosted workflow.
+Draft pull requests start no hosted jobs. Their skipped
 `aggregate` status is metadata, not verification of the selected checks.
+
+## Nightly verification
+
+CI is scheduled for 03:17 UTC. It skips `verify` only when the previous scheduled
+run on `main` succeeded on the same commit. A first run, changed commit, failed
+run or cancellation requires full verification. Manual runs do not count.
+The aggregate reads `main` again before accepting either result.
+
+The separate Nightly watch workflow runs at 20:37 UTC. It fails if the latest
+scheduled CI run on `main` has not passed or no run started in the past 40 hours.
+The window allows for delayed GitHub schedules. Check Actions failure notifications
+for both workflows. If GitHub stops scheduling both, neither can report the outage.
 
 ## ContentBlock print checks
 
@@ -158,5 +170,5 @@ After correcting a title or retargeting a base branch, push a new commit to
 refresh verification; edits alone do not re-evaluate the previous result.
 
 For a ready pull request, the aggregate requires the selected check to succeed
-for the current head and base, or the current `main` head on a push.
+for the current head and base. Scheduled runs require the current `main` head.
 Skipped or stale selected checks do not count as successful verification.

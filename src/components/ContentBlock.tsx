@@ -50,11 +50,23 @@ type CaptionBarProps = {
   toggle: ReactNode;
 };
 
+// Reserve the actual caption, including touch targets, consumer controls and safe-area padding.
+function measureCaption(caption: HTMLDivElement | null) {
+  const panel = caption?.parentElement;
+  if (!caption || !panel) return;
+  const measure = () => panel.style.setProperty("--ui-block-caption", `${caption.offsetHeight}px`);
+  measure();
+  const resize = new ResizeObserver(measure);
+  resize.observe(caption, { box: "border-box" });
+  return () => resize.disconnect();
+}
+
 function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, toggle }: CaptionBarProps) {
   const segments = metadata?.filter((segment) => segment != null && segment !== false) ?? [];
   const contentControls = typeof controls === "function" ? controls(mode) : controls;
   return (
     <div
+      ref={mode === "fullscreen" ? measureCaption : undefined}
       data-content-block-caption
       className="flex min-h-10 shrink-0 items-center gap-2 border-t border-ui-border bg-ui-surface py-1 pr-2 pl-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))] text-[.8125rem] text-ui-muted-foreground"
     >
@@ -98,16 +110,22 @@ function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, togg
 
 type ExpandedBodyProps = Omit<CaptionBarProps, "mode" | "zoom" | "toggle"> & {
   expansion: ContentBlockExpansion;
+  aspectRatio: number | undefined;
   onClose: () => void;
   children: ReactNode;
 };
 
-function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBodyProps) {
+function ExpandedBody({ expansion, aspectRatio, onClose, children, ...caption }: ExpandedBodyProps) {
   const [view, setView] = useState<ZoomView>(fittedView);
   const [zoomDirection, setZoomDirection] = useState<"in" | "out" | null>(null);
   const [fitImages, setFitImages] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const zoomable = expansion !== "scroll";
+  // Keep the chart's fitted size when its controls switch to a scrollable table.
+  const size = aspectRatio === undefined ? undefined : {
+    width: `min(var(--ui-block-width), var(--ui-block-height) * ${aspectRatio})`,
+    height: `min(var(--ui-block-height), var(--ui-block-width) / ${aspectRatio})`,
+  };
 
   useEffect(() => {
     const element = viewport.current;
@@ -120,17 +138,14 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
         if (!originalSizes.has(image)) {
           originalSizes.set(image, { width: image.style.width, height: image.style.height });
         }
-        const scale = Math.min(maximumImageScale, element.clientWidth / image.naturalWidth, element.clientHeight / image.naturalHeight);
-        image.style.width = `${image.naturalWidth * scale}px`;
-        image.style.height = `${image.naturalHeight * scale}px`;
+        const ratio = image.naturalWidth / image.naturalHeight;
+        image.style.width = `min(${maximumImageScale * image.naturalWidth}px, var(--ui-block-width), var(--ui-block-height) * ${ratio})`;
+        image.style.height = "auto";
       }
     };
-    const resize = new ResizeObserver(fit);
-    resize.observe(element);
     element.addEventListener("load", fit, true);
     fit();
     return () => {
-      resize.disconnect();
       element.removeEventListener("load", fit, true);
       for (const [image, size] of originalSizes) {
         image.style.width = size.width;
@@ -146,14 +161,15 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
   return (
     <>
       {zoomable ? (
-        <ZoomViewport view={view} viewport={viewport} onViewChange={setView} zoomDirection={zoomDirection}>
+        <ZoomViewport view={view} viewport={viewport} onViewChange={setView} zoomDirection={zoomDirection} style={size}>
           {children}
         </ZoomViewport>
       ) : (
         <div
           data-content-block-viewport="expanded"
           tabIndex={0} // NOSONAR(S6845): the expanded scroll area must be keyboard-focusable to scroll without a pointer
-          className="flex min-h-0 flex-1 flex-col overflow-auto bg-ui-background outline-hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]"
+          style={size}
+          className="flex min-h-0 flex-auto flex-col overflow-auto bg-ui-background outline-hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]"
         >
           {children}
         </div>
@@ -189,6 +205,13 @@ function ExpandedBody({ expansion, onClose, children, ...caption }: ExpandedBody
       />
     </>
   );
+}
+
+type InlineSize = { height: number; aspectRatio: number | undefined; zoomable: boolean };
+
+function inlineSize(viewport: HTMLElement, zoomable: boolean): InlineSize {
+  const { width, height } = viewport.getBoundingClientRect();
+  return { height, aspectRatio: width && height ? width / height : undefined, zoomable };
 }
 
 const historyMarker = "ui-content-block-expanded";
@@ -255,7 +278,7 @@ export function ContentBlock({
   ...props
 }: ContentBlockProps) {
   // While expanded, the inline viewport keeps its height so the page does not jump.
-  const [expandedFrom, setExpandedFrom] = useState<number | null>(null);
+  const [expandedFrom, setExpandedFrom] = useState<InlineSize | null>(null);
   const [printing, setPrinting] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const expanded = expandedFrom !== null;
@@ -271,9 +294,9 @@ export function ContentBlock({
     cancelMorph.current?.();
     const inline = viewport.current?.parentElement ?? null;
     const source = expanded ? surface.current : inline;
-    const height = viewport.current?.offsetHeight ?? 0;
+    const size = open && viewport.current ? inlineSize(viewport.current, expansion === "zoom") : null;
     const update = () => {
-      flushSync(() => setExpandedFrom(open ? height : null));
+      flushSync(() => setExpandedFrom(size));
       if (open) {
         // Keep the router's state; Close consumes only our own history entry.
         window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
@@ -293,7 +316,7 @@ export function ContentBlock({
     } else {
       update();
     }
-  }, [expanded, transitionName]);
+  }, [expanded, expansion, transitionName]);
 
   useEffect(() => () => cancelMorph.current?.(), []);
 
@@ -344,9 +367,14 @@ export function ContentBlock({
         </IconButton>
       }
       overlayClassName="ui-content-block-backdrop fixed inset-0 z-40 bg-black/90 print:hidden"
-      contentClassName="ui-content-block-motion fixed inset-0 z-50 flex flex-col overflow-hidden bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:inset-auto sm:top-[5dvh] sm:left-[5vw] sm:h-[90dvh] sm:w-[90vw] sm:rounded-lg sm:border sm:border-ui-border print:hidden"
+      contentClassName="ui-content-block-motion fixed inset-0 z-50 m-auto flex size-max flex-col overflow-hidden border border-ui-border bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:rounded-lg print:hidden"
     >
-      <ExpandedBody {...caption} expansion={expansion} onClose={() => onExpandedChange(false)}>
+      <ExpandedBody
+        {...caption}
+        expansion={expansion}
+        aspectRatio={expandedFrom?.zoomable || expansion === "zoom" ? expandedFrom?.aspectRatio : undefined}
+        onClose={() => onExpandedChange(false)}
+      >
         {children}
       </ExpandedBody>
     </Dialog>
@@ -365,7 +393,7 @@ export function ContentBlock({
     >
       {/* A flex column, so content with its own scroller (min-h-0 overflow-auto) shrinks to the cap and owns its scrollbars. */}
       <div ref={viewport} data-content-block-viewport="inline" className="flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background">
-        {expanded && !printing ? <div style={{ height: expandedFrom }} /> : children}
+        {expandedFrom && !printing ? <div style={{ height: expandedFrom.height }} /> : children}
       </div>
       <CaptionBar {...caption} mode="inline" zoom={null} toggle={expand} />
     </section>

@@ -383,8 +383,10 @@ when the controls differ. Keep content-specific state in the composition, outsid
 Omitting `controls` preserves the existing footer.
 Inline, the block is at most 80% of the viewport height and the content
 owns its scrolling; the wheel never zooms. `expansion` adds an Expand control
-that opens the same box as a modal overlay of 90% by 90% (full screen
-below 640px) with Close in its place; Escape, a click outside, Close, or the
+that centers the same box in the window. It fits the content up to 90% of the
+window in each dimension, or the whole window below 640px. The panel reserves
+at least 20rem for controls when space permits. Zoomable charts grow at their
+inline aspect ratio. Close replaces Expand; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
 padding. The frame and caption morph between the inline and expanded positions;

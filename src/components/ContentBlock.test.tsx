@@ -98,6 +98,43 @@ describe("ContentBlock container", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Expand" })).toHaveFocus());
   });
 
+  test("Close restores the inline block without an unhandled rejection when the browser aborts the morph", async () => {
+    // GIVEN
+    const user = userEvent.setup();
+    render(<Block expansion="scroll" />);
+    const dialog = await expand(user);
+    const original = Object.getOwnPropertyDescriptor(document, "startViewTransition");
+    let aborted = false;
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("CSS", { ...globalThis.CSS, supports: () => true });
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: (options: Parameters<Document["startViewTransition"]>[0]) => {
+        const updateCallbackDone = Promise.resolve().then(typeof options === "function" ? options : options?.update);
+        // The browser rejects ready after updating the DOM. Leave any leaked rejection to Vitest.
+        const ready = updateCallbackDone.then(() => {
+          aborted = true;
+          throw new DOMException("Transition aborted", "InvalidStateError");
+        });
+        return { ready, updateCallbackDone, finished: updateCallbackDone, skipTransition: vi.fn() };
+      },
+    });
+    try {
+      // WHEN
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+      // THEN
+      await waitFor(() => expect(screen.getByRole("button", { name: "Expand" })).toHaveFocus());
+      expect(aborted).toBe(true);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Quarterly revenue" })).toHaveTextContent(content);
+    } finally {
+      if (original) Object.defineProperty(document, "startViewTransition", original);
+      else Reflect.deleteProperty(document, "startViewTransition");
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("expanding pushes one history entry and history.back() closes the dialog on the same page", async () => {
     const user = userEvent.setup();
     // Start from a fresh entry so earlier tests' forward entries cannot affect the count.

@@ -59,6 +59,8 @@ async function frames() {
 
 async function settled(element: Element) {
   await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})));
+  // The fullscreen snapshot animates on the document, outside the dialog subtree.
+  await document.activeViewTransition?.finished;
   await frames();
 }
 
@@ -223,6 +225,8 @@ export const CodeGutterHasDivider: Story = {
   render: () => <CatalogCode />,
   play: async ({ canvasElement }) => {
     await viewport();
+    await document.fonts.ready;
+    await frames();
     await expectGutterDivider(within(canvasElement).getByRole("region"));
     await expectGutterDivider(await expand(canvasElement));
   },

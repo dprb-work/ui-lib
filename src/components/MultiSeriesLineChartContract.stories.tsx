@@ -53,6 +53,9 @@ const meta = {
     await page.viewport(args.width, 844);
 
     const doc = canvasElement.ownerDocument;
+    await doc.fonts.ready;
+    // Chart.js resizes after the legend wraps, on a frame following ResizeObserver delivery.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     expect(doc.documentElement.clientWidth).toBe(args.width);
     expect(doc.documentElement.scrollWidth, "The chart must not create page-level horizontal overflow").toBeLessThanOrEqual(args.width);
     const chart = within(scope);
@@ -122,6 +125,7 @@ const meta = {
     const rendered = RenderedChart.getChart(chartCanvas)!;
     expect(rendered).toBeDefined();
     await waitFor(() => {
+      expect(showValues.getBoundingClientRect().top, "Chart/data action lives below the chart").toBeGreaterThanOrEqual(chartCanvas.getBoundingClientRect().bottom);
       for (let index = 0; index < count; index++) {
         const points = rendered.getDatasetMeta(index).data;
         expect(points).toHaveLength(weekdays.length);
@@ -131,7 +135,6 @@ const meta = {
         }
       }
     });
-    expect(showValues.getBoundingClientRect().top, "Chart/data action lives below the chart").toBeGreaterThanOrEqual(chartCanvas.getBoundingClientRect().bottom);
 
     await userEvent.keyboard("{Enter}");
     const table = chart.getByRole("table");

@@ -95,6 +95,7 @@ export const ExpandedChartTableScrolls: Story = {
     // Tables are not zoomed (D-053): no zoom section while the table is showing.
     expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
 
+    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "Rows per page" }), "50");
     const rows = within(table).getAllByRole("row");
     const lastRow = rows[rows.length - 1]!;
     expect(lastRow).toHaveTextContent(chartPoints[chartPoints.length - 1]!.label);

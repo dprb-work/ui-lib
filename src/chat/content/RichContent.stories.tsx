@@ -32,7 +32,15 @@ export const Markdown: Story = {
   ),
 };
 
+export const MarkdownTable: Story = {
+  parameters: { layout: "padded" },
+  render: () => (
+    <AssistantMarkdown content={"| **Service** | Status |\n| --- | --- |\n| API | [Runbook](https://example.com/api) |\n| Worker | `ready` |"} />
+  ),
+};
+
 export const Chart: Story = {
+  parameters: { layout: "padded" },
   render: () => (
     <ChartOutput
       title="Latency by service"

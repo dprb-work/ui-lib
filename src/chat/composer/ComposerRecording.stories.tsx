@@ -98,15 +98,15 @@ function iconRectangle(button: HTMLElement) {
   return icon.getBoundingClientRect();
 }
 
-function expectSameSize(actual: DOMRect, expected: DOMRect) {
-  expect(Math.abs(actual.width - expected.width), "Action widths stay equal").toBeLessThanOrEqual(edgeTolerance);
-  expect(Math.abs(actual.height - expected.height), "Action heights stay equal").toBeLessThanOrEqual(edgeTolerance);
+async function expectSameSize(actual: DOMRect, expected: DOMRect) {
+  await expect(Math.abs(actual.width - expected.width), "Action widths stay equal").toBeLessThanOrEqual(edgeTolerance);
+  await expect(Math.abs(actual.height - expected.height), "Action heights stay equal").toBeLessThanOrEqual(edgeTolerance);
 }
 
-function expectSameRectangle(actual: DOMRect, expected: DOMRect) {
-  expectSameSize(actual, expected);
-  expect(Math.abs(actual.x - expected.x), "Action horizontal position stays fixed").toBeLessThanOrEqual(edgeTolerance);
-  expect(Math.abs(actual.y - expected.y), "Action vertical position stays fixed").toBeLessThanOrEqual(edgeTolerance);
+async function expectSameRectangle(actual: DOMRect, expected: DOMRect) {
+  await expectSameSize(actual, expected);
+  await expect(Math.abs(actual.x - expected.x), "Action horizontal position stays fixed").toBeLessThanOrEqual(edgeTolerance);
+  await expect(Math.abs(actual.y - expected.y), "Action vertical position stays fixed").toBeLessThanOrEqual(edgeTolerance);
 }
 
 const meta = {
@@ -146,12 +146,12 @@ const meta = {
     const sendRect = send.getBoundingClientRect();
     const micIconRect = iconRectangle(mic);
     const sendIconRect = iconRectangle(send);
-    expect(micRect.width).toBeGreaterThan(0);
-    expect(micIconRect.width).toBeGreaterThan(0);
-    expect(micRect.right).toBeLessThanOrEqual(sendRect.left);
-    expectSameSize(micRect, sendRect);
-    expectSameSize(micIconRect, sendIconRect);
-    expect(Math.abs(micRect.y - sendRect.y)).toBeLessThanOrEqual(edgeTolerance);
+    await expect(micRect.width).toBeGreaterThan(0);
+    await expect(micIconRect.width).toBeGreaterThan(0);
+    await expect(micRect.right).toBeLessThanOrEqual(sendRect.left);
+    await expectSameSize(micRect, sendRect);
+    await expectSameSize(micIconRect, sendIconRect);
+    await expect(Math.abs(micRect.y - sendRect.y)).toBeLessThanOrEqual(edgeTolerance);
 
     // WHEN
     await userEvent.tab();
@@ -169,11 +169,11 @@ const meta = {
     const stop = canvas.getByRole("button", { name: /^Stop recording$/ });
     const transcribe = canvas.getByRole("button", { name: /^Send$/ });
     await expect(stop).toHaveFocus();
-    await waitFor(() => {
-      expectSameRectangle(stop.getBoundingClientRect(), micRect);
-      expectSameRectangle(transcribe.getBoundingClientRect(), sendRect);
-      expectSameSize(iconRectangle(stop), micIconRect);
-      expectSameSize(iconRectangle(transcribe), sendIconRect);
+    await waitFor(async () => {
+      await expectSameRectangle(stop.getBoundingClientRect(), micRect);
+      await expectSameRectangle(transcribe.getBoundingClientRect(), sendRect);
+      await expectSameSize(iconRectangle(stop), micIconRect);
+      await expectSameSize(iconRectangle(transcribe), sendIconRect);
     });
     await userEvent.keyboard("{Enter}");
     await expect(message).toHaveFocus();
@@ -182,9 +182,9 @@ const meta = {
     await expect(sent).toBeEmptyDOMElement();
     await expect(canvas.getByRole("combobox", { name: "Model" })).toHaveValue("terra");
     await expect(canvas.getByRole("slider")).toHaveValue("1");
-    await waitFor(() => {
-      expectSameRectangle(canvas.getByRole("button", { name: /^Record voice$/ }).getBoundingClientRect(), micRect);
-      expectSameRectangle(canvas.getByRole("button", { name: /^Send$/ }).getBoundingClientRect(), sendRect);
+    await waitFor(async () => {
+      await expectSameRectangle(canvas.getByRole("button", { name: /^Record voice$/ }).getBoundingClientRect(), micRect);
+      await expectSameRectangle(canvas.getByRole("button", { name: /^Send$/ }).getBoundingClientRect(), sendRect);
     });
     await userEvent.tab();
     await userEvent.tab();
@@ -205,9 +205,9 @@ const meta = {
     await expect(message).toHaveValue(transcribedDraft);
     await expect(sent).toBeEmptyDOMElement();
     await expect(canvas.queryByRole("img", { name: "Recorded audio" })).not.toBeInTheDocument();
-    expect(root.scrollWidth, "Recording controls do not cause horizontal overflow").toBeLessThanOrEqual(root.clientWidth);
+    await expect(root.scrollWidth, "Recording controls do not cause horizontal overflow").toBeLessThanOrEqual(root.clientWidth);
     await userEvent.click(canvas.getByRole("button", { name: /^Send$/ }));
-    expect(sent.textContent).toBe(transcribedDraft);
+    await expect(sent.textContent).toBe(transcribedDraft);
     await expect(message).toHaveValue("");
     await expect(canvas.getByRole("button", { name: /^Send$/ })).toBeDisabled();
   },

@@ -65,14 +65,14 @@ const meta = {
     const target = line.points.getItem(1);
     const box = image.viewBox.baseVal;
     const hoverY = box.y + box.height * 0.5;
-    expect(Math.abs(target.y - hoverY), "Hover enters the x index away from its invisible point").toBeGreaterThan(15);
+    await expect(Math.abs(target.y - hoverY), "Hover enters the x index away from its invisible point").toBeGreaterThan(15);
     const bounds = image.getBoundingClientRect();
     await page.elementLocator(image).hover({ position: { x: (target.x - box.x) * bounds.width / box.width, y: (hoverY - box.y) * bounds.height / box.height } });
-    await waitFor(() => {
+    await waitFor(async () => {
       const dots = visibleDots(image);
-      expect(dots, "Hovering the x index reveals one point, not every point").toHaveLength(1);
-      expect(Math.abs(dots[0]!.cx.baseVal.value - target.x), "The visible dot belongs to the hovered x index").toBeLessThanOrEqual(1);
-      expect(Math.abs(dots[0]!.cy.baseVal.value - target.y)).toBeLessThanOrEqual(1);
+      await expect(dots, "Hovering the x index reveals one point, not every point").toHaveLength(1);
+      await expect(Math.abs(dots[0].cx.baseVal.value - target.x), "The visible dot belongs to the hovered x index").toBeLessThanOrEqual(1);
+      await expect(Math.abs(dots[0].cy.baseVal.value - target.y)).toBeLessThanOrEqual(1);
     });
     await page.elementLocator(outside).hover();
     await waitFor(() => expect(visibleDots(image), "Leaving the chart removes temporary markers").toHaveLength(0));

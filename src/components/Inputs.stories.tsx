@@ -84,13 +84,13 @@ export const TextareaStates: Story = {
     // GIVEN
     for (const name of ["Review notes", "Additional notes"]) {
       const field = canvas.getByRole("textbox", { name });
-      expect(getComputedStyle(field).resize, "Base textareas have no manual resize handle").toBe("none");
+      await expect(getComputedStyle(field).resize, "Base textareas have no manual resize handle").toBe("none");
       const initialHeight = field.getBoundingClientRect().height;
       // WHEN
       await userEvent.clear(field);
       await userEvent.type(field, "Check search\nCheck editing\nCheck focus\nCheck errors\nCheck actions\nCheck submission\nCheck wrapping\nCheck growth");
       // THEN
-      expect(field.getBoundingClientRect().height, "Content sizing remains available without manual resizing").toBeGreaterThan(initialHeight);
+      await expect(field.getBoundingClientRect().height, "Content sizing remains available without manual resizing").toBeGreaterThan(initialHeight);
     }
   },
 };

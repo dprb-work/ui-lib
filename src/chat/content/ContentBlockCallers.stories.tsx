@@ -65,7 +65,7 @@ async function wheelAt(at: Point, deltaY: number): Promise<WheelEvent> {
   } finally {
     window.removeEventListener("wheel", record, { capture: true });
   }
-  return seen[0]!;
+  return seen[0];
 }
 
 function nextFrame(): Promise<void> {
@@ -91,13 +91,13 @@ export const ExpandedChartTableScrolls: Story = {
     await nextFrame();
     const snapshotActive = CSS.supports("selector(:active-view-transition)")
       && document.documentElement.matches(":active-view-transition");
-    expect(snapshotActive, "native snapshot motion finishes before scrolling").toBe(false);
+    await expect(snapshotActive, "native snapshot motion finishes before scrolling").toBe(false);
     // Tables are not zoomed (D-053): no zoom section while the table is showing.
-    expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
+    await expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
 
     const rows = within(table).getAllByRole("row");
-    const lastRow = rows[rows.length - 1]!;
-    expect(lastRow).toHaveTextContent(chartPoints[chartPoints.length - 1]!.label);
+    const lastRow = rows[rows.length - 1];
+    await expect(lastRow).toHaveTextContent(chartPoints[chartPoints.length - 1].label);
     // The content area ends where the caption controls begin.
     const contentBottom = () => within(dialog).getByRole("button", { name: "Close" }).getBoundingClientRect().top;
     const lastRowShown = () => {
@@ -108,19 +108,19 @@ export const ExpandedChartTableScrolls: Story = {
       const hit = document.elementFromPoint(row.left + row.width / 2, row.top + row.height / 2);
       return hit !== null && lastRow.contains(hit);
     };
-    expect(lastRowShown(), "a 40-row table needs scrolling to reach its last row").toBe(false);
+    await expect(lastRowShown(), "a 40-row table needs scrolling to reach its last row").toBe(false);
 
     for (let notch = 0; notch < maxWheelNotches && !lastRowShown(); notch += 1) {
       const area = table.getBoundingClientRect();
       const top = Math.max(area.top, dialog.getBoundingClientRect().top);
       const bottom = Math.min(area.bottom, contentBottom());
       const wheel = await wheelAt({ x: area.left + area.width / 2, y: (top + bottom) / 2 }, wheelNotch);
-      expect(table.contains(wheel.target as Node), "the wheel lands on the table").toBe(true);
-      expect(wheel.defaultPrevented, "the wheel over the table is left to scroll").toBe(false);
+      await expect(table.contains(wheel.target as Node), "the wheel lands on the table").toBe(true);
+      await expect(wheel.defaultPrevented, "the wheel over the table is left to scroll").toBe(false);
       for (let frame = 0; frame < maxSettleFrames && !lastRowShown(); frame += 1) await nextFrame();
     }
-    expect(lastRowShown(), "the last table row scrolls into the dialog's content area").toBe(true);
-    expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
+    await expect(lastRowShown(), "the last table row scrolls into the dialog's content area").toBe(true);
+    await expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
   },
 };
 
@@ -137,8 +137,8 @@ export const CompactTitleStaysReadable: Story = {
     const region = within(canvasElement).getByRole("region", { name: excerptPath });
     const title = within(region).getByRole("button", { name: excerptPath });
 
-    expect(title.clientWidth).toBeGreaterThan(0);
-    expect(title.scrollWidth, "the title shows its whole text").toBeLessThanOrEqual(title.clientWidth + edgeTolerance);
+    await expect(title.clientWidth).toBeGreaterThan(0);
+    await expect(title.scrollWidth, "the title shows its whole text").toBeLessThanOrEqual(title.clientWidth + edgeTolerance);
     const titleBox = title.getBoundingClientRect();
     // Every later caption element on the title's line starts right of the title.
     const following = Array.from(region.querySelectorAll<Element>("*")).filter((element) => {
@@ -148,15 +148,15 @@ export const CompactTitleStaysReadable: Story = {
       // Skip visually hidden helpers, which are 1px boxes placed anywhere.
       return box.width > 1 && box.height > 1 && box.top < titleBox.bottom && box.bottom > titleBox.top;
     });
-    expect(following.length, "the caption has controls after the title").toBeGreaterThan(0);
+    await expect(following.length, "the caption has controls after the title").toBeGreaterThan(0);
     for (const element of following) {
       const box = element.getBoundingClientRect();
       const name = element.getAttribute("aria-label") ?? element.tagName.toLowerCase();
-      expect(box.left, `${name} does not overlap the title`).toBeGreaterThanOrEqual(titleBox.right - edgeTolerance);
+      await expect(box.left, `${name} does not overlap the title`).toBeGreaterThanOrEqual(titleBox.right - edgeTolerance);
     }
 
     navigate.mockClear();
     await userEvent.click(title);
-    expect(navigate).toHaveBeenCalledWith({ path: excerptPath });
+    await expect(navigate).toHaveBeenCalledWith({ path: excerptPath });
   },
 };

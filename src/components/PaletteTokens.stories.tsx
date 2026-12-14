@@ -101,8 +101,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function colorChannels(color: string): Uint8ClampedArray {
-  expect(CSS.supports("color", color), `Expected a valid color: ${color}`).toBe(true);
+async function colorChannels(color: string): Promise<Uint8ClampedArray> {
+  await expect(CSS.supports("color", color), `Expected a valid color: ${color}`).toBe(true);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true })!;
   context.fillStyle = color;
@@ -110,47 +110,47 @@ function colorChannels(color: string): Uint8ClampedArray {
   return context.getImageData(0, 0, 1, 1).data;
 }
 
-function sampledColor(color: string): string {
-  const [red, green, blue] = colorChannels(color);
+async function sampledColor(color: string): Promise<string> {
+  const [red, green, blue] = await colorChannels(color);
   return `rgb(${red}, ${green}, ${blue})`;
 }
 
-function colorValue(style: CSSStyleDeclaration, token: string): string {
+async function colorValue(style: CSSStyleDeclaration, token: string): Promise<string> {
   const value = style.getPropertyValue(token).trim();
-  expect(value, `Expected ${token} to be present`).not.toBe("");
+  await expect(value, `Expected ${token} to be present`).not.toBe("");
   return sampledColor(value);
 }
 
-function luminance(value: string): number {
-  const channels = Array.from(colorChannels(value).slice(0, 3), (channel) => channel / 255);
+async function luminance(value: string): Promise<number> {
+  const channels = Array.from((await colorChannels(value)).slice(0, 3), (channel) => channel / 255);
   return channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4)
-    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
+    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
 }
 
-function contrast(foreground: string, background: string): number {
-  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-  return (values[0]! + 0.05) / (values[1]! + 0.05);
+async function contrast(foreground: string, background: string): Promise<number> {
+  const values = [await luminance(foreground), await luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
-function hue(value: string): number {
-  const channels = Array.from(colorChannels(value).slice(0, 3), (channel) => channel / 255);
+async function hue(value: string): Promise<number> {
+  const channels = Array.from((await colorChannels(value)).slice(0, 3), (channel) => channel / 255);
   const [red, green, blue] = channels;
-  const max = Math.max(red!, green!, blue!);
-  const min = Math.min(red!, green!, blue!);
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
   const delta = max - min;
   if (delta === 0) return 0;
-  const degrees = max === red ? 60 * (((green! - blue!) / delta) % 6) : max === green ? 60 * ((blue! - red!) / delta + 2) : 60 * ((red! - green!) / delta + 4);
+  const degrees = max === red ? 60 * (((green - blue) / delta) % 6) : max === green ? 60 * ((blue - red) / delta + 2) : 60 * ((red - green) / delta + 4);
   return (degrees + 360) % 360;
 }
 
-function expectRatio(foreground: string, background: string, minimum: number) {
-  expect(contrast(foreground, background)).toBeGreaterThanOrEqual(minimum);
+async function expectRatio(foreground: string, background: string, minimum: number) {
+  await expect(await contrast(foreground, background)).toBeGreaterThanOrEqual(minimum);
 }
 
-function expectPaint(root: HTMLElement, token: string, expected: string) {
+async function expectPaint(root: HTMLElement, token: string, expected: string) {
   const readers = within(root).getByTestId(token);
   for (const reader of readers.querySelectorAll<HTMLElement>("[data-reader]")) {
-    expect(sampledColor(getComputedStyle(reader).backgroundColor), `${token} ${reader.dataset.reader}`).toBe(sampledColor(expected));
+    await expect(await sampledColor(getComputedStyle(reader).backgroundColor), `${token} ${reader.dataset.reader}`).toBe(await sampledColor(expected));
   }
 }
 
@@ -166,62 +166,62 @@ export const ComputedBrowserTokens: Story = {
       for (const [role, , light, dark] of rolePaints) {
         const token = `--color-ui-${role}`;
         const expected = theme === "light" ? light : dark;
-        expect(colorValue(style, token), `${theme} ${token}`).toBe(sampledColor(expected));
-        expectPaint(root, token, expected);
-        expect(style.getPropertyValue(`--ui-${role}`).trim(), `Retired --ui-${role}`).toBe("");
+        await expect(await colorValue(style, token), `${theme} ${token}`).toBe(await sampledColor(expected));
+        await expectPaint(root, token, expected);
+        await expect(style.getPropertyValue(`--ui-${role}`).trim(), `Retired --ui-${role}`).toBe("");
       }
       for (const [stop, , expected] of palettePaints) {
         const token = `--color-ui-palette-${stop}`;
-        expect(colorValue(style, token), `${theme} ${token}`).toBe(sampledColor(expected));
-        expectPaint(root, token, expected);
-        expect(style.getPropertyValue(`--ui-palette-${stop}`).trim()).toBe("");
+        await expect(await colorValue(style, token), `${theme} ${token}`).toBe(await sampledColor(expected));
+        await expectPaint(root, token, expected);
+        await expect(style.getPropertyValue(`--ui-palette-${stop}`).trim()).toBe("");
       }
       for (let index = 1; index <= 10; index++) {
-        const seriesColor = colorValue(style, `--color-ui-series-${index}`);
-        const expected = (theme === "light" ? lightSeries : darkSeries)[index - 1]!;
-        expect(seriesColor, `${theme} series ${index}`).toBe(sampledColor(expected));
-        expectPaint(root, `--color-ui-series-${index}`, expected);
-        expect(style.getPropertyValue(`--ui-series-${index}`).trim()).toBe("");
+        const seriesColor = await colorValue(style, `--color-ui-series-${index}`);
+        const expected = (theme === "light" ? lightSeries : darkSeries)[index - 1];
+        await expect(seriesColor, `${theme} series ${index}`).toBe(await sampledColor(expected));
+        await expectPaint(root, `--color-ui-series-${index}`, expected);
+        await expect(style.getPropertyValue(`--ui-series-${index}`).trim()).toBe("");
       }
 
-      expect(colorValue(style, "--color-ui-accent")).toBe(sampledColor("#50956f"));
-      expect(colorValue(style, "--color-ui-accent-hover")).toBe(sampledColor("#6ba181"));
-      expect(colorValue(style, "--color-ui-accent-hover")).toBe(colorValue(style, "--color-ui-palette-green-600"));
-      expect(colorValue(style, "--color-ui-accent-link")).toBe(colorValue(style, `--color-ui-palette-green-${theme === "light" ? "750" : "600"}`));
-      if (theme === "light") expect(colorValue(style, "--color-ui-accent-link")).toBe(sampledColor("#3d7053"));
+      await expect(await colorValue(style, "--color-ui-accent")).toBe(await sampledColor("#50956f"));
+      await expect(await colorValue(style, "--color-ui-accent-hover")).toBe(await sampledColor("#6ba181"));
+      await expect(await colorValue(style, "--color-ui-accent-hover")).toBe(await colorValue(style, "--color-ui-palette-green-600"));
+      await expect(await colorValue(style, "--color-ui-accent-link")).toBe(await colorValue(style, `--color-ui-palette-green-${theme === "light" ? "750" : "600"}`));
+      if (theme === "light") await expect(await colorValue(style, "--color-ui-accent-link")).toBe(await sampledColor("#3d7053"));
       for (const token of ["--color-ui-accent", "--color-ui-accent-hover", "--color-ui-accent-link"]) {
-        expect(hue(colorValue(style, token)), `${theme} ${token} must not be cyan or teal`).toBeLessThan(165);
+        await expect(await hue(await colorValue(style, token)), `${theme} ${token} must not be cyan or teal`).toBeLessThan(165);
       }
 
-      const background = colorValue(style, "--color-ui-background");
-      const surface = colorValue(style, "--color-ui-surface");
+      const background = await colorValue(style, "--color-ui-background");
+      const surface = await colorValue(style, "--color-ui-surface");
       for (const status of statuses) {
-        const ink = colorValue(style, `--color-ui-${status}-ink`);
-        const fill = colorValue(style, `--color-ui-${status}-fill`);
-        expectRatio(ink, fill, 4.5);
-        expectRatio(ink, background, 4.5);
-        expectRatio(ink, surface, 4.5);
+        const ink = await colorValue(style, `--color-ui-${status}-ink`);
+        const fill = await colorValue(style, `--color-ui-${status}-fill`);
+        await expectRatio(ink, fill, 4.5);
+        await expectRatio(ink, background, 4.5);
+        await expectRatio(ink, surface, 4.5);
         const badgeStyle = getComputedStyle(withinRoot.getByText(status));
-        expect(sampledColor(badgeStyle.color)).toBe(ink);
-        expect(sampledColor(badgeStyle.backgroundColor)).toBe(fill);
-        expectRatio(sampledColor(badgeStyle.color), sampledColor(badgeStyle.backgroundColor), 4.5);
+        await expect(await sampledColor(badgeStyle.color)).toBe(ink);
+        await expect(await sampledColor(badgeStyle.backgroundColor)).toBe(fill);
+        await expectRatio(await sampledColor(badgeStyle.color), await sampledColor(badgeStyle.backgroundColor), 4.5);
       }
       for (const status of ["success", "warning", "info"] as const) {
         const family = status === "success" ? "green" : status === "warning" ? "amber" : "blue";
-        expect(colorValue(style, `--color-ui-${status}-ink`)).toBe(colorValue(style, `--color-ui-palette-${family}-${theme === "light" ? "750" : "600"}`));
-        expect(colorValue(style, `--color-ui-${status}-fill`)).toBe(colorValue(style, `--color-ui-palette-${family}-${theme === "light" ? "50" : "950"}`));
+        await expect(await colorValue(style, `--color-ui-${status}-ink`)).toBe(await colorValue(style, `--color-ui-palette-${family}-${theme === "light" ? "750" : "600"}`));
+        await expect(await colorValue(style, `--color-ui-${status}-fill`)).toBe(await colorValue(style, `--color-ui-palette-${family}-${theme === "light" ? "50" : "950"}`));
       }
-      expect(colorValue(style, "--color-ui-danger")).toBe(sampledColor(theme === "light" ? "#b2403d" : "#c04c48"));
+      await expect(await colorValue(style, "--color-ui-danger")).toBe(await sampledColor(theme === "light" ? "#b2403d" : "#c04c48"));
 
       const primary = withinRoot.getByRole("button", { name: "Primary action" });
-      expect(sampledColor(getComputedStyle(primary).backgroundColor)).toBe(colorValue(style, "--color-ui-accent"));
+      await expect(await sampledColor(getComputedStyle(primary).backgroundColor)).toBe(await colorValue(style, "--color-ui-accent"));
       const dangerStyle = getComputedStyle(withinRoot.getByRole("button", { name: "Delete" }));
-      expect(["transparent", "rgba(0, 0, 0, 0)", surface]).toContain(dangerStyle.backgroundColor);
-      expect(sampledColor(dangerStyle.borderColor)).toBe(colorValue(style, "--color-ui-danger-ink"));
-      expect(sampledColor(dangerStyle.color)).toBe(colorValue(style, "--color-ui-danger-ink"));
-      expect(withinRoot.getByRole("button", { name: "Delete disabled" })).toBeDisabled();
-      expect(sampledColor(getComputedStyle(withinRoot.getByTestId("accent-text")).color)).toBe(colorValue(style, "--color-ui-accent-link"));
-      expect(sampledColor(getComputedStyle(withinRoot.getByTestId("danger-text")).color)).toBe(colorValue(style, "--color-ui-danger-ink"));
+      await expect(["transparent", "rgba(0, 0, 0, 0)", surface]).toContain(dangerStyle.backgroundColor);
+      await expect(await sampledColor(dangerStyle.borderColor)).toBe(await colorValue(style, "--color-ui-danger-ink"));
+      await expect(await sampledColor(dangerStyle.color)).toBe(await colorValue(style, "--color-ui-danger-ink"));
+      await expect(withinRoot.getByRole("button", { name: "Delete disabled" })).toBeDisabled();
+      await expect(await sampledColor(getComputedStyle(withinRoot.getByTestId("accent-text")).color)).toBe(await colorValue(style, "--color-ui-accent-link"));
+      await expect(await sampledColor(getComputedStyle(withinRoot.getByTestId("danger-text")).color)).toBe(await colorValue(style, "--color-ui-danger-ink"));
     }
   },
 };

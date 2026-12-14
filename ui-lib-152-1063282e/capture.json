@@ -1,0 +1,290 @@
+[
+  {
+    "slug": "flowchart",
+    "width": 390,
+    "theme": "light",
+    "count": 79882,
+    "total": 329160,
+    "percent": 24.268440879815287,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "flowchart",
+    "width": 390,
+    "theme": "dark",
+    "count": 80114,
+    "total": 329160,
+    "percent": 24.338923319965975,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "flowchart",
+    "width": 1440,
+    "theme": "light",
+    "count": 110458,
+    "total": 1296000,
+    "percent": 8.522993827160494,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "flowchart",
+    "width": 1440,
+    "theme": "dark",
+    "count": 110506,
+    "total": 1296000,
+    "percent": 8.526697530864197,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "sequence",
+    "width": 390,
+    "theme": "light",
+    "count": 33125,
+    "total": 329160,
+    "percent": 10.063494956859886,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "sequence",
+    "width": 390,
+    "theme": "dark",
+    "count": 33305,
+    "total": 329160,
+    "percent": 10.118179608700936,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "sequence",
+    "width": 1440,
+    "theme": "light",
+    "count": 51341,
+    "total": 1296000,
+    "percent": 3.961496913580247,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "sequence",
+    "width": 1440,
+    "theme": "dark",
+    "count": 51529,
+    "total": 1296000,
+    "percent": 3.976003086419753,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "state",
+    "width": 390,
+    "theme": "light",
+    "count": 28320,
+    "total": 329160,
+    "percent": 8.603718556325191,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "state",
+    "width": 390,
+    "theme": "dark",
+    "count": 28594,
+    "total": 329160,
+    "percent": 8.686960748572123,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "state",
+    "width": 1440,
+    "theme": "light",
+    "count": 28320,
+    "total": 1296000,
+    "percent": 2.185185185185185,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "state",
+    "width": 1440,
+    "theme": "dark",
+    "count": 28594,
+    "total": 1296000,
+    "percent": 2.206327160493827,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "class",
+    "width": 390,
+    "theme": "light",
+    "count": 42756,
+    "total": 329160,
+    "percent": 12.989427633977398,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "class",
+    "width": 390,
+    "theme": "dark",
+    "count": 42894,
+    "total": 329160,
+    "percent": 13.031352533722202,
+    "dimensions": [
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        844
+      ]
+    ]
+  },
+  {
+    "slug": "class",
+    "width": 1440,
+    "theme": "light",
+    "count": 42756,
+    "total": 1296000,
+    "percent": 3.299074074074074,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  },
+  {
+    "slug": "class",
+    "width": 1440,
+    "theme": "dark",
+    "count": 42894,
+    "total": 1296000,
+    "percent": 3.3097222222222222,
+    "dimensions": [
+      [
+        1440,
+        900
+      ],
+      [
+        1440,
+        900
+      ]
+    ]
+  }
+]

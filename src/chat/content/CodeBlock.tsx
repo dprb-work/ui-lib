@@ -76,7 +76,7 @@ function safeJson(data: unknown) {
     return (
       JSON.stringify(
         data,
-        function (_key, value) {
+        function (_key, value: unknown) {
           if (typeof value === "object" && value) {
             while (ancestors.length > 0 && ancestors.at(-1) !== this)
               ancestors.pop();

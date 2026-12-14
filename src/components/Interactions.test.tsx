@@ -71,15 +71,15 @@ describe("shared interactions", () => {
       const target = screen.getByRole("button", { name: "Target" });
 
       fireEvent.pointerMove(target, { pointerType: "mouse" });
-      await act(async () => { vi.advanceTimersByTime(499); });
+      await act(() => vi.advanceTimersByTimeAsync(499));
       expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-      await act(async () => { vi.advanceTimersByTime(1); });
+      await act(() => vi.advanceTimersByTimeAsync(1));
       expect(screen.getByRole("tooltip", { name: "Delayed help" })).toBeVisible();
 
       fireEvent.keyDown(target, { key: "Escape" });
       act(() => target.focus());
       expect(target).toHaveFocus();
-      await act(async () => { vi.advanceTimersByTime(500); });
+      await act(() => vi.advanceTimersByTimeAsync(500));
       expect(screen.getByRole("tooltip", { name: "Delayed help" })).toBeVisible();
     } finally {
       vi.useRealTimers();

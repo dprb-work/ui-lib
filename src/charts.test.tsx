@@ -13,7 +13,7 @@ const series: ChartSeries[] = [
 ];
 
 beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => null as never);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
 afterEach(() => {
@@ -58,7 +58,7 @@ describe("multi-series chart contracts", () => {
     expect(table.querySelectorAll('th[scope="row"]')).toHaveLength(3);
   });
 
-  test("formats non-percentage units and accepts a custom formatter", async () => {
+  test("formats non-percentage units and accepts a custom formatter", () => {
     const { rerender } = render(
       <MultiSeriesLineChart labels={labels} series={series} xLabel="Day" yLabel="Latency" unit="ms" defaultView="values" />,
     );

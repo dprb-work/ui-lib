@@ -81,7 +81,7 @@ describe("ContentBlock container", () => {
     expect(within(dialog).getByRole("button", { name: "Copy data" })).toBeVisible();
     const shown = screen.getAllByText(content);
     expect(shown).toHaveLength(1);
-    expect(dialog).toContainElement(shown[0]!);
+    expect(dialog).toContainElement(shown[0]);
   });
 
   test.each([
@@ -154,14 +154,14 @@ describe("ContentBlock container", () => {
   test("Back after remount with persisted expanded state closes only the newest fullscreen entry", async () => {
     const user = userEvent.setup();
     const originalPage = window.location.href;
-    const originalState = window.history.state;
+    const originalState: unknown = window.history.state;
     window.history.pushState(null, "", "/page");
     const previousMount = render(<Block expansion="scroll" />);
 
     try {
       await expand(user);
       // Reuse the opaque state actually persisted by Expand, as a reload would.
-      const persistedState = window.history.state;
+      const persistedState: unknown = window.history.state;
       previousMount.unmount();
       window.history.replaceState(null, "", "/before");
       window.history.pushState(persistedState, "", "/page");

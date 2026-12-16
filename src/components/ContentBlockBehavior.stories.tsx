@@ -77,11 +77,11 @@ function box(element: Element): Box {
   return { left, top, width, height };
 }
 
-function expectBox(actual: Box, expected: Box, tolerance: number) {
-  expect(Math.abs(actual.left - expected.left)).toBeLessThanOrEqual(tolerance);
-  expect(Math.abs(actual.top - expected.top)).toBeLessThanOrEqual(tolerance);
-  expect(Math.abs(actual.width - expected.width)).toBeLessThanOrEqual(tolerance);
-  expect(Math.abs(actual.height - expected.height)).toBeLessThanOrEqual(tolerance);
+async function expectBox(actual: Box, expected: Box, tolerance: number) {
+  await expect(Math.abs(actual.left - expected.left)).toBeLessThanOrEqual(tolerance);
+  await expect(Math.abs(actual.top - expected.top)).toBeLessThanOrEqual(tolerance);
+  await expect(Math.abs(actual.width - expected.width)).toBeLessThanOrEqual(tolerance);
+  await expect(Math.abs(actual.height - expected.height)).toBeLessThanOrEqual(tolerance);
 }
 
 function nextFrame(): Promise<void> {
@@ -142,7 +142,7 @@ async function captureEvent<Type extends "wheel" | "pointerdown">(type: Type, ac
   } finally {
     window.removeEventListener(type, record, { capture: true });
   }
-  return seen[0]!;
+  return seen[0];
 }
 
 async function wheelAt(at: Point, deltaY: number): Promise<WheelEvent> {
@@ -169,11 +169,11 @@ function pointIn(area: Box, fractionX: number, fractionY: number): Point {
   return { x: area.left + area.width * fractionX, y: area.top + area.height * fractionY };
 }
 
-function expectAnchored(before: Box, after: Box, pointer: Point) {
+async function expectAnchored(before: Box, after: Box, pointer: Point) {
   // The content point that was under the pointer must still be under it.
   const anchor = pointIn(after, (pointer.x - before.left) / before.width, (pointer.y - before.top) / before.height);
-  expect(Math.abs(anchor.x - pointer.x)).toBeLessThanOrEqual(anchorTolerance);
-  expect(Math.abs(anchor.y - pointer.y)).toBeLessThanOrEqual(anchorTolerance);
+  await expect(Math.abs(anchor.x - pointer.x)).toBeLessThanOrEqual(anchorTolerance);
+  await expect(Math.abs(anchor.y - pointer.y)).toBeLessThanOrEqual(anchorTolerance);
 }
 
 async function expandSitePlan(canvasElement: HTMLElement) {
@@ -185,10 +185,10 @@ async function expandSitePlan(canvasElement: HTMLElement) {
   return { dialog, drawing, fitted: await settledBox(drawing) };
 }
 
-function expectControlsBelow(container: HTMLElement, content: Box) {
+async function expectControlsBelow(container: HTMLElement, content: Box) {
   const controls = within(container).getAllByRole("button");
   for (const control of controls) {
-    expect(box(control).top, `${control.getAttribute("aria-label") ?? control.textContent} lies below the content`).toBeGreaterThanOrEqual(content.top + content.height - 0.5);
+    await expect(box(control).top, `${control.getAttribute("aria-label") ?? control.textContent} lies below the content`).toBeGreaterThanOrEqual(content.top + content.height - 0.5);
   }
   return controls;
 }
@@ -199,15 +199,15 @@ export const ControlsBelowContent: Story = {
     await showViewport(desktop);
     const region = within(canvasElement).getByRole("region", { name: "Site plan" });
     const inline = await settledBox(within(region).getByRole("img", { name: "Site plan drawing" }));
-    expectControlsBelow(region, inline);
+    await expectControlsBelow(region, inline);
     for (const name of ["Pin", "Copy source", "Expand"]) {
-      expect(within(region).getByRole("button", { name })).toBeVisible();
+      await expect(within(region).getByRole("button", { name })).toBeVisible();
     }
 
     const { dialog, fitted } = await expandSitePlan(canvasElement);
-    expectControlsBelow(dialog, fitted);
+    await expectControlsBelow(dialog, fitted);
     for (const name of ["Pin", "Copy source", "Zoom in", "Zoom out", "Reset view", "Close"]) {
-      expect(within(dialog).getByRole("button", { name })).toBeVisible();
+      await expect(within(dialog).getByRole("button", { name })).toBeVisible();
     }
   },
 };
@@ -228,9 +228,9 @@ export const InlineHeightFollowsContentUpToEightyPercent: Story = {
     const cap = window.innerHeight * 0.8;
     const long = box(within(canvasElement).getByRole("region", { name: "Long log" }));
     const short = box(within(canvasElement).getByRole("region", { name: "Short log" }));
-    expect(long.height).toBeLessThanOrEqual(cap + layoutTolerance);
-    expect(short.height).toBeLessThan(long.height);
-    expect(short.height).toBeLessThan(cap / 2);
+    await expect(long.height).toBeLessThanOrEqual(cap + layoutTolerance);
+    await expect(short.height).toBeLessThan(long.height);
+    await expect(short.height).toBeLessThan(cap / 2);
   },
 };
 
@@ -250,7 +250,7 @@ export const DesktopDialogIsNinetyPercent: Story = {
     const { dialog } = await expandSitePlan(canvasElement);
     await waitFor(() => {
       const { left, top, width, height } = box(dialog);
-      expectBox(
+      return expectBox(
         { left, top, width, height },
         { left: window.innerWidth * 0.05, top: window.innerHeight * 0.05, width: window.innerWidth * 0.9, height: window.innerHeight * 0.9 },
         layoutTolerance,
@@ -276,18 +276,18 @@ export const WheelZoomsAroundPointer: Story = {
 
     const zoomInAt = pointIn(fitted, 0.3, 0.4);
     const up = await wheelAt(zoomInAt, -wheelNotch);
-    expect(drawing.contains(up.target as Node), "the wheel lands on the content").toBe(true);
-    expect(up.defaultPrevented).toBe(true);
+    await expect(drawing.contains(up.target as Node), "the wheel lands on the content").toBe(true);
+    await expect(up.defaultPrevented).toBe(true);
     await waitFor(() => expect(box(drawing).width).toBeGreaterThan(fitted.width + layoutTolerance));
     const zoomed = await settledBox(drawing);
-    expectAnchored(fitted, zoomed, zoomInAt);
+    await expectAnchored(fitted, zoomed, zoomInAt);
 
     const zoomOutAt = pointIn(fitted, 0.7, 0.6);
     const down = await wheelAt(zoomOutAt, wheelNotch);
-    expect(drawing.contains(down.target as Node), "the wheel lands on the content").toBe(true);
-    expect(down.defaultPrevented).toBe(true);
+    await expect(drawing.contains(down.target as Node), "the wheel lands on the content").toBe(true);
+    await expect(down.defaultPrevented).toBe(true);
     await waitFor(() => expect(box(drawing).width).toBeLessThan(zoomed.width - layoutTolerance));
-    expectAnchored(zoomed, await settledBox(drawing), zoomOutAt);
+    await expectAnchored(zoomed, await settledBox(drawing), zoomOutAt);
   },
 };
 
@@ -299,12 +299,12 @@ export const InlineWheelDoesNotZoom: Story = {
     const before = await settledBox(drawing);
 
     const wheel = await wheelAt(pointIn(before, 0.5, 0.5), -wheelNotch);
-    expect(drawing.contains(wheel.target as Node), "the wheel lands on the content").toBe(true);
-    expect(wheel.defaultPrevented).toBe(false);
+    await expect(drawing.contains(wheel.target as Node), "the wheel lands on the content").toBe(true);
+    await expect(wheel.defaultPrevented).toBe(false);
     const after = await settledBox(drawing);
-    expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(layoutTolerance);
-    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(layoutTolerance);
-    expect(within(canvasElement).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
+    await expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(layoutTolerance);
+    await expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(layoutTolerance);
+    await expect(within(canvasElement).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
   },
 };
 
@@ -319,7 +319,7 @@ export const ZeroKeyResetsToFittedView: Story = {
     await waitFor(() => expect(box(drawing).width).toBeGreaterThan(fitted.width + layoutTolerance));
     await userEvent.keyboard("0");
     await waitFor(() => expectBox(box(drawing), fitted, layoutTolerance));
-    expect(within(dialog).getByRole("button", { name: "Reset view" })).toBeDisabled();
+    await expect(within(dialog).getByRole("button", { name: "Reset view" })).toBeDisabled();
   },
 };
 
@@ -336,12 +336,12 @@ export const DragPansZoomedContent: Story = {
 
     const drag = { x: -80, y: -60 };
     const pressed = await dragBy(pointIn(fitted, 0.5, 0.5), drag.x, drag.y);
-    expect(drawing.contains(pressed.target as Node), "the drag starts on the content").toBe(true);
+    await expect(drawing.contains(pressed.target as Node), "the drag starts on the content").toBe(true);
     const after = await settledBox(drawing);
-    expect(after.left - before.left).toBeLessThanOrEqual(drag.x / 2);
-    expect(after.top - before.top).toBeLessThanOrEqual(drag.y / 2);
-    expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(layoutTolerance);
-    expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(layoutTolerance);
+    await expect(after.left - before.left).toBeLessThanOrEqual(drag.x / 2);
+    await expect(after.top - before.top).toBeLessThanOrEqual(drag.y / 2);
+    await expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(layoutTolerance);
+    await expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(layoutTolerance);
   },
 };
 
@@ -358,6 +358,6 @@ export const RerenderKeepsZoom: Story = {
     within(dialog).getByRole("button", { name: "Next reading" }).click();
     await within(dialog).findByText("Reading 2");
     const updated = within(dialog).getByRole("img", { name: "Site plan drawing" });
-    expectBox(await settledBox(updated), zoomed, layoutTolerance);
+    await expectBox(await settledBox(updated), zoomed, layoutTolerance);
   },
 };

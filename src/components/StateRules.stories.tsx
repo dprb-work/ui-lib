@@ -156,9 +156,9 @@ function color(value: string): string {
   return rgba(value).join(",");
 }
 
-function role(element: Element, name: string): string {
+async function role(element: Element, name: string): Promise<string> {
   const value = getComputedStyle(element).getPropertyValue(`--color-ui-${name}`).trim();
-  expect(value, `Missing ${name} role`).not.toBe("");
+  await expect(value, `Missing ${name} role`).not.toBe("");
   return color(value);
 }
 
@@ -167,8 +167,8 @@ function paint(element: Element, property: "color" | "backgroundColor" | "border
 }
 
 function composite(foreground: number[], background: number[]): number[] {
-  const alpha = foreground[3]! / 255;
-  return foreground.slice(0, 3).map((channel, index) => Math.round(channel * alpha + background[index]! * (1 - alpha))).concat(255);
+  const alpha = foreground[3] / 255;
+  return foreground.slice(0, 3).map((channel, index) => Math.round(channel * alpha + background[index] * (1 - alpha))).concat(255);
 }
 
 function paintedBackground(element: Element, scope: HTMLElement): number[] {
@@ -181,7 +181,7 @@ function luminance(channels: number[]): number {
   return channels.slice(0, 3).map((channel) => {
     const linear = channel / 255;
     return linear <= 0.04045 ? linear / 12.92 : ((linear + 0.055) / 1.055) ** 2.4;
-  }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
+  }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
 }
 
 function contrast(left: number[], right: number[]): number {
@@ -191,15 +191,15 @@ function contrast(left: number[], right: number[]): number {
 }
 
 function distance(left: number[], right: number[]): number {
-  return Math.hypot(...left.slice(0, 3).map((channel, index) => channel - right[index]!));
+  return Math.hypot(...left.slice(0, 3).map((channel, index) => channel - right[index]));
 }
 
-function expectAccent(value: string, element: Element) {
+async function expectAccent(value: string, element: Element) {
   // Selection may use the accent's readable ink; keyboard focus may use a nearby Green stop.
   const [red, green, blue] = value.split(",").map(Number);
-  expect(green! - red!, "Accent must remain Green, not neutral or danger").toBeGreaterThan(5);
-  expect(green! - blue!, "Accent must remain Green, not cyan").toBeGreaterThan(5);
-  expect(value).not.toBe(role(element, "danger-ink"));
+  await expect(green - red, "Accent must remain Green, not neutral or danger").toBeGreaterThan(5);
+  await expect(green - blue, "Accent must remain Green, not cyan").toBeGreaterThan(5);
+  await expect(value).not.toBe(await role(element, "danger-ink"));
 }
 
 function shadows(style: CSSStyleDeclaration): string[] {
@@ -210,24 +210,24 @@ function shadowLengths(shadow: string): number[] {
   return (shadow.replace(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/g, "").match(/-?[\d.]+px/g) ?? []).map(Number.parseFloat);
 }
 
-function expectNoOutsideRing(element: HTMLElement) {
+async function expectNoOutsideRing(element: HTMLElement) {
   const style = getComputedStyle(element);
-  if (style.outlineStyle !== "none" && rgba(style.outlineColor)[3]! > 0) {
-    expect(Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth), "Focus outline must stay inside the edge").toBeLessThanOrEqual(0);
+  if (style.outlineStyle !== "none" && rgba(style.outlineColor)[3] > 0) {
+    await expect(Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth), "Focus outline must stay inside the edge").toBeLessThanOrEqual(0);
   }
   for (const shadow of shadows(style)) {
     if (shadow.includes("inset")) continue;
     const lengths = shadowLengths(shadow);
-    expect(lengths.every((length) => length === 0), `No floating focus shadow: ${shadow}`).toBe(true);
+    await expect(lengths.every((length) => length === 0), `No floating focus shadow: ${shadow}`).toBe(true);
   }
 }
 
-function expectInsideEdge(element: HTMLElement, expectedColor?: string) {
+async function expectInsideEdge(element: HTMLElement, expectedColor?: string) {
   const style = getComputedStyle(element);
-  expectNoOutsideRing(element);
+  await expectNoOutsideRing(element);
   const edges: string[] = [];
   if ([style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth].every((width) => width === "2px")) edges.push(color(style.borderTopColor));
-  if (style.outlineWidth === "2px" && Number.parseFloat(style.outlineOffset) <= -2 && rgba(style.outlineColor)[3]! > 0) edges.push(color(style.outlineColor));
+  if (style.outlineWidth === "2px" && Number.parseFloat(style.outlineOffset) <= -2 && rgba(style.outlineColor)[3] > 0) edges.push(color(style.outlineColor));
   for (const shadow of shadows(style)) {
     const lengths = shadowLengths(shadow);
     if (shadow.includes("inset") && lengths[0] === 0 && lengths[1] === 0 && lengths[2] === 0 && lengths[3] === 2) {
@@ -235,12 +235,12 @@ function expectInsideEdge(element: HTMLElement, expectedColor?: string) {
       if (shadowColor) edges.push(color(shadowColor));
     }
   }
-  expect(edges.some((edge) => edge.split(",")[3] !== "0"), "Keyboard focus must paint a visible 2px inside edge").toBe(true);
+  await expect(edges.some((edge) => edge.split(",")[3] !== "0"), "Keyboard focus must paint a visible 2px inside edge").toBe(true);
   const scope = element.closest<HTMLElement>("[data-theme]");
   if (!scope) throw new Error("Focus probe must have a painted theme scope");
   const background = paintedBackground(element, scope);
-  expect(edges.some((edge) => edge.split(",")[3] !== "0" && contrast(edge.split(",").map(Number), background) >= 3), "Actual inside focus paint must reach 3:1 against its rendered fill").toBe(true);
-  if (expectedColor) expect(edges).toContain(expectedColor);
+  await expect(edges.some((edge) => edge.split(",")[3] !== "0" && contrast(edge.split(",").map(Number), background) >= 3), "Actual inside focus paint must reach 3:1 against its rendered fill").toBe(true);
+  if (expectedColor) await expect(edges).toContain(expectedColor);
 }
 
 async function settled(element: HTMLElement) {
@@ -265,7 +265,7 @@ async function keyboardFocus(element: HTMLElement) {
   await userEvent.tab({ shift: true });
   await userEvent.tab();
   await expect(element).toHaveFocus();
-  expect(element.matches(":focus-visible"), "Use actual keyboard-visible focus").toBe(true);
+  await expect(element.matches(":focus-visible"), "Use actual keyboard-visible focus").toBe(true);
   await settled(element);
 }
 
@@ -290,11 +290,11 @@ export const ButtonFocus: Story = {
       for (const name of ["Primary action", "Secondary action", "Danger action", "Selected action"]) {
         const button = canvas.getByRole("button", { name });
         await keyboardFocus(button);
-        expectInsideEdge(button, name === "Primary action" || name === "Selected action" ? role(button, "on-accent") : undefined);
-        if (name === "Danger action") expect(paint(button, "color")).toBe(role(button, "danger-ink"));
+        await expectInsideEdge(button, name === "Primary action" || name === "Selected action" ? await role(button, "on-accent") : undefined);
+        if (name === "Danger action") await expect(paint(button, "color")).toBe(await role(button, "danger-ink"));
         if (name === "Selected action") {
-          expect(paint(button)).toBe(role(button, "accent"));
-          expect(paint(button, "color")).toBe(role(button, "on-accent"));
+          await expect(paint(button)).toBe(await role(button, "accent"));
+          await expect(paint(button, "color")).toBe(await role(button, "on-accent"));
         }
       }
       for (const name of ["Unselected icon", "Selected icon"]) {
@@ -303,17 +303,17 @@ export const ButtonFocus: Story = {
         await settled(button);
         const rest = paintedBackground(button, scope);
         const icon = button.querySelector("svg");
-        expect(icon).not.toBeNull();
+        await expect(icon).not.toBeNull();
         const restInk = paint(icon!, "color");
         await keyboardFocus(button);
-        expectNoOutsideRing(button);
+        await expectNoOutsideRing(button);
         const focused = paintedBackground(button, scope);
-        expect(distance(focused, rest), "Icon focus must paint a tinted plate").toBeGreaterThan(2);
-        expect(contrast(focused, rest), "Icon focus plate must stay faint").toBeLessThan(1.7);
-        expectTint(button, scope, 16, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
-        expect(contrast(rgba(getComputedStyle(button).borderColor), focused), "Thin icon focus edge must remain distinguishable on its plate").toBeGreaterThanOrEqual(3);
-        expect(paint(icon!, "color"), "Focus must not consume the icon's on/off color").toBe(restInk);
-        if (name === "Selected icon") expectAccent(restInk, button);
+        await expect(distance(focused, rest), "Icon focus must paint a tinted plate").toBeGreaterThan(2);
+        await expect(contrast(focused, rest), "Icon focus plate must stay faint").toBeLessThan(1.7);
+        await expectTint(button, scope, 16, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
+        await expect(contrast(rgba(getComputedStyle(button).borderColor), focused), "Thin icon focus edge must remain distinguishable on its plate").toBeGreaterThanOrEqual(3);
+        await expect(paint(icon!, "color"), "Focus must not consume the icon's on/off color").toBe(restInk);
+        if (name === "Selected icon") await expectAccent(restInk, button);
       }
     }
   },
@@ -330,18 +330,18 @@ export const FieldFocus: Story = {
         const rest = paintedBackground(input, scope);
         await keyboardFocus(input);
         const style = getComputedStyle(input);
-        expect(style.borderBottomWidth, `${name} focus underline`).toBe("2px");
-        expect([style.borderTopWidth, style.borderLeftWidth, style.borderRightWidth]).toEqual(["0px", "0px", "0px"]);
-        expectNoOutsideRing(input);
-        expectAccent(paint(input, "borderBottomColor"), input);
+        await expect(style.borderBottomWidth, `${name} focus underline`).toBe("2px");
+        await expect([style.borderTopWidth, style.borderLeftWidth, style.borderRightWidth]).toEqual(["0px", "0px", "0px"]);
+        await expectNoOutsideRing(input);
+        await expectAccent(paint(input, "borderBottomColor"), input);
         const focused = paintedBackground(input, scope);
-        expect(distance(focused, rest), `${name} must gain a focus tint`).toBeGreaterThan(2);
-        expect(contrast(focused, rest), `${name} focus tint must stay faint`).toBeLessThan(1.7);
-        expectTint(input, scope, 8, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
-        expect(contrast(rgba(style.borderBottomColor), focused), `${name} focus underline must remain distinguishable`).toBeGreaterThanOrEqual(3);
+        await expect(distance(focused, rest), `${name} must gain a focus tint`).toBeGreaterThan(2);
+        await expect(contrast(focused, rest), `${name} focus tint must stay faint`).toBeLessThan(1.7);
+        await expectTint(input, scope, 8, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
+        await expect(contrast(rgba(style.borderBottomColor), focused), `${name} focus underline must remain distinguishable`).toBeGreaterThanOrEqual(3);
         input.blur();
         await settled(input);
-        expect(paintedBackground(input, scope)).toEqual(rest);
+        await expect(paintedBackground(input, scope)).toEqual(rest);
       }
       const select = field(scope, "Select");
       await keyboardFocus(select);
@@ -349,7 +349,7 @@ export const FieldFocus: Story = {
       await waitFor(() => expect(within(document.body).getByRole("listbox")).toBeVisible());
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(select).toHaveFocus());
-      expect(within(document.body).queryByRole("listbox")).not.toBeInTheDocument();
+      await expect(within(document.body).queryByRole("listbox")).not.toBeInTheDocument();
     }
   },
 };
@@ -364,12 +364,12 @@ export const InvalidFocus: Story = {
         await keyboardFocus(input);
         await expect(input).toHaveAttribute("aria-invalid", "true");
         await expect(input).toHaveAccessibleDescription(errorWords);
-        expect(getComputedStyle(input).borderBottomWidth).toBe("2px");
-        expect([role(input, "danger"), role(input, "danger-ink")]).toContain(paint(input, "borderBottomColor"));
-        expect(paint(input, "color")).toBe(role(input, "danger-ink"));
-        expectNoOutsideRing(input);
+        await expect(getComputedStyle(input).borderBottomWidth).toBe("2px");
+        await expect([await role(input, "danger"), await role(input, "danger-ink")]).toContain(paint(input, "borderBottomColor"));
+        await expect(paint(input, "color")).toBe(await role(input, "danger-ink"));
+        await expectNoOutsideRing(input);
         const descriptions = (input.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => document.getElementById(id));
-        expect(descriptions.some((description) => description?.textContent === errorWords)).toBe(true);
+        await expect(descriptions.some((description) => description?.textContent === errorWords)).toBe(true);
         for (const description of descriptions) if (description?.textContent === errorWords) await expect(description).toBeVisible();
       }
     }
@@ -402,18 +402,18 @@ export const DisabledAndBusy: Story = {
           ? canvas.getByRole("button", { name })
           : canvas.getByLabelText(name, { exact: true });
         await expect(control).toBeDisabled();
-        expect(effectiveOpacity(control, scope), `${name} must be faded`).toBeLessThan(1);
+        await expect(effectiveOpacity(control, scope), `${name} must be faded`).toBeLessThan(1);
       }
       for (const name of ["Save progress", "Search in progress"]) {
         const button = canvas.getByRole("button", { name });
         await expect(button).toHaveAttribute("aria-busy", "true");
         await expect(button).toBeEnabled();
         await expect(button).toHaveAccessibleName(name);
-        expect(effectiveOpacity(button, scope), "Busy must not mean fading").toBe(1);
+        await expect(effectiveOpacity(button, scope), "Busy must not mean fading").toBe(1);
         await keyboardFocus(button);
         const spinning = Array.from(button.querySelectorAll<HTMLElement | SVGElement>("*")).filter((element) => visible(element) && element.getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity));
-        expect(spinning.length, "aria-busy must show a visible spinner").toBeGreaterThan(0);
-        for (const spinner of spinning) expect(effectiveOpacity(spinner, scope)).toBe(1);
+        await expect(spinning.length, "aria-busy must show a visible spinner").toBeGreaterThan(0);
+        for (const spinner of spinning) await expect(effectiveOpacity(spinner, scope)).toBe(1);
       }
       const originalIcon = canvas.queryByTestId("original-busy-icon");
       if (originalIcon) await expect(originalIcon).not.toBeVisible();
@@ -428,36 +428,36 @@ async function checkPersistentSelection(scope: HTMLElement) {
   for (const control of [canvas.getByRole("button", { name: "Selected icon" }), canvas.getByRole("tab", { name: "Tab One" }), canvas.getByRole("button", { name: "Segment One" })]) {
     await userEvent.hover(canvas.getByTestId("pointer-parking"));
     await keyboardFocus(control);
-    expectSelectionInk(control);
-    expectNoOutsideRing(control);
+    await expectSelectionInk(control);
+    await expectNoOutsideRing(control);
     await userEvent.hover(control);
     await settled(control);
-    expectSelectionInk(control);
+    await expectSelectionInk(control);
     await userEvent.hover(canvas.getByTestId("pointer-parking"));
     await settled(control);
-    expectSelectionInk(control);
+    await expectSelectionInk(control);
   }
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await keyboardFocus(toggle);
-  expect(paint(toggle)).toBe(role(toggle, "accent"));
-  expect(paint(toggle, "color")).toBe(role(toggle, "on-accent"));
-  expectInsideEdge(toggle, role(toggle, "on-accent"));
+  await expect(paint(toggle)).toBe(await role(toggle, "accent"));
+  await expect(paint(toggle, "color")).toBe(await role(toggle, "on-accent"));
+  await expectInsideEdge(toggle, await role(toggle, "on-accent"));
   await userEvent.hover(toggle);
   await settled(toggle);
-  expectAccent(paint(toggle), toggle);
-  expect(paint(toggle, "color")).toBe(role(toggle, "on-accent"));
+  await expectAccent(paint(toggle), toggle);
+  await expect(paint(toggle, "color")).toBe(await role(toggle, "on-accent"));
   await userEvent.hover(canvas.getByTestId("pointer-parking"));
   await settled(toggle);
-  expect(paint(toggle)).toBe(role(toggle, "accent"));
+  await expect(paint(toggle)).toBe(await role(toggle, "accent"));
   await userEvent.keyboard(" ");
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await settled(toggle);
-  expect(paint(toggle, "color")).not.toBe(role(toggle, "accent-link"));
+  await expect(paint(toggle, "color")).not.toBe(await role(toggle, "accent-link"));
   await userEvent.keyboard(" ");
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
   await settled(toggle);
-  expect(paint(toggle)).toBe(role(toggle, "accent"));
-  expect(paint(toggle, "color")).toBe(role(toggle, "on-accent"));
+  await expect(paint(toggle)).toBe(await role(toggle, "accent"));
+  await expect(paint(toggle, "color")).toBe(await role(toggle, "on-accent"));
 
   const firstTab = canvas.getByRole("tab", { name: "Tab One" });
   await keyboardFocus(firstTab);
@@ -466,7 +466,7 @@ async function checkPersistentSelection(scope: HTMLElement) {
   await expect(nextTab).toHaveFocus();
   await expect(nextTab).toHaveAttribute("aria-selected", "true");
   await settled(nextTab);
-  expectSelectionInk(nextTab);
+  await expectSelectionInk(nextTab);
   await expect(canvas.getByText("Second panel")).toBeVisible();
 
   const nextSegment = canvas.getByRole("button", { name: "Segment Two" });
@@ -475,26 +475,26 @@ async function checkPersistentSelection(scope: HTMLElement) {
   await expect(nextSegment).toHaveAttribute("aria-pressed", "true");
   await expect(nextSegment).toHaveFocus();
   await settled(nextSegment);
-  expectAccent(paint(nextSegment, "color"), nextSegment);
+  await expectAccent(paint(nextSegment, "color"), nextSegment);
 
   for (const control of [canvas.getByRole("checkbox", { name: "Checked choice" }), canvas.getByRole("switch", { name: "Enabled choice" })]) {
     await keyboardFocus(control);
     await expect(control).toBeChecked();
-    expect(paint(control)).toBe(role(control, "accent"));
-    expectNoOutsideRing(control);
-    expectInsideEdge(control, role(control, "on-accent"));
+    await expect(paint(control)).toBe(await role(control, "accent"));
+    await expectNoOutsideRing(control);
+    await expectInsideEdge(control, await role(control, "on-accent"));
     await userEvent.keyboard(" ");
     await expect(control).not.toBeChecked();
     await expect(control).toHaveFocus();
     await settled(control);
-    expect(paint(control)).not.toBe(role(control, "accent"));
-    expectInsideEdge(control);
+    await expect(paint(control)).not.toBe(await role(control, "accent"));
+    await expectInsideEdge(control);
     await userEvent.keyboard(" ");
     await expect(control).toBeChecked();
     await expect(control).toHaveFocus();
     await settled(control);
-    expect(paint(control)).toBe(role(control, "accent"));
-    expectInsideEdge(control, role(control, "on-accent"));
+    await expect(paint(control)).toBe(await role(control, "accent"));
+    await expectInsideEdge(control, await role(control, "on-accent"));
   }
 }
 
@@ -551,51 +551,51 @@ export const RealPressFeedbackLight: Story = {
         await settled(button);
         const rest = paintedBackground(button, scope);
         await userEvent.hover(button, { force: true });
-        expect(button.matches(":hover"), "Real pointer movement must reach CSS :hover").toBe(true);
+        await expect(button.matches(":hover"), "Real pointer movement must reach CSS :hover").toBe(true);
         await settled(button);
         const hovered = paintedBackground(button, scope);
-        expect(distance(hovered, rest), `${name}: real hover changes fill`).toBeGreaterThan(2);
+        await expect(distance(hovered, rest), `${name}: real hover changes fill`).toBeGreaterThan(2);
         const point = topLevelPoint(button);
         await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
         try {
-          expect(button.matches(":active"), "Real pointer-down must reach CSS :active").toBe(true);
+          await expect(button.matches(":active"), "Real pointer-down must reach CSS :active").toBe(true);
           await settled(button);
           const pressed = paintedBackground(button, scope);
-          expect(distance(pressed, rest), `${name}: press fill must be stronger than hover`).toBeGreaterThan(distance(hovered, rest) + 1);
+          await expect(distance(pressed, rest), `${name}: press fill must be stronger than hover`).toBeGreaterThan(distance(hovered, rest) + 1);
           if (name === "Selected action") {
-            expectAccent(paint(button), button);
-            expect(paint(button, "color")).toBe(role(button, "on-accent"));
-          } else if (name === "Selected icon") expectAccent(paint(button, "color"), button);
+            await expectAccent(paint(button), button);
+            await expect(paint(button, "color")).toBe(await role(button, "on-accent"));
+          } else if (name === "Selected icon") await expectAccent(paint(button, "color"), button);
         } finally {
           await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
         }
         await settled(button);
-        expect(button.matches(":active")).toBe(false);
-        expect(paintedBackground(button, scope)).toEqual(hovered);
+        await expect(button.matches(":active")).toBe(false);
+        await expect(paintedBackground(button, scope)).toEqual(hovered);
         await userEvent.hover(canvas.getByTestId("pointer-parking"), { force: true });
         await keyboardFocus(button);
         const keyboardRest = paintedBackground(button, scope);
         await userEvent.keyboard("[Space>]");
         try {
-          expect(button.matches(":active"), "Held Space must reach CSS :active").toBe(true);
+          await expect(button.matches(":active"), "Held Space must reach CSS :active").toBe(true);
           await settled(button);
           const keyboardPressed = paintedBackground(button, scope);
           if (name.endsWith("icon")) {
             // The accepted icon focus plate and held-press plate are both 16%;
             // press strengthens pointer hover, not the independent keyboard focus cue.
-            expectTint(button, scope, 16, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
-            expect(distance(keyboardPressed, rest), `${name}: held Space strengthens pointer-rest fill`).toBeGreaterThan(2);
-            expect(distance(keyboardPressed, rest)).toBeGreaterThan(distance(hovered, rest) + 1);
-            if (name === "Selected icon") expectAccent(paint(button, "color"), button);
+            await expectTint(button, scope, 16, rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface")));
+            await expect(distance(keyboardPressed, rest), `${name}: held Space strengthens pointer-rest fill`).toBeGreaterThan(2);
+            await expect(distance(keyboardPressed, rest)).toBeGreaterThan(distance(hovered, rest) + 1);
+            if (name === "Selected icon") await expectAccent(paint(button, "color"), button);
           } else {
-            expect(distance(keyboardPressed, keyboardRest), `${name}: held Space changes fill`).toBeGreaterThan(2);
+            await expect(distance(keyboardPressed, keyboardRest), `${name}: held Space changes fill`).toBeGreaterThan(2);
           }
         } finally {
           await userEvent.keyboard("[/Space]");
         }
         await settled(button);
-        expect(button.matches(":active")).toBe(false);
-        expect(paintedBackground(button, scope)).toEqual(keyboardRest);
+        await expect(button.matches(":active")).toBe(false);
+        await expect(paintedBackground(button, scope)).toEqual(keyboardRest);
         if (name.startsWith("Selected")) await expect(button).toHaveAttribute("aria-pressed", "true");
       }
     }
@@ -621,18 +621,18 @@ export const BusyComposerConsumer: Story = {
         await settled(button);
         await expect(button).toHaveAttribute("aria-busy", "true");
         const graphics = Array.from(button.querySelectorAll("svg")).filter(visible);
-        expect(graphics, `${name}: exactly one graphic at rest, not duplicate busy indicators`).toHaveLength(1);
-        expect(graphics[0]!.getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity), `${name}: the resting graphic is the spinner`).toBe(true);
+        await expect(graphics, `${name}: exactly one graphic at rest, not duplicate busy indicators`).toHaveLength(1);
+        await expect(graphics[0].getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity), `${name}: the resting graphic is the spinner`).toBe(true);
         if (name.startsWith("Unavailable")) {
           await expect(button).toBeDisabled();
           continue;
         }
         await expect(button).toBeEnabled();
-        expect(effectiveOpacity(button, scope)).toBe(1);
+        await expect(effectiveOpacity(button, scope)).toBe(1);
         await keyboardFocus(button);
         const focusedGraphics = Array.from(button.querySelectorAll("svg")).filter(visible);
-        expect(focusedGraphics, "Focus reveals one action glyph instead of a competing spinner").toHaveLength(1);
-        expect(focusedGraphics[0]!.getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity)).toBe(false);
+        await expect(focusedGraphics, "Focus reveals one action glyph instead of a competing spinner").toHaveLength(1);
+        await expect(focusedGraphics[0].getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity)).toBe(false);
         await userEvent.keyboard(" ");
         await expect(button).toHaveFocus();
         await expect(button).toHaveAccessibleName(name.endsWith("stop") ? "Stop response" : "Queue message");
@@ -640,8 +640,8 @@ export const BusyComposerConsumer: Story = {
         await userEvent.hover(button);
         await settled(button);
         const hoveredGraphics = Array.from(button.querySelectorAll("svg")).filter(visible);
-        expect(hoveredGraphics, "Hover also reveals exactly one action glyph").toHaveLength(1);
-        expect(hoveredGraphics[0]!.getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity)).toBe(false);
+        await expect(hoveredGraphics, "Hover also reveals exactly one action glyph").toHaveLength(1);
+        await expect(hoveredGraphics[0].getAnimations().some((animation) => animation.effect?.getComputedTiming().iterations === Infinity)).toBe(false);
       }
       await expect(canvas.getByText("Stop requests: 1")).toBeVisible();
       await expect(canvas.getByText("Queued messages: 1")).toBeVisible();
@@ -689,15 +689,15 @@ export const ConsumerOverrides: Story = {
         await userEvent.hover(canvas.getByTestId("pointer-parking"));
         await settled(control);
         await userEvent.hover(control);
-        expect(control.matches(":hover"), "Consumer hover assertion must use native hover").toBe(true);
+        await expect(control.matches(":hover"), "Consumer hover assertion must use native hover").toBe(true);
         await settled(control);
-        expect(paint(control), "Ordinary caller hover:bg-ui-muted must replace the default fill").toBe(role(control, "muted"));
+        await expect(paint(control), "Ordinary caller hover:bg-ui-muted must replace the default fill").toBe(await role(control, "muted"));
         const point = topLevelPoint(control);
         await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
         try {
-          expect(control.matches(":active"), "Consumer active assertion must use a genuinely held pointer").toBe(true);
+          await expect(control.matches(":active"), "Consumer active assertion must use a genuinely held pointer").toBe(true);
           await settled(control);
-          expect(paint(control), "Ordinary caller active:bg-ui-muted must replace the default press fill").toBe(role(control, "muted"));
+          await expect(paint(control), "Ordinary caller active:bg-ui-muted must replace the default press fill").toBe(await role(control, "muted"));
         } finally {
           await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
           await userEvent.keyboard("{Escape}");
@@ -714,9 +714,9 @@ export const ConsumerOverridesDark: Story = {
 
 function expectTint(element: HTMLElement, scope: HTMLElement, percentage: number, base: number[]) {
   const accent = rgba(getComputedStyle(scope).getPropertyValue("--color-ui-accent"));
-  const expected = base.slice(0, 3).map((channel, index) => Math.round(channel * (1 - percentage / 100) + accent[index]! * percentage / 100)).concat(255);
+  const expected = base.slice(0, 3).map((channel, index) => Math.round(channel * (1 - percentage / 100) + accent[index] * percentage / 100)).concat(255);
   // At most one 8-bit rounding step per channel; compare paint, not color-mix spelling.
-  expect(distance(paintedBackground(element, scope), expected), `${percentage}% accent tint over its actual base`).toBeLessThanOrEqual(2);
+  return expect(distance(paintedBackground(element, scope), expected), `${percentage}% accent tint over its actual base`).toBeLessThanOrEqual(2);
 }
 
 export const SubtleTextareaGrowth: Story = {
@@ -730,14 +730,14 @@ export const SubtleTextareaGrowth: Story = {
       const subtle = canvas.getByRole("textbox", { name: "Subtle growing notes" });
       const normalStyle = getComputedStyle(normal);
       const subtleStyle = getComputedStyle(subtle);
-      expect(Number.parseFloat(subtleStyle.paddingTop), "Subtle notes retain vertical breathing room").toBeGreaterThan(0);
-      expect(subtleStyle.paddingTop).toBe(normalStyle.paddingTop);
-      expect(subtleStyle.paddingBottom).toBe(normalStyle.paddingBottom);
+      await expect(Number.parseFloat(subtleStyle.paddingTop), "Subtle notes retain vertical breathing room").toBeGreaterThan(0);
+      await expect(subtleStyle.paddingTop).toBe(normalStyle.paddingTop);
+      await expect(subtleStyle.paddingBottom).toBe(normalStyle.paddingBottom);
       for (const input of [normal, subtle]) {
         const initialHeight = input.getBoundingClientRect().height;
         await userEvent.fill(input, multiline);
         await waitFor(() => expect(input.getBoundingClientRect().height, "Multiline notes must grow instead of clipping into the initial height").toBeGreaterThan(initialHeight));
-        expect(input.scrollHeight).toBeLessThanOrEqual(input.clientHeight + 1);
+        await expect(input.scrollHeight).toBeLessThanOrEqual(input.clientHeight + 1);
         await expect(input).toHaveValue(multiline);
       }
     }
@@ -760,15 +760,15 @@ export const FieldPointerTint: Story = {
         await userEvent.hover(input);
         await settled(input);
         const hovered = paintedBackground(input, scope);
-        expectTint(input, scope, 6, surface);
-        expect(distance(hovered, rest)).toBeGreaterThan(2);
+        await expectTint(input, scope, 6, surface);
+        await expect(distance(hovered, rest)).toBeGreaterThan(2);
         const point = topLevelPoint(input);
         await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
         try {
-          expect(input.matches(":active")).toBe(true);
+          await expect(input.matches(":active")).toBe(true);
           await settled(input);
-          expectTint(input, scope, 12, surface);
-          expect(distance(paintedBackground(input, scope), rest)).toBeGreaterThan(distance(hovered, rest) + 1);
+          await expectTint(input, scope, 12, surface);
+          await expect(distance(paintedBackground(input, scope), rest)).toBeGreaterThan(distance(hovered, rest) + 1);
         } finally {
           await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
           await userEvent.keyboard("{Escape}");
@@ -800,33 +800,33 @@ export const SelectionTrackFeedback: Story = {
         await settled(control);
         const hovered = paintedBackground(control, scope);
         const hoverBase = control.getAttribute("aria-selected") === "true" || control.getAttribute("aria-pressed") === "true" ? selectedSurface : trackPaint;
-        expectTint(control, scope, 8, hoverBase);
-        expect(distance(hovered, trackPaint), "Unselected hover must be visible against the actual muted track").toBeGreaterThan(2);
-        expect(contrast(hovered, trackPaint), "Track feedback stays faint").toBeLessThan(1.7);
+        await expectTint(control, scope, 8, hoverBase);
+        await expect(distance(hovered, trackPaint), "Unselected hover must be visible against the actual muted track").toBeGreaterThan(2);
+        await expect(contrast(hovered, trackPaint), "Track feedback stays faint").toBeLessThan(1.7);
         if (scope.dataset.theme === "dark") {
-          expect(distance(hovered, selectedSurface), "Unselected hover must move away from the selected surface, not impersonate it").toBeGreaterThan(distance(trackPaint, selectedSurface));
+          await expect(distance(hovered, selectedSurface), "Unselected hover must move away from the selected surface, not impersonate it").toBeGreaterThan(distance(trackPaint, selectedSurface));
         }
         const point = topLevelPoint(control);
         await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
         try {
-          expect(control.matches(":active")).toBe(true);
+          await expect(control.matches(":active")).toBe(true);
           await settled(track);
           // Native selection timing differs: Tabs select on pointer-down,
           // segments on release. The selected indicator becomes the painted base.
           const pressBase = control.getAttribute("aria-selected") === "true" || control.getAttribute("aria-pressed") === "true" ? selectedSurface : trackPaint;
           const pressed = composite(rgba(getComputedStyle(control).backgroundColor), pressBase);
-          expect(distance(pressed, trackPaint), "Held press strengthens actual track feedback").toBeGreaterThan(distance(hovered, trackPaint) + 1);
-          expectTint(control, scope, 16, pressBase);
-          expectSelectionInk(within(tabList).getByRole("tab", { selected: true }));
-          expectAccent(paint(within(segments).getByRole("button", { pressed: true }), "color"), segments);
+          await expect(distance(pressed, trackPaint), "Held press strengthens actual track feedback").toBeGreaterThan(distance(hovered, trackPaint) + 1);
+          await expectTint(control, scope, 16, pressBase);
+          await expectSelectionInk(within(tabList).getByRole("tab", { selected: true }));
+          await expectAccent(paint(within(segments).getByRole("button", { pressed: true }), "color"), segments);
         } finally {
           await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
         }
         await settled(track);
         const releasedBase = control.getAttribute("aria-selected") === "true" || control.getAttribute("aria-pressed") === "true" ? selectedSurface : trackPaint;
-        expectTint(control, scope, 8, releasedBase);
-        expectSelectionInk(within(tabList).getByRole("tab", { selected: true }));
-        expectAccent(paint(within(segments).getByRole("button", { pressed: true }), "color"), segments);
+        await expectTint(control, scope, 8, releasedBase);
+        await expectSelectionInk(within(tabList).getByRole("tab", { selected: true }));
+        await expectAccent(paint(within(segments).getByRole("button", { pressed: true }), "color"), segments);
       }
     }
   },
@@ -841,7 +841,7 @@ export const UncheckedSwitchFeedback: Story = {
       const canvas = within(scope);
       const control = canvas.getByRole("switch", { name: "Inactive choice" });
       const thumb = control.firstElementChild;
-      expect(thumb).not.toBeNull();
+      await expect(thumb).not.toBeNull();
       await userEvent.hover(canvas.getByTestId("pointer-parking"));
       await expect(control).not.toBeChecked();
       await settled(control);
@@ -850,17 +850,17 @@ export const UncheckedSwitchFeedback: Story = {
       await userEvent.hover(control);
       await settled(control);
       const hovered = paintedBackground(control, scope);
-      expect(distance(hovered, rest)).toBeGreaterThan(2);
-      expect(contrast(hovered, paintedBackground(thumb!, scope)), "Hover must not erase existing track/thumb separation").toBeGreaterThanOrEqual(baselineContrast);
+      await expect(distance(hovered, rest)).toBeGreaterThan(2);
+      await expect(contrast(hovered, paintedBackground(thumb!, scope)), "Hover must not erase existing track/thumb separation").toBeGreaterThanOrEqual(baselineContrast);
       const point = topLevelPoint(control);
       await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
       try {
-        expect(control.matches(":active")).toBe(true);
+        await expect(control.matches(":active")).toBe(true);
         await expect(control).not.toBeChecked();
         await settled(control);
         const pressed = paintedBackground(control, scope);
-        expect(distance(pressed, rest)).toBeGreaterThan(distance(hovered, rest) + 1);
-        expect(contrast(pressed, paintedBackground(thumb!, scope)), "Press must not erase existing track/thumb separation").toBeGreaterThanOrEqual(baselineContrast);
+        await expect(distance(pressed, rest)).toBeGreaterThan(distance(hovered, rest) + 1);
+        await expect(contrast(pressed, paintedBackground(thumb!, scope)), "Press must not erase existing track/thumb separation").toBeGreaterThanOrEqual(baselineContrast);
       } finally {
         await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
       }
@@ -895,7 +895,7 @@ function TabsLayoutProbe() {
   ))}</>;
 }
 
-function expectTabsPresentation(scope: HTMLElement) {
+async function expectTabsPresentation(scope: HTMLElement) {
   const canvas = within(scope);
   const container = canvas.getByTestId("tabs-container");
   const list = canvas.getByRole("tablist", { name: "Graph and data" });
@@ -905,24 +905,24 @@ function expectTabsPresentation(scope: HTMLElement) {
   const listStyle = getComputedStyle(list);
   const listRect = list.getBoundingClientRect();
   const containerRect = container.getBoundingClientRect();
-  expect(Math.abs(listRect.left - containerRect.left), "Tab group starts at its container edge").toBeLessThanOrEqual(1);
-  expect(Math.abs(listRect.width - containerRect.width), "Tab group spans the full container").toBeLessThanOrEqual(1);
+  await expect(Math.abs(listRect.left - containerRect.left), "Tab group starts at its container edge").toBeLessThanOrEqual(1);
+  await expect(Math.abs(listRect.width - containerRect.width), "Tab group spans the full container").toBeLessThanOrEqual(1);
   for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
-    expect(Number.parseFloat(listStyle[`border${side}Width`]), "Keep every side of the tabgroup box").toBeGreaterThan(0);
-    expect(rgba(listStyle[`border${side}Color`])[3], "Keep a painted tabgroup border").toBeGreaterThan(0);
+    await expect(Number.parseFloat(listStyle[`border${side}Width`]), "Keep every side of the tabgroup box").toBeGreaterThan(0);
+    await expect(rgba(listStyle[`border${side}Color`])[3], "Keep a painted tabgroup border").toBeGreaterThan(0);
   }
   for (const corner of ["TopLeft", "TopRight", "BottomLeft", "BottomRight"] as const) {
-    expect(Number.parseFloat(listStyle[`border${corner}Radius`]), "Keep the rounded tabgroup box").toBeGreaterThan(0);
+    await expect(Number.parseFloat(listStyle[`border${corner}Radius`]), "Keep the rounded tabgroup box").toBeGreaterThan(0);
   }
-  expect(paint(list), "The group retains its muted track").toBe(role(list, "muted"));
-  expect(tabs).toHaveLength(2);
+  await expect(paint(list), "The group retains its muted track").toBe(await role(list, "muted"));
+  await expect(tabs).toHaveLength(2);
   const widths = tabs.map((tab) => tab.getBoundingClientRect().width);
-  expect(Math.abs(widths[0]! - widths[1]!), "Graph and Data share the available width equally").toBeLessThanOrEqual(1);
-  expect(Math.abs(widths.reduce((sum, width) => sum + width, 0) - list.clientWidth), "Tab triggers fill the group's interior").toBeLessThanOrEqual(1);
+  await expect(Math.abs(widths[0] - widths[1]), "Graph and Data share the available width equally").toBeLessThanOrEqual(1);
+  await expect(Math.abs(widths.reduce((sum, width) => sum + width, 0) - list.clientWidth), "Tab triggers fill the group's interior").toBeLessThanOrEqual(1);
   const selectedStyle = getComputedStyle(selected);
-  expect(Number(selectedStyle.fontWeight), "Selected tab remains bold").toBeGreaterThanOrEqual(600);
-  expect(Number(selectedStyle.fontWeight), "Selection remains typographically distinct").toBeGreaterThan(Number(getComputedStyle(inactive).fontWeight));
-  expectSelectionInk(selected);
+  await expect(Number(selectedStyle.fontWeight), "Selected tab remains bold").toBeGreaterThanOrEqual(600);
+  await expect(Number(selectedStyle.fontWeight), "Selection remains typographically distinct").toBeGreaterThan(Number(getComputedStyle(inactive).fontWeight));
+  await expectSelectionInk(selected);
 
   // Account for the existing moving selected plate as well as a direct trigger fill.
   // Geometry, not a CSS class or a private indicator attribute, identifies painted layers.
@@ -936,24 +936,24 @@ function expectTabsPresentation(scope: HTMLElement) {
     const fill = rgba(getComputedStyle(child).backgroundColor);
     if (fill[3] === 0 || rect.width === 0 || rect.height === 0) continue;
     if (centerX >= rect.left && centerX <= rect.right && centerY >= rect.top && centerY <= rect.bottom) {
-      expect(rect.height, "Selection is a filled plate, not an underline").toBeGreaterThanOrEqual(selectedRect.height - 2);
+      await expect(rect.height, "Selection is a filled plate, not an underline").toBeGreaterThanOrEqual(selectedRect.height - 2);
       selectedPaint = composite(fill, selectedPaint);
     }
-    expect(rect.width >= selectedRect.width / 2 && rect.height <= 3, "Do not retain a separate selected underline").toBe(false);
+    await expect(rect.width >= selectedRect.width / 2 && rect.height <= 3, "Do not retain a separate selected underline").toBe(false);
   }
   selectedPaint = composite(rgba(selectedStyle.backgroundColor), selectedPaint);
-  expect(selectedPaint.join(","), "Keep the selected surface fill").toBe(role(selected, "surface"));
-  expect(selectedPaint).not.toEqual(paintedBackground(list, scope));
+  await expect(selectedPaint.join(","), "Keep the selected surface fill").toBe(await role(selected, "surface"));
+  await expect(selectedPaint).not.toEqual(paintedBackground(list, scope));
   for (const tab of tabs) {
     const style = getComputedStyle(tab);
-    expect(style.textDecorationLine, "Only the underline is removed").not.toContain("underline");
-    if (rgba(style.borderBottomColor)[3]! > 0) {
-      expect(Number.parseFloat(style.borderBottomWidth), "No bottom-only selected stroke").toBeLessThanOrEqual(Number.parseFloat(style.borderTopWidth));
+    await expect(style.textDecorationLine, "Only the underline is removed").not.toContain("underline");
+    if (rgba(style.borderBottomColor)[3] > 0) {
+      await expect(Number.parseFloat(style.borderBottomWidth), "No bottom-only selected stroke").toBeLessThanOrEqual(Number.parseFloat(style.borderTopWidth));
     }
     for (const pseudo of ["::before", "::after"]) {
       const pseudoStyle = getComputedStyle(tab, pseudo);
       if (pseudoStyle.content === "none" || pseudoStyle.content === "normal" || rgba(pseudoStyle.backgroundColor)[3] === 0) continue;
-      expect(Number.parseFloat(pseudoStyle.height), "No generated underline beneath the selected fill").toBeGreaterThan(3);
+      await expect(Number.parseFloat(pseudoStyle.height), "No generated underline beneath the selected fill").toBeGreaterThan(3);
     }
   }
 }
@@ -968,24 +968,24 @@ async function checkGraphDataTabs(canvasElement: HTMLElement, width: number) {
     const data = within(list).getByRole("tab", { name: "Data" });
     await userEvent.hover(canvas.getByRole("heading", { name: `${theme} graph and data` }));
     await settled(list);
-    expectTabsPresentation(scope);
+    await expectTabsPresentation(scope);
     await keyboardFocus(graph);
-    expectInsideEdge(graph);
+    await expectInsideEdge(graph);
     await userEvent.keyboard("{ArrowRight}");
     await expect(data).toHaveFocus();
     await expect(data).toHaveAttribute("aria-selected", "true");
     await expect(graph).toHaveAttribute("aria-selected", "false");
     await expect(canvas.getByRole("tabpanel", { name: "Data" })).toHaveTextContent("Data content");
     await settled(list);
-    expectTabsPresentation(scope);
-    expectInsideEdge(data);
+    await expectTabsPresentation(scope);
+    await expectInsideEdge(data);
     await userEvent.keyboard("{ArrowLeft}");
     await expect(graph).toHaveFocus();
     await expect(graph).toHaveAttribute("aria-selected", "true");
     await expect(data).toHaveAttribute("aria-selected", "false");
     await expect(canvas.getByRole("tabpanel", { name: "Graph" })).toHaveTextContent("Graph content");
     await settled(list);
-    expectTabsPresentation(scope);
+    await expectTabsPresentation(scope);
   }
 }
 
@@ -999,13 +999,13 @@ export const GraphDataTabs1440: Story = {
   play: async ({ canvasElement }) => checkGraphDataTabs(canvasElement, 1440),
 };
 
-function expectSelectionInk(control: HTMLElement) {
+async function expectSelectionInk(control: HTMLElement) {
   // Owner correction: Graph/Data tabs retain neutral labels, fill and bold.
   // Other persistent choices continue to use accent ink.
   if (control.getAttribute("role") === "tab") {
-    expect(paint(control, "color")).toBe(role(control, "foreground"));
+    await expect(paint(control, "color")).toBe(await role(control, "foreground"));
   } else {
-    expectAccent(paint(control, "color"), control);
+    await expectAccent(paint(control, "color"), control);
   }
 }
 
@@ -1039,28 +1039,28 @@ export const SwatchPaintAndFocus: Story = {
       const canvas = within(scope);
       const disabled = canvas.getByRole("button", { name: `${theme} disabled paint 1` });
       await expect(disabled).toBeDisabled();
-      expect(effectiveOpacity(disabled, scope)).toBeLessThan(1);
+      await expect(effectiveOpacity(disabled, scope)).toBeLessThan(1);
       for (const [index, value] of ["#2563eb", "#c2410c"].entries()) {
         const control = canvas.getByRole("button", { name: `${theme} data paint ${index + 1}` });
         await userEvent.hover(canvas.getByTestId("shipped-parking"));
         const resting = control.getBoundingClientRect();
         const radius = getComputedStyle(control).borderRadius;
-        expect(paint(control)).toBe(color(value));
+        await expect(paint(control)).toBe(color(value));
         await keyboardFocus(control);
-        expectInsideEdge(control);
-        expect(paint(control), "Focus must not recolor chosen data paint to accent").toBe(color(value));
-        expect(control.getBoundingClientRect().width).toBe(resting.width);
-        expect(control.getBoundingClientRect().height).toBe(resting.height);
-        expect(getComputedStyle(control).borderRadius).toBe(radius);
+        await expectInsideEdge(control);
+        await expect(paint(control), "Focus must not recolor chosen data paint to accent").toBe(color(value));
+        await expect(control.getBoundingClientRect().width).toBe(resting.width);
+        await expect(control.getBoundingClientRect().height).toBe(resting.height);
+        await expect(getComputedStyle(control).borderRadius).toBe(radius);
         await userEvent.hover(control);
         await settled(control);
-        expect(paint(control), "Hover retains color identity").toBe(color(value));
+        await expect(paint(control), "Hover retains color identity").toBe(color(value));
         const point = topLevelPoint(control);
         await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
         try {
-          expect(control.matches(":active")).toBe(true);
+          await expect(control.matches(":active")).toBe(true);
           await settled(control);
-          expect(paint(control), "Held press retains color identity").toBe(color(value));
+          await expect(paint(control), "Held press retains color identity").toBe(color(value));
         } finally {
           await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
         }
@@ -1069,7 +1069,7 @@ export const SwatchPaintAndFocus: Story = {
         await userEvent.keyboard("{Escape}");
         await waitFor(() => expect(control).toHaveFocus());
         await expect(dialog).not.toBeInTheDocument();
-        expect(paint(control)).toBe(color(value));
+        await expect(paint(control)).toBe(color(value));
       }
     }
   },
@@ -1080,14 +1080,14 @@ function nativeFocusPaint(control: HTMLElement): string {
   return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset, style.boxShadow, style.borderColor, style.borderWidth].join("|");
 }
 
-function expectAttachedNativeFocus(control: HTMLElement, restingPaint: string) {
+async function expectAttachedNativeFocus(control: HTMLElement, restingPaint: string) {
   const style = getComputedStyle(control);
   const resting = restingPaint.split("|");
-  expect(control.matches(":focus-visible")).toBe(true);
-  expect(nativeFocusPaint(control), "Native editor focus must add a visible cue").not.toBe(restingPaint);
-  const outlined = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0 && rgba(style.outlineColor)[3]! > 0
+  await expect(control.matches(":focus-visible")).toBe(true);
+  await expect(nativeFocusPaint(control), "Native editor focus must add a visible cue").not.toBe(restingPaint);
+  const outlined = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0 && rgba(style.outlineColor)[3] > 0
     && [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset].some((value, index) => value !== resting[index]);
-  if (outlined) expect(Number.parseFloat(style.outlineOffset), "Native outline must have no floating gap").toBeLessThanOrEqual(0);
+  if (outlined) await expect(Number.parseFloat(style.outlineOffset), "Native outline must have no floating gap").toBeLessThanOrEqual(0);
   let shadowed = false;
   for (const shadow of shadows(style)) {
     const ink = shadow.match(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/)?.[0];
@@ -1095,14 +1095,14 @@ function expectAttachedNativeFocus(control: HTMLElement, restingPaint: string) {
     const lengths = shadowLengths(shadow);
     if (!lengths.some((length) => length !== 0)) continue;
     if (!shadow.includes("inset")) {
-      expect(lengths.slice(0, 3), "Native focus shadow stays attached, without an offset or blur gap").toEqual([0, 0, 0]);
-      expect(lengths[3], "Native contiguous focus edge does not float outside an offset band").toBeLessThanOrEqual(2);
+      await expect(lengths.slice(0, 3), "Native focus shadow stays attached, without an offset or blur gap").toEqual([0, 0, 0]);
+      await expect(lengths[3], "Native contiguous focus edge does not float outside an offset band").toBeLessThanOrEqual(2);
     }
     shadowed = style.boxShadow !== resting[4];
   }
-  const bordered = Number.parseFloat(style.borderWidth) > 0 && rgba(style.borderColor)[3]! > 0
+  const bordered = Number.parseFloat(style.borderWidth) > 0 && rgba(style.borderColor)[3] > 0
     && (style.borderColor !== resting[5] || style.borderWidth !== resting[6]);
-  expect(outlined || shadowed || bordered, "Native focus must paint, not merely retain a transparent forced-colors fallback").toBe(true);
+  await expect(outlined || shadowed || bordered, "Native focus must paint, not merely retain a transparent forced-colors fallback").toBe(true);
 }
 
 export const NativeColorEditorFocus: Story = {
@@ -1124,10 +1124,10 @@ export const NativeColorEditorFocus: Story = {
         control.blur();
         const restingPaint = nativeFocusPaint(control);
         await keyboardFocus(control);
-        expectAttachedNativeFocus(control, restingPaint);
+        await expectAttachedNativeFocus(control, restingPaint);
         await expect(control).toHaveValue(value);
         await expect(well).toHaveValue("#c2410c");
-        expect(paint(preview)).toBe(color("#c2410c"));
+        await expect(paint(preview)).toBe(color("#c2410c"));
       }
       const blue = canvas.getByRole("slider", { name: `${theme} channel editor Blue channel` });
       await expect(blue).toHaveFocus();
@@ -1173,10 +1173,10 @@ export const PublicComposerField: Story = {
       const surface = rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface"));
       await userEvent.hover(canvas.getByTestId("composer-parking"));
       await keyboardFocus(input);
-      expect(getComputedStyle(input).borderBottomWidth).toBe("2px");
-      expectNoOutsideRing(input);
-      expectTint(input, scope, 8, surface);
-      expect(contrast(rgba(getComputedStyle(input).borderBottomColor), paintedBackground(input, scope))).toBeGreaterThanOrEqual(3);
+      await expect(getComputedStyle(input).borderBottomWidth).toBe("2px");
+      await expectNoOutsideRing(input);
+      await expectTint(input, scope, 8, surface);
+      await expect(contrast(rgba(getComputedStyle(input).borderBottomColor), paintedBackground(input, scope))).toBeGreaterThanOrEqual(3);
       await expect(input).toHaveValue("Draft message");
       input.blur();
       await settled(input);
@@ -1184,15 +1184,15 @@ export const PublicComposerField: Story = {
       await userEvent.hover(input);
       await settled(input);
       const hovered = paintedBackground(input, scope);
-      expectTint(input, scope, 6, surface);
-      expect(distance(hovered, rest)).toBeGreaterThan(2);
+      await expectTint(input, scope, 6, surface);
+      await expect(distance(hovered, rest)).toBeGreaterThan(2);
       const point = topLevelPoint(input);
       await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
       try {
-        expect(input.matches(":active")).toBe(true);
+        await expect(input.matches(":active")).toBe(true);
         await settled(input);
-        expectTint(input, scope, 12, surface);
-        expect(distance(paintedBackground(input, scope), rest)).toBeGreaterThan(distance(hovered, rest) + 1);
+        await expectTint(input, scope, 12, surface);
+        await expect(distance(paintedBackground(input, scope), rest)).toBeGreaterThan(distance(hovered, rest) + 1);
       } finally {
         await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
       }
@@ -1237,28 +1237,29 @@ export const ReasoningThumbFocus: Story = {
       if (!location || typeof location !== "object" || !("nodeId" in location) || typeof location.nodeId !== "number") throw new Error("Native thumb hit-testing returned no DOM node");
       const described: unknown = await session.send("DOM.describeNode", { nodeId: location.nodeId });
       if (!described || typeof described !== "object" || !("node" in described) || !described.node || typeof described.node !== "object" || !("attributes" in described.node) || !Array.isArray(described.node.attributes)) throw new Error("Native thumb hit-testing returned no element attributes");
-      expect(described.node.attributes, "Hit the actual Chromium thumb, not the range host or track").toContain("thumb");
+      await expect(described.node.attributes, "Hit the actual Chromium thumb, not the range host or track").toContain("thumb");
       const response: unknown = await session.send("CSS.getComputedStyleForNode", { nodeId: location.nodeId });
       if (!response || typeof response !== "object" || !("computedStyle" in response) || !Array.isArray(response.computedStyle)) throw new Error("Native thumb computed paint is unavailable");
       const style = new Map<string, string>();
-      for (const entry of response.computedStyle) {
+      const entries: unknown[] = response.computedStyle;
+      for (const entry of entries) {
         if (entry && typeof entry === "object" && "name" in entry && typeof entry.name === "string" && "value" in entry && typeof entry.value === "string") style.set(entry.name, entry.value);
       }
       const fill = color(style.get("background-color") ?? "transparent");
       const boxShadow = style.get("box-shadow") ?? "none";
       const paintedShadows = (boxShadow === "none" ? [] : boxShadow.split(/,(?![^()]*\))/)).flatMap((shadow) => {
         const ink = shadow.match(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/)?.[0];
-        return ink && rgba(ink)[3]! > 0 ? [{ shadow, ink: color(ink), lengths: shadowLengths(shadow) }] : [];
+        return ink && rgba(ink)[3] > 0 ? [{ shadow, ink: color(ink), lengths: shadowLengths(shadow) }] : [];
       });
       for (const [index, shadow] of paintedShadows.entries()) {
         if (shadow.shadow.includes("inset")) continue;
         const hasOuterBand = paintedShadows.slice(index + 1).some((outer) => !outer.shadow.includes("inset") && (outer.lengths[3] ?? 0) > (shadow.lengths[3] ?? 0));
-        expect(shadow.ink === fill && (shadow.lengths[3] ?? 0) > 0 && hasOuterBand, "A surface-colored inner band must not float the focus ring away from the thumb").toBe(false);
+        await expect(shadow.ink === fill && (shadow.lengths[3] ?? 0) > 0 && hasOuterBand, "A surface-colored inner band must not float the focus ring away from the thumb").toBe(false);
       }
       const border = rgba(style.get("border-top-color") ?? "transparent");
-      const visibleBorder = Number.parseFloat(style.get("border-top-width") ?? "0") > 0 && border[3]! > 0 && contrast(border, fill.split(",").map(Number)) >= 3;
+      const visibleBorder = Number.parseFloat(style.get("border-top-width") ?? "0") > 0 && border[3] > 0 && contrast(border, fill.split(",").map(Number)) >= 3;
       const visibleShadow = paintedShadows.some((shadow) => contrast(shadow.ink.split(",").map(Number), fill.split(",").map(Number)) >= 3);
-      expect(visibleBorder || visibleShadow, "Native thumb focus keeps a visible attached cue").toBe(true);
+      await expect(visibleBorder || visibleShadow, "Native thumb focus keeps a visible attached cue").toBe(true);
       await userEvent.keyboard("{ArrowRight}");
       await expect(control).toHaveValue("2");
       await expect(control).toHaveAttribute("aria-valuetext", "High");
@@ -1291,30 +1292,30 @@ export const FilledDangerLight: Story = {
     const confirm = within(dialog).getByRole("button", { name: "Confirm deletion" });
     const description = within(dialog).getByText("This permanently removes the sample in this example.");
     await userEvent.hover(description);
-    expect(paint(confirm)).toBe(role(confirm, "danger"));
-    expect(paint(confirm, "color")).toBe(role(confirm, "on-danger"));
-    expect(contrast(rgba(getComputedStyle(confirm).color), paintedBackground(confirm, scope))).toBeGreaterThanOrEqual(4.5);
+    await expect(paint(confirm)).toBe(await role(confirm, "danger"));
+    await expect(paint(confirm, "color")).toBe(await role(confirm, "on-danger"));
+    await expect(contrast(rgba(getComputedStyle(confirm).color), paintedBackground(confirm, scope))).toBeGreaterThanOrEqual(4.5);
     await keyboardFocus(confirm);
-    expectInsideEdge(confirm, role(confirm, "on-danger"));
-    expect(paint(confirm, "color")).toBe(role(confirm, "on-danger"));
+    await expectInsideEdge(confirm, await role(confirm, "on-danger"));
+    await expect(paint(confirm, "color")).toBe(await role(confirm, "on-danger"));
     confirm.blur();
     await settled(confirm);
     const rest = paintedBackground(confirm, scope);
     await userEvent.hover(confirm);
     await settled(confirm);
     const hovered = paintedBackground(confirm, scope);
-    expect(paint(confirm, "color")).toBe(role(confirm, "on-danger"));
-    expect(contrast(rgba(getComputedStyle(confirm).color), hovered)).toBeGreaterThanOrEqual(4.5);
-    expect(distance(hovered, rest)).toBeGreaterThan(2);
+    await expect(paint(confirm, "color")).toBe(await role(confirm, "on-danger"));
+    await expect(contrast(rgba(getComputedStyle(confirm).color), hovered)).toBeGreaterThanOrEqual(4.5);
+    await expect(distance(hovered, rest)).toBeGreaterThan(2);
     const point = topLevelPoint(confirm);
     await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
     try {
-      expect(confirm.matches(":active")).toBe(true);
+      await expect(confirm.matches(":active")).toBe(true);
       await settled(confirm);
       const pressed = paintedBackground(confirm, scope);
-      expect(paint(confirm, "color")).toBe(role(confirm, "on-danger"));
-      expect(contrast(rgba(getComputedStyle(confirm).color), pressed)).toBeGreaterThanOrEqual(4.5);
-      expect(distance(pressed, rest)).toBeGreaterThan(distance(hovered, rest) + 1);
+      await expect(paint(confirm, "color")).toBe(await role(confirm, "on-danger"));
+      await expect(contrast(rgba(getComputedStyle(confirm).color), pressed)).toBeGreaterThanOrEqual(4.5);
+      await expect(distance(pressed, rest)).toBeGreaterThan(distance(hovered, rest) + 1);
     } finally {
       await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
     }

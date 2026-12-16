@@ -45,7 +45,7 @@ function expectRenderedGap(container: HTMLElement, expected: number) {
   const icon = container.querySelector("svg")!;
   const label = [...container.querySelectorAll("span")].find((span) => !span.querySelector("svg") && span.textContent?.trim())!;
   const actual = label.getBoundingClientRect().left - icon.getBoundingClientRect().right;
-  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
+  return expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
 }
 
 export const SharedRenderedIconTextGap: Story = {
@@ -72,17 +72,17 @@ export const SharedRenderedIconTextGap: Story = {
         const section = canvasElement.querySelector<HTMLElement>(`[data-theme="${theme}"]`)!;
         const style = getComputedStyle(section);
         const rawGap = style.getPropertyValue("--spacing-ui-icon-text").trim();
-        expect(rawGap).toBe("13px");
+        await expect(rawGap).toBe("13px");
         const expectedGap = Number.parseFloat(rawGap);
         const probe = section.querySelector<HTMLElement>(`[data-testid="gap-probe-${theme}"]`)!;
         const scoped = within(probe);
-        expectRenderedGap(scoped.getByTestId(`button-gap-${theme}`), expectedGap);
-        expectRenderedGap(scoped.getByTestId(`danger-button-gap-${theme}`), expectedGap);
-        for (const { tone } of statusRoles) expectRenderedGap(scoped.getByTestId(`badge-${theme}-${tone}`), expectedGap);
-        for (const panelHeading of probe.querySelectorAll("h1")) expectRenderedGap(panelHeading, expectedGap);
-        expectRenderedGap(scoped.getByTestId(`status-message-gap-${theme}`), expectedGap);
+        await expectRenderedGap(scoped.getByTestId(`button-gap-${theme}`), expectedGap);
+        await expectRenderedGap(scoped.getByTestId(`danger-button-gap-${theme}`), expectedGap);
+        for (const { tone } of statusRoles) await expectRenderedGap(scoped.getByTestId(`badge-${theme}-${tone}`), expectedGap);
+        for (const panelHeading of probe.querySelectorAll("h1")) await expectRenderedGap(panelHeading, expectedGap);
+        await expectRenderedGap(scoped.getByTestId(`status-message-gap-${theme}`), expectedGap);
         for (const message of ["Enter a display name before saving.", "Enter a count.", "Enter notes.", "Choose a mode."]) {
-          expectRenderedGap(scoped.getByText(message).closest("p")!, expectedGap);
+          await expectRenderedGap(scoped.getByText(message).closest("p")!, expectedGap);
         }
       }
     } finally {
@@ -114,11 +114,11 @@ export const CanonicalDefaultGap: Story = {
       const section = canvasElement.querySelector<HTMLElement>(`[data-theme="${theme}"]`)!;
       const style = getComputedStyle(section);
       const token = style.getPropertyValue("--spacing-ui-icon-text").trim();
-      expect(token.endsWith("rem")).toBe(true);
-      expect(Number.parseFloat(token)).toBe(0.375);
-      expect(style.getPropertyValue("--ui-icon-text-gap").trim()).toBe("");
+      await expect(token.endsWith("rem")).toBe(true);
+      await expect(Number.parseFloat(token)).toBe(0.375);
+      await expect(style.getPropertyValue("--ui-icon-text-gap").trim()).toBe("");
       for (const kind of ["button", "utility", "css"]) {
-        expectRenderedGap(scoped.getByTestId(`default-${kind}-${theme}`), rem * 0.375);
+        await expectRenderedGap(scoped.getByTestId(`default-${kind}-${theme}`), rem * 0.375);
       }
     }
   },

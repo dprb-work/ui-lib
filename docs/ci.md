@@ -22,9 +22,9 @@ documents through headless Chromium's real PDF path.
 
 `pnpm run lint` uses `.oxlintrc.json` and the `oxlint-tsgolint` backend.
 The configuration preserves the previous lint rules except the two React Compiler
-configuration guards documented beside their exemption. It adds 12 type-aware
-rules; [the remaining recommended rules](https://github.com/dprb-work/ui-lib/issues/134)
-are a separate change, not part of this tool migration.
+configuration guards documented beside their exemption. It enforces all 23
+additional type-aware rules from `recommendedTypeChecked` as errors in TypeScript
+files, including unit tests and Storybook stories.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full

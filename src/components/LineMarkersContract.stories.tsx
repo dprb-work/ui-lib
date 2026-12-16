@@ -36,7 +36,7 @@ const meta = {
           <CartesianChart
             className="h-full"
             type="line"
-            records={(singleton ? ["Mon"] : labels).map((label, index) => ({ label, value: singleton ? 40 : connectedValues[index]! }))}
+            records={(singleton ? ["Mon"] : labels).map((label, index) => ({ label, value: singleton ? 40 : connectedValues[index] }))}
             xLabel="Day"
             yLabel="Requests"
             min={0}
@@ -69,13 +69,13 @@ const meta = {
     }
 
     const connected = args.surface === "series" ? [[0, 0], [0, 1], ...labels.map((_, index) => [1, index])] : labels.map((_, index) => [0, index]);
-    await waitFor(() => {
+    await waitFor(async () => {
       for (const [dataset, index] of connected) {
-        expect(point(dataset!, index!).options.radius, "Connected observations have no resting dots").toBe(0);
+        await expect(point(dataset, index).options.radius, "Connected observations have no resting dots").toBe(0);
       }
       if (args.surface === "series") {
         for (const index of [3, 5]) {
-          expect(point(0, index).options.radius, "Null-separated islands, including the last point, stay visible").toBeGreaterThan(0);
+          await expect(point(0, index).options.radius, "Null-separated islands, including the last point, stay visible").toBeGreaterThan(0);
         }
       }
     });
@@ -84,21 +84,21 @@ const meta = {
     const x = point(0, 1).x;
     const y = rendered.chartArea.top + 8;
     for (const dataset of hoveredDatasets) {
-      expect(Math.abs(point(dataset, 1).y - y), "The pointer does not need to hit an invisible point").toBeGreaterThan(15);
+      await expect(Math.abs(point(dataset, 1).y - y), "The pointer does not need to hit an invisible point").toBeGreaterThan(15);
     }
     const bounds = canvas.getBoundingClientRect();
     await page.elementLocator(canvas).hover({ position: { x: x * bounds.width / rendered.width, y: y * bounds.height / rendered.height } });
-    await waitFor(() => {
+    await waitFor(async () => {
       for (const dataset of hoveredDatasets) {
-        expect(point(dataset, 1).options.radius, "Hovering the x index reveals every series at that index").toBeGreaterThan(0);
+        await expect(point(dataset, 1).options.radius, "Hovering the x index reveals every series at that index").toBeGreaterThan(0);
       }
-      expect(point(0, 0).options.radius, "Other connected observations remain unmarked").toBe(0);
+      await expect(point(0, 0).options.radius, "Other connected observations remain unmarked").toBe(0);
     });
     await page.elementLocator(within(scope).getByRole("button", { name: "Outside plot" })).hover();
-    await waitFor(() => {
-      for (const [dataset, index] of connected) expect(point(dataset!, index!).options.radius, "Leaving the plot removes temporary markers").toBe(0);
+    await waitFor(async () => {
+      for (const [dataset, index] of connected) await expect(point(dataset, index).options.radius, "Leaving the plot removes temporary markers").toBe(0);
       if (args.surface === "series") {
-        for (const index of [3, 5]) expect(point(0, index).options.radius, "Leaving does not hide isolated observations").toBeGreaterThan(0);
+        for (const index of [3, 5]) await expect(point(0, index).options.radius, "Leaving does not hide isolated observations").toBeGreaterThan(0);
       }
     });
   },

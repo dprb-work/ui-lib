@@ -56,33 +56,33 @@ const meta = {
     await doc.fonts.ready;
     // Chart.js resizes after the legend wraps, on a frame following ResizeObserver delivery.
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    expect(doc.documentElement.clientWidth).toBe(args.width);
-    expect(doc.documentElement.scrollWidth, "The chart must not create page-level horizontal overflow").toBeLessThanOrEqual(args.width);
+    await expect(doc.documentElement.clientWidth).toBe(args.width);
+    await expect(doc.documentElement.scrollWidth, "The chart must not create page-level horizontal overflow").toBeLessThanOrEqual(args.width);
     const chart = within(scope);
     const count = args.dense ? 5 : 3;
     const tokens = seriesTokens.slice(0, count);
     const series = args.dense ? denseUsage : weeklyUsage;
-    expect(chart.queryAllByRole("tab")).toHaveLength(0);
+    await expect(chart.queryAllByRole("tab")).toHaveLength(0);
     const showValues = chart.getByRole("button", { name: "Show values" });
 
     const legend = chart.getByRole("list", { name: "Series" });
     const legendItems = within(legend).getAllByRole("listitem");
-    expect(legendItems.map((item) => item.textContent)).toEqual(series.map((item) => item.label));
+    await expect(legendItems.map((item) => item.textContent)).toEqual(series.map((item) => item.label));
     const legendRect = legend.getBoundingClientRect();
     const scopeRect = scope.getBoundingClientRect();
     const itemRects = legendItems.map((item) => item.getBoundingClientRect());
     for (const rect of itemRects) {
-      expect(rect.left).toBeGreaterThanOrEqual(scopeRect.left);
-      expect(rect.right).toBeLessThanOrEqual(scopeRect.right);
-      expect(rect.top).toBeGreaterThanOrEqual(legendRect.top);
-      expect(rect.bottom).toBeLessThanOrEqual(legendRect.bottom);
+      await expect(rect.left).toBeGreaterThanOrEqual(scopeRect.left);
+      await expect(rect.right).toBeLessThanOrEqual(scopeRect.right);
+      await expect(rect.top).toBeGreaterThanOrEqual(legendRect.top);
+      await expect(rect.bottom).toBeLessThanOrEqual(legendRect.bottom);
     }
     for (let index = 0; index < itemRects.length; index++) {
       for (let otherIndex = index + 1; otherIndex < itemRects.length; otherIndex++) {
-        const left = itemRects[index]!;
-        const right = itemRects[otherIndex]!;
+        const left = itemRects[index];
+        const right = itemRects[otherIndex];
         const verticalOverlap = left.top < right.bottom && right.top < left.bottom;
-        if (verticalOverlap) expect(left.right).toBeLessThanOrEqual(right.left);
+        if (verticalOverlap) await expect(left.right).toBeLessThanOrEqual(right.left);
       }
     }
 
@@ -94,73 +94,74 @@ const meta = {
       colorContext.fillRect(0, 0, 1, 1);
       return Array.from(colorContext.getImageData(0, 0, 1, 1).data.slice(0, 3));
     };
-    const expectedColors = tokens.map((token) => {
+    const expectedColors: number[][] = [];
+    for (const token of tokens) {
       const value = getComputedStyle(scope).getPropertyValue(token).trim();
-      expect(value, `The ${token} theme token is available`).not.toBe("");
-      return normalized(value);
-    });
+      await expect(value, `The ${token} theme token is available`).not.toBe("");
+      expectedColors.push(normalized(value));
+    }
     const foreground = normalized(getComputedStyle(scope).getPropertyValue("--color-ui-foreground").trim());
     for (let index = 0; index < count; index++) {
-      const swatch = legendItems[index]!.querySelector<HTMLElement>("[data-ui-chart-series-swatch]")!;
-      expect(normalized(getComputedStyle(swatch).backgroundColor), `${theme} legend color ${tokens[index]}`).toEqual(expectedColors[index]);
-      expect(normalized(getComputedStyle(legendItems[index]!).color), `${theme} legend label foreground`).toEqual(foreground);
+      const swatch = legendItems[index].querySelector<HTMLElement>("[data-ui-chart-series-swatch]")!;
+      await expect(normalized(getComputedStyle(swatch).backgroundColor), `${theme} legend color ${tokens[index]}`).toEqual(expectedColors[index]);
+      await expect(normalized(getComputedStyle(legendItems[index]).color), `${theme} legend label foreground`).toEqual(foreground);
     }
 
     const parking = chart.getByTestId("focus-parking");
     parking.focus();
     await userEvent.tab();
     await expect(showValues).toHaveFocus();
-    expect(showValues.matches(":focus-visible")).toBe(true);
+    await expect(showValues.matches(":focus-visible")).toBe(true);
 
     const chartCanvas = scope.querySelector<HTMLCanvasElement>("[data-ui-chart] canvas")!;
     const canvasBounds = chartCanvas.getBoundingClientRect();
-    expect(canvasBounds.width).toBeGreaterThanOrEqual(200);
-    expect(canvasBounds.height).toBeGreaterThanOrEqual(150);
+    await expect(canvasBounds.width).toBeGreaterThanOrEqual(200);
+    await expect(canvasBounds.height).toBeGreaterThanOrEqual(150);
     const context = chartCanvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("The chart canvas context is unavailable");
     const pixels = context.getImageData(0, 0, chartCanvas.width, chartCanvas.height).data;
     for (let index = 0; index < count; index++) {
-      expect(hasColor(pixels, expectedColors[index]!), `Canvas pixels contain ${tokens[index]} (${theme})`).toBe(true);
+      await expect(hasColor(pixels, expectedColors[index]), `Canvas pixels contain ${tokens[index]} (${theme})`).toBe(true);
     }
     const rendered = RenderedChart.getChart(chartCanvas)!;
-    expect(rendered).toBeDefined();
-    await waitFor(() => {
-      expect(showValues.getBoundingClientRect().top, "Chart/data action lives below the chart").toBeGreaterThanOrEqual(chartCanvas.getBoundingClientRect().bottom);
+    await expect(rendered).toBeDefined();
+    await waitFor(async () => {
+      await expect(showValues.getBoundingClientRect().top, "Chart/data action lives below the chart").toBeGreaterThanOrEqual(chartCanvas.getBoundingClientRect().bottom);
       for (let index = 0; index < count; index++) {
         const points = rendered.getDatasetMeta(index).data;
-        expect(points).toHaveLength(weekdays.length);
+        await expect(points).toHaveLength(weekdays.length);
         for (const point of points) {
-          expect(point).toBeInstanceOf(PointElement);
-          if (point instanceof PointElement) expect(point.options.radius, "Connected lines have no resting point markers").toBe(0);
+          await expect(point).toBeInstanceOf(PointElement);
+          if (point instanceof PointElement) await expect(point.options.radius, "Connected lines have no resting point markers").toBe(0);
         }
       }
     });
 
     await userEvent.keyboard("{Enter}");
     const table = chart.getByRole("table");
-    expect(within(table).getByText(args.dense ? "Dense weekly usage values" : "Weekly usage values")).toBeInTheDocument();
-    expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Day", ...series.map((item) => item.label)]);
-    expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(weekdays);
+    await expect(within(table).getByText(args.dense ? "Dense weekly usage values" : "Weekly usage values")).toBeInTheDocument();
+    await expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Day", ...series.map((item) => item.label)]);
+    await expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(weekdays);
     for (let column = 0; column < count; column++) {
-      const header = within(table).getAllByRole("columnheader")[column + 1]!;
+      const header = within(table).getAllByRole("columnheader")[column + 1];
       const swatch = header.querySelector<HTMLElement>("[data-ui-chart-series-swatch]")!;
-      expect(normalized(getComputedStyle(swatch).backgroundColor), `${theme} table header color ${tokens[column]}`).toEqual(expectedColors[column]);
-      const cells = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[column]!.textContent);
-      expect(cells).toEqual(series[column]!.values.map((value) => `${value}%`));
-      expect(normalized(getComputedStyle(header).color), `${theme} table header foreground`).toEqual(foreground);
+      await expect(normalized(getComputedStyle(swatch).backgroundColor), `${theme} table header color ${tokens[column]}`).toEqual(expectedColors[column]);
+      const cells = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[column].textContent);
+      await expect(cells).toEqual(series[column].values.map((value) => `${value}%`));
+      await expect(normalized(getComputedStyle(header).color), `${theme} table header foreground`).toEqual(foreground);
     }
 
     if (args.dense && args.width === 390) {
       const scroll = scope.querySelector<HTMLElement>("[data-ui-chart-values-scroll]")!;
-      expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
+      await expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
     }
-    expect(doc.documentElement.scrollWidth, "Scrollable table content stays inside its region").toBeLessThanOrEqual(args.width);
+    await expect(doc.documentElement.scrollWidth, "Scrollable table content stays inside its region").toBeLessThanOrEqual(args.width);
     const showGraph = chart.getByRole("button", { name: "Show graph" });
     showGraph.focus();
     await userEvent.keyboard(" ");
     const restoredCanvas = scope.querySelector<HTMLCanvasElement>("[data-ui-chart] canvas")!;
     await expect(restoredCanvas).toBeVisible();
-    expect(restoredCanvas.getBoundingClientRect().width).toBeGreaterThanOrEqual(200);
+    await expect(restoredCanvas.getBoundingClientRect().width).toBeGreaterThanOrEqual(200);
   },
 } satisfies Meta<ContractArgs>;
 
@@ -169,8 +170,8 @@ type Story = StoryObj<typeof meta>;
 
 function hasColor(pixels: Uint8ClampedArray, expected: number[]): boolean {
   for (let index = 0; index < pixels.length; index += 4) {
-    if (pixels[index + 3]! < 200) continue;
-    if (expected.every((channel, offset) => Math.abs(pixels[index + offset]! - channel) <= 4)) return true;
+    if (pixels[index + 3] < 200) continue;
+    if (expected.every((channel, offset) => Math.abs(pixels[index + offset] - channel) <= 4)) return true;
   }
   return false;
 }

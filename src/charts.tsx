@@ -151,7 +151,7 @@ function updateChartTooltip(
   const valueElement = valueRow.children[1] as HTMLElement;
   titleElement.textContent = tooltip.title[0] ?? "";
   marker.style.backgroundColor = accent;
-  valueElement.textContent = Number.isFinite(value) ? format(value) : String(raw ?? "");
+  valueElement.textContent = Number.isFinite(value) ? format(value) : String(value);
 
   positionTooltip(element, canvas, tooltip);
 }
@@ -996,7 +996,7 @@ function timeRangeWindow(
   return {
     range,
     offersAll,
-    labels: kept.map((index) => labels[index]!),
+    labels: kept.map((index) => labels[index]),
     series: series.map((item) => ({ ...item, values: kept.map((index) => item.values[index] ?? null) })),
   };
 }

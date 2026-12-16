@@ -71,20 +71,20 @@ const meta = {
     await canvasElement.ownerDocument.fonts.ready;
     const comparison = within(canvasElement).getByRole("region", { name: "Optional line legend comparison" });
     const plots = within(comparison);
-    expect(plots.getAllByRole("list", { name: "Series" })).toHaveLength(1);
+    await expect(plots.getAllByRole("list", { name: "Series" })).toHaveLength(1);
 
-    await waitFor(() => {
+    await waitFor(async () => {
       const withLegend = canvasGeometry(plots.getByRole("img", { name: "Requests with legend" }));
       const withoutLegend = canvasGeometry(plots.getByRole("img", { name: "Requests without legend" }));
       const geometry = JSON.stringify({ withLegend, withoutLegend });
-      expect(withLegend.visibleHeight, `The comparison chart is usable: ${geometry}`).toBeGreaterThan(0);
-      expect(Math.abs(withLegend.width - withoutLegend.width), "Both public charts receive equal consumer widths").toBeLessThanOrEqual(1);
-      expect(withoutLegend.visibleHeight, `Omitting the legend must not shrink the visible canvas: ${geometry}`).toBeGreaterThanOrEqual(withLegend.visibleHeight - 1);
+      await expect(withLegend.visibleHeight, `The comparison chart is usable: ${geometry}`).toBeGreaterThan(0);
+      await expect(Math.abs(withLegend.width - withoutLegend.width), "Both public charts receive equal consumer widths").toBeLessThanOrEqual(1);
+      await expect(withoutLegend.visibleHeight, `Omitting the legend must not shrink the visible canvas: ${geometry}`).toBeGreaterThanOrEqual(withLegend.visibleHeight - 1);
       for (const [name, bounds] of [["with legend", withLegend], ["without legend", withoutLegend]] as const) {
-        expect(bounds.xAxisBottom - bounds.xAxisTop, `${name}: the x-axis keeps space for its labels`).toBeGreaterThan(0);
-        expect(bounds.xAxisBottom, `${name}: the x-axis label area is not clipped: ${geometry}`).toBeLessThanOrEqual(bounds.visibleBottom + 1);
-        expect(bounds.yAxisTop, `${name}: the y-axis label area starts inside the visible canvas: ${geometry}`).toBeGreaterThanOrEqual(bounds.visibleTop - 1);
-        expect(bounds.yAxisBottom, `${name}: the y-axis label area is not clipped: ${geometry}`).toBeLessThanOrEqual(bounds.visibleBottom + 1);
+        await expect(bounds.xAxisBottom - bounds.xAxisTop, `${name}: the x-axis keeps space for its labels`).toBeGreaterThan(0);
+        await expect(bounds.xAxisBottom, `${name}: the x-axis label area is not clipped: ${geometry}`).toBeLessThanOrEqual(bounds.visibleBottom + 1);
+        await expect(bounds.yAxisTop, `${name}: the y-axis label area starts inside the visible canvas: ${geometry}`).toBeGreaterThanOrEqual(bounds.visibleTop - 1);
+        await expect(bounds.yAxisBottom, `${name}: the y-axis label area is not clipped: ${geometry}`).toBeLessThanOrEqual(bounds.visibleBottom + 1);
       }
     });
   },

@@ -9,7 +9,7 @@ import { Tabs } from "../../components/Interactions";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
 import { ChatBlock } from "./ChatBlock";
-import { ChartOutput } from "./ChartOutput";
+import { ChartOutput, type ChartPoint } from "./ChartOutput";
 import { Citation } from "./Citation";
 import { CodeBlock } from "./CodeBlock";
 import { DiffViewer } from "./DiffViewer";
@@ -20,22 +20,17 @@ import { katexOptions } from "./katex-options";
 import { normalizeMdc } from "./normalize-mdc";
 import { remarkMdc } from "./remark-mdc";
 
-function chartPoints(
-  value: string | undefined,
-): { label: string; value: number }[] | null {
+function isChartPoint(point: unknown): point is ChartPoint {
+  return point !== null && typeof point === "object" &&
+    "label" in point && typeof point.label === "string" &&
+    "value" in point && typeof point.value === "number";
+}
+
+function chartPoints(value: string | undefined): ChartPoint[] | null {
   if (!value) return null;
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) &&
-      parsed.every(
-        (point) =>
-          point &&
-          typeof point === "object" &&
-          typeof point.label === "string" &&
-          typeof point.value === "number",
-      )
-      ? (parsed as { label: string; value: number }[])
-      : null;
+    return Array.isArray(parsed) && parsed.every(isChartPoint) ? parsed : null;
   } catch {
     return null;
   }

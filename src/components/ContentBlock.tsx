@@ -216,6 +216,11 @@ function inlineSize(viewport: HTMLElement, zoomable: boolean): InlineSize {
 
 const historyMarker = "ui-content-block-expanded";
 
+function isExpandedEntry(state: unknown) {
+  return state !== null && typeof state === "object" &&
+    historyMarker in state && state[historyMarker] === true;
+}
+
 function nameSnapshot(surface: HTMLElement, name: string) {
   // Give the content its own box so it fits above the moving caption at every size.
   const viewport = surface.querySelector<HTMLElement>(":scope > [data-content-block-viewport]");
@@ -296,7 +301,7 @@ export function ContentBlock({
       if (open) {
         // Keep the router's state; Close consumes only our own history entry.
         window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
-      } else if (cause === "control" && window.history.state?.[historyMarker] === true) {
+      } else if (cause === "control" && isExpandedEntry(window.history.state)) {
         window.history.back();
       }
       return open ? surface.current : inline;

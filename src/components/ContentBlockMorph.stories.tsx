@@ -88,47 +88,47 @@ async function environment(size = desktop, reduced = false) {
   return async () => { await cdp().send("Emulation.setEmulatedMedia", { features: [] }); };
 }
 
-function expectCentered({ left, top, width, height }: Box) {
-  expect(Math.abs(left + width / 2 - innerWidth / 2), "horizontal distance from window center").toBeLessThanOrEqual(alignment);
-  expect(Math.abs(top + height / 2 - innerHeight / 2), "vertical distance from window center").toBeLessThanOrEqual(alignment);
+async function expectCentered({ left, top, width, height }: Box) {
+  await expect(Math.abs(left + width / 2 - innerWidth / 2), "horizontal distance from window center").toBeLessThanOrEqual(alignment);
+  await expect(Math.abs(top + height / 2 - innerHeight / 2), "vertical distance from window center").toBeLessThanOrEqual(alignment);
 }
 
-function expectFit(dialog: HTMLElement, example: Example, inline: Pose) {
+async function expectFit(dialog: HTMLElement, example: Example, inline: Pose) {
   const { frame, caption } = pose(dialog);
-  expectCentered(frame);
+  await expectCentered(frame);
   const limit = innerWidth < 640 ? 1 : 0.9;
   const maxWidth = innerWidth * limit;
   const maxHeight = innerHeight * limit;
   const minWidth = Math.min(maxWidth, minWidthRem * parseFloat(getComputedStyle(document.documentElement).fontSize));
-  expect(frame.width).toBeGreaterThanOrEqual(minWidth - alignment);
-  expect(frame.width).toBeLessThanOrEqual(maxWidth + alignment);
-  expect(frame.height).toBeLessThanOrEqual(maxHeight + alignment);
-  expect(Math.abs(frame.top + frame.height - caption.top - caption.height)).toBeLessThanOrEqual(tolerance);
+  await expect(frame.width).toBeGreaterThanOrEqual(minWidth - alignment);
+  await expect(frame.width).toBeLessThanOrEqual(maxWidth + alignment);
+  await expect(frame.height).toBeLessThanOrEqual(maxHeight + alignment);
+  await expect(Math.abs(frame.top + frame.height - caption.top - caption.height)).toBeLessThanOrEqual(tolerance);
   const height = frame.height - caption.height;
   if (example === "drawing") {
-    expect(frame.width, "small drawing needs only room for controls").toBeLessThanOrEqual(minWidth + tolerance);
-    expect(Math.abs(height - drawingSize.height), "no forced minimum height").toBeLessThanOrEqual(tolerance);
+    await expect(frame.width, "small drawing needs only room for controls").toBeLessThanOrEqual(minWidth + tolerance);
+    await expect(Math.abs(height - drawingSize.height), "no forced minimum height").toBeLessThanOrEqual(tolerance);
     return;
   }
 
-  const content = contentBounds(dialog, example);
+  const content = await contentBounds(dialog, example);
   const margin = maxMargin + alignment;
-  expect(content.left - frame.left, "left margin").toBeLessThanOrEqual(margin);
-  expect(frame.left + frame.width - content.right, "right margin").toBeLessThanOrEqual(margin);
-  expect(content.top - frame.top, "top margin").toBeLessThanOrEqual(margin);
-  expect(caption.top - content.bottom, "bottom margin").toBeLessThanOrEqual(margin);
+  await expect(content.left - frame.left, "left margin").toBeLessThanOrEqual(margin);
+  await expect(frame.left + frame.width - content.right, "right margin").toBeLessThanOrEqual(margin);
+  await expect(content.top - frame.top, "top margin").toBeLessThanOrEqual(margin);
+  await expect(caption.top - content.bottom, "bottom margin").toBeLessThanOrEqual(margin);
   if (example === "chart") {
     // Include the legend and padding in the aspect, not the reflowing axes or the caption.
     const aspect = inline.frame.width / (inline.frame.height - inline.caption.height);
-    expect(Math.abs(frame.width / aspect - height), "chart keeps its inline aspect").toBeLessThanOrEqual(tolerance);
-    expect(Math.min(maxWidth - frame.width, maxHeight - frame.height), "chart grows to a window bound").toBeLessThanOrEqual(tolerance);
+    await expect(Math.abs(frame.width / aspect - height), "chart keeps its inline aspect").toBeLessThanOrEqual(tolerance);
+    await expect(Math.min(maxWidth - frame.width, maxHeight - frame.height), "chart grows to a window bound").toBeLessThanOrEqual(tolerance);
   } else {
-    expect(frame.width, "no needless horizontal clipping").toBeGreaterThanOrEqual(Math.min(content.right - content.left, maxWidth) - tolerance);
-    expect(height, "no needless vertical clipping").toBeGreaterThanOrEqual(content.bottom - content.top - tolerance);
+    await expect(frame.width, "no needless horizontal clipping").toBeGreaterThanOrEqual(Math.min(content.right - content.left, maxWidth) - tolerance);
+    await expect(height, "no needless vertical clipping").toBeGreaterThanOrEqual(content.bottom - content.top - tolerance);
   }
 }
 
-function contentBounds(dialog: HTMLElement, example: Exclude<Example, "drawing">) {
+async function contentBounds(dialog: HTMLElement, example: Exclude<Example, "drawing">) {
   if (example === "chart") {
     const legend = within(dialog).getByRole("list", { name: "Series" }).getBoundingClientRect();
     const { left, right, bottom } = dialog.querySelector("canvas")!.getBoundingClientRect();
@@ -137,8 +137,8 @@ function contentBounds(dialog: HTMLElement, example: Exclude<Example, "drawing">
   if (example === "diagram") {
     const image = dialog.querySelector("img")!;
     const rect = image.getBoundingClientRect();
-    expect(Math.abs(rect.width - rect.height * image.naturalWidth / image.naturalHeight)).toBeLessThanOrEqual(tolerance);
-    expect(rect.width).toBeGreaterThanOrEqual(Math.min(image.naturalWidth, innerWidth) - tolerance);
+    await expect(Math.abs(rect.width - rect.height * image.naturalWidth / image.naturalHeight)).toBeLessThanOrEqual(tolerance);
+    await expect(rect.width).toBeGreaterThanOrEqual(Math.min(image.naturalWidth, innerWidth) - tolerance);
     return rect;
   }
   // Measure the records and gutter, not the full-width pre or the ink of the last glyph.
@@ -149,8 +149,8 @@ function contentBounds(dialog: HTMLElement, example: Exclude<Example, "drawing">
     range.selectNodeContents(row.lastElementChild!);
     right = Math.max(right, range.getBoundingClientRect().right);
   }
-  const { left, top } = rows[0]!.getBoundingClientRect();
-  return { left, top, right, bottom: rows[rows.length - 1]!.getBoundingClientRect().bottom };
+  const { left, top } = rows[0].getBoundingClientRect();
+  return { left, top, right, bottom: rows[rows.length - 1].getBoundingClientRect().bottom };
 }
 
 function pageState(): PageState {
@@ -161,13 +161,13 @@ function pageState(): PageState {
   };
 }
 
-function expectStill(samples: PageState[], initial: PageState) {
+async function expectStill(samples: PageState[], initial: PageState) {
   for (const sample of samples) {
-    expect(sample.scroll, "fullscreen does not move the page scroll position").toEqual(initial.scroll);
-    expect(sample.neighbors.every((rect, index) => near(rect, initial.neighbors[index]!)), "surrounding page content stays still").toBe(true);
-    expect(sample.drawings, "there is only one live content DOM, including during the morph").toHaveLength(1);
-    expect(Math.abs(sample.drawings[0]!.width - drawingSize.width), "the content is not horizontally stretched with the frame").toBeLessThanOrEqual(tolerance);
-    expect(Math.abs(sample.drawings[0]!.height - drawingSize.height), "the content is not vertically stretched with the frame").toBeLessThanOrEqual(tolerance);
+    await expect(sample.scroll, "fullscreen does not move the page scroll position").toEqual(initial.scroll);
+    await expect(sample.neighbors.every((rect, index) => near(rect, initial.neighbors[index])), "surrounding page content stays still").toBe(true);
+    await expect(sample.drawings, "there is only one live content DOM, including during the morph").toHaveLength(1);
+    await expect(Math.abs(sample.drawings[0].width - drawingSize.width), "the content is not horizontally stretched with the frame").toBeLessThanOrEqual(tolerance);
+    await expect(Math.abs(sample.drawings[0].height - drawingSize.height), "the content is not vertically stretched with the frame").toBeLessThanOrEqual(tolerance);
   }
 }
 
@@ -242,22 +242,22 @@ function observeMotion(): MotionObservation {
   };
 }
 
-function expectConnected(tracks: Track[], from: Pose, to: Pose, closing: boolean) {
-  const connected = (part: keyof Pose) => {
-    const track = tracks.find(({ poses }) => near(poses[0]!, from[part]) && near(poses[2]!, to[part]));
-    expect(track, `${part} motion connects the inline spot and fullscreen, rather than popping near fullscreen; observed ${JSON.stringify(tracks)}`).toBeDefined();
-    if (part === "frame") expectCentered(track!.poses[closing ? 0 : 2]!);
-    const middle = track!.poses[1]!;
+async function expectConnected(tracks: Track[], from: Pose, to: Pose, closing: boolean) {
+  const connected = async (part: keyof Pose) => {
+    const track = tracks.find(({ poses }) => near(poses[0], from[part]) && near(poses[2], to[part]));
+    await expect(track, `${part} motion connects the inline spot and fullscreen, rather than popping near fullscreen; observed ${JSON.stringify(tracks)}`).toBeDefined();
+    if (part === "frame") await expectCentered(track!.poses[closing ? 0 : 2]);
+    const middle = track!.poses[1];
     // Width changes substantially in both viewports. Midpoint must genuinely progress, not jump.
-    expect(middle.width).toBeGreaterThan(Math.min(from[part].width, to[part].width) + tolerance);
-    expect(middle.width).toBeLessThan(Math.max(from[part].width, to[part].width) - tolerance);
+    await expect(middle.width).toBeGreaterThan(Math.min(from[part].width, to[part].width) + tolerance);
+    await expect(middle.width).toBeLessThan(Math.max(from[part].width, to[part].width) - tolerance);
     for (const key of ["left", "top", "height"] as const) {
-      expect(middle[key]).toBeGreaterThanOrEqual(Math.min(from[part][key], to[part][key]) - tolerance);
-      expect(middle[key]).toBeLessThanOrEqual(Math.max(from[part][key], to[part][key]) + tolerance);
+      await expect(middle[key]).toBeGreaterThanOrEqual(Math.min(from[part][key], to[part][key]) - tolerance);
+      await expect(middle[key]).toBeLessThanOrEqual(Math.max(from[part][key], to[part][key]) + tolerance);
     }
     return track!.read;
   };
-  return { frame: connected("frame"), caption: connected("caption") };
+  return { frame: await connected("frame"), caption: await connected("caption") };
 }
 
 // Scan every row and column of the straight edges. A content snapshot can hide
@@ -275,8 +275,8 @@ function missingEdges(image: ImageData, frame: Box, step: string) {
   const isBorder = (x: number, y: number) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
     const index = (y * width + x) * 4;
-    return Math.abs(data[index]! - border[0]!) + Math.abs(data[index + 1]! - border[1]!) + Math.abs(data[index + 2]! - border[2]!) <= maxRgbDistance
-      && data[index + 2]! - data[index]! >= (border[2]! - border[0]!) / 3;
+    return Math.abs(data[index] - border[0]) + Math.abs(data[index + 1] - border[1]) + Math.abs(data[index + 2] - border[2]) <= maxRgbDistance
+      && data[index + 2] - data[index] >= (border[2] - border[0]) / 3;
   };
   const missing: string[] = [];
   for (const edge of ["left", "right", "top", "bottom"] as const) {
@@ -309,12 +309,12 @@ async function inspectPaint({ frame, caption }: Pose, opening: boolean, fraction
   image.close();
   const pixels = context.getImageData(0, 0, width, height);
   const step = `${opening ? "fullscreen" : "inline"} at ${fraction}`;
-  if (markers) expectSingleTarget(pixels, { frame, caption }, opening, step);
+  if (markers) await expectSingleTarget(pixels, { frame, caption }, opening, step);
   return missingEdges(pixels, frame, step);
 }
 
 // The live drawing can be undistorted even when two snapshots are painted.
-function expectSingleTarget({ data: pixels, width, height }: ImageData, { frame, caption }: Pose, opening: boolean, step: string) {
+async function expectSingleTarget({ data: pixels, width, height }: ImageData, { frame, caption }: Pose, opening: boolean, step: string) {
   const drawing = { left: width, top: height, right: -1, bottom: -1 };
   const key = { ...drawing };
   // Ignore neutral page ink and antialiasing. A faded target loses its fully saturated center.
@@ -323,10 +323,10 @@ function expectSingleTarget({ data: pixels, width, height }: ImageData, { frame,
   const greenMidpoint = 128;
   let ghosts = 0;
   for (let i = 0; i < pixels.length; i += 4) {
-    const contrast = (pixels[i]! - pixels[i + 2]!) * (opening ? 1 : -1);
+    const contrast = (pixels[i] - pixels[i + 2]) * (opening ? 1 : -1);
     if (contrast < -ghostContrast) ghosts++;
     if (contrast < solidContrast) continue;
-    const marker = pixels[i + 1]! < greenMidpoint ? drawing : key;
+    const marker = pixels[i + 1] < greenMidpoint ? drawing : key;
     const x = (i / 4) % width;
     const y = Math.floor(i / 4 / width);
     marker.left = Math.min(marker.left, x);
@@ -334,16 +334,16 @@ function expectSingleTarget({ data: pixels, width, height }: ImageData, { frame,
     marker.right = Math.max(marker.right, x);
     marker.bottom = Math.max(marker.bottom, y);
   }
-  expect(ghosts, `${step}: no other drawing or caption remains`).toBe(0);
+  await expect(ghosts, `${step}: no other drawing or caption remains`).toBe(0);
   const scale = width / innerWidth;
   for (const [name, marker, area] of [["drawing", drawing, frame], ["caption", key, caption]] as const) {
     const span = marker.right - marker.left;
-    expect(span, `${step}: opaque target ${name} is visible`).toBeGreaterThan(0);
-    expect(Math.abs(span - (marker.bottom - marker.top)), `${step}: ${name} is not stretched or doubled`).toBeLessThanOrEqual(tolerance);
-    expect(marker.left / scale).toBeGreaterThanOrEqual(area.left - tolerance);
-    expect(marker.right / scale).toBeLessThanOrEqual(area.left + area.width + tolerance);
-    expect(marker.top / scale).toBeGreaterThanOrEqual(area.top - tolerance);
-    expect(marker.bottom / scale).toBeLessThanOrEqual(area.top + area.height + tolerance);
+    await expect(span, `${step}: opaque target ${name} is visible`).toBeGreaterThan(0);
+    await expect(Math.abs(span - (marker.bottom - marker.top)), `${step}: ${name} is not stretched or doubled`).toBeLessThanOrEqual(tolerance);
+    await expect(marker.left / scale).toBeGreaterThanOrEqual(area.left - tolerance);
+    await expect(marker.right / scale).toBeLessThanOrEqual(area.left + area.width + tolerance);
+    await expect(marker.top / scale).toBeGreaterThanOrEqual(area.top - tolerance);
+    await expect(marker.bottom / scale).toBeLessThanOrEqual(area.top + area.height + tolerance);
   }
 }
 
@@ -379,44 +379,44 @@ async function morph(canvasElement: HTMLElement, exit?: Exit, size = desktop, ex
       await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
       await document.activeViewTransition?.finished;
       current = pose(dialog);
-      expectCentered(current.frame);
+      await expectCentered(current.frame);
     }
     const checkPixels = !exit || exit === "Close";
     if (checkPixels) missing.push(...await inspectPaint(current, !!exit, 1, markers));
     observation = observeMotion();
     if (exit) await close(exit);
     else await expand(canvasElement, example);
-    const { moving, destination } = await waitFor(() => {
+    const { moving, destination } = await waitFor(async () => {
       const tracks = observation!.tracks();
       const destination = exit ? inline : pose(within(document.body).getByRole("dialog"));
-      return { moving: expectConnected(tracks, current, destination, !!exit), destination };
+      return { moving: await expectConnected(tracks, current, destination, !!exit), destination };
     });
     if (checkPixels) {
       for (const fraction of [0.1, 0.2, 0.5, 0.8, 0.9]) {
         observation.seek(fraction);
         const frame = moving.frame();
         const caption = moving.caption();
-        expect(Math.abs(frame.top + frame.height - caption.top - caption.height), "caption follows the frame bottom").toBeLessThanOrEqual(tolerance);
+        await expect(Math.abs(frame.top + frame.height - caption.top - caption.height), "caption follows the frame bottom").toBeLessThanOrEqual(tolerance);
         missing.push(...await inspectPaint({ frame, caption }, !exit, fraction, markers));
       }
     }
     const samples = observation.samples;
     await observation.stop();
     observation = undefined;
-    if (markers) expectStill([...samples, pageState()], initial);
+    if (markers) await expectStill([...samples, pageState()], initial);
     if (exit) {
       await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
     }
     const surface = exit ? within(canvasElement).getByRole("region") : within(document.body).getByRole("dialog");
     const settled = pose(surface);
-    expect(near(settled.frame, destination.frame)).toBe(true);
-    expect(near(settled.caption, destination.caption)).toBe(true);
+    await expect(near(settled.frame, destination.frame)).toBe(true);
+    await expect(near(settled.caption, destination.caption)).toBe(true);
     if (checkPixels) missing.push(...await inspectPaint(settled, !exit, 1, markers));
     if (!exit) {
-      expectFit(surface, example, inline);
+      await expectFit(surface, example, inline);
       await close("Close");
     }
-    expect(missing, "all four painted borders stay continuous").toEqual([]);
+    await expect(missing, "all four painted borders stay continuous").toEqual([]);
   } finally {
     await observation?.stop();
     await restore();
@@ -488,14 +488,19 @@ async function instant(canvasElement: HTMLElement, reduced: boolean) {
     const inline = pose(within(canvasElement).getByRole("region"));
     const dialog = await expand(canvasElement);
     // Do not settle or seek: the fallback must already be usable in its final geometry.
-    expectFit(dialog, "drawing", inline);
-    expect(movingAnimations(), "fallback has no pending or running movement").toHaveLength(0);
-    expectStill([pageState()], initial);
+    const openingMotion = movingAnimations();
+    const opened = pageState();
+    await expectFit(dialog, "drawing", inline);
+    await expect(openingMotion, "fallback has no pending or running movement").toHaveLength(0);
+    await expectStill([opened], initial);
     await close("Escape");
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
-    expect(near(pose(within(canvasElement).getByRole("region")).frame, inline.frame)).toBe(true);
-    expect(movingAnimations()).toHaveLength(0);
-    expectStill([pageState()], initial);
+    const restored = pose(within(canvasElement).getByRole("region"));
+    const closingMotion = movingAnimations();
+    const closed = pageState();
+    await expect(near(restored.frame, inline.frame)).toBe(true);
+    await expect(closingMotion).toHaveLength(0);
+    await expectStill([closed], initial);
   } finally {
     if (!reduced) {
       if (descriptor) Object.defineProperty(document, "startViewTransition", descriptor);

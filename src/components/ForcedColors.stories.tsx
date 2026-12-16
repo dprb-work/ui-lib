@@ -90,14 +90,14 @@ function paint(element: Element, property: "backgroundColor" | "color" = "backgr
 }
 
 function paintDistance(left: number[], right: number[]): number {
-  return Math.hypot(...left.slice(0, 3).map((channel, index) => channel - right[index]!));
+  return Math.hypot(...left.slice(0, 3).map((channel, index) => channel - right[index]));
 }
 
 function luminance(channels: number[]): number {
   return channels.slice(0, 3).map((channel) => {
     const linear = channel / 255;
     return linear <= 0.04045 ? linear / 12.92 : ((linear + 0.055) / 1.055) ** 2.4;
-  }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index]!, 0);
+  }).reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
 }
 
 function contrast(left: number[], right: number[]): number {
@@ -137,20 +137,20 @@ function hasVisibleFocusCue(control: HTMLElement, resting: FocusPaint) {
   const focusedOutline = [focused.outlineStyle, focused.outlineWidth, focused.outlineColor, focused.outlineOffset].join("|");
   const outline = focused.outlineStyle !== "none"
     && Number.parseFloat(focused.outlineWidth) > 0
-    && rgba(focused.outlineColor)[3]! > 0
+    && rgba(focused.outlineColor)[3] > 0
     && contrast(rgba(focused.outlineColor), fill) >= 3
     && focusedOutline !== restingOutline;
   const border = focused.borders.some((edge, index) => {
-    const old = resting.borders[index]!;
+    const old = resting.borders[index];
     return Number.parseFloat(edge.width) > 0 && edge.width !== old.width && edge.color !== old.color
-      && rgba(edge.color)[3]! > 0 && contrast(rgba(edge.color), fill) >= 3;
+      && rgba(edge.color)[3] > 0 && contrast(rgba(edge.color), fill) >= 3;
   });
   const shadow = focused.boxShadow !== "none" && focused.boxShadow !== resting.boxShadow
     && focused.boxShadow.split(/,(?![^()]*\))/).some((value) => {
       const color = value.match(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/)?.[0];
-      return color !== undefined && rgba(color)[3]! > 0 && contrast(rgba(color), fill) >= 3;
+      return color !== undefined && rgba(color)[3] > 0 && contrast(rgba(color), fill) >= 3;
     });
-  expect(outline || border || shadow, "Keyboard focus must retain a visible cue against the rendered control").toBe(true);
+  return expect(outline || border || shadow, "Keyboard focus must retain a visible cue against the rendered control").toBe(true);
 }
 
 async function keyboardFocus(element: HTMLElement, tabSteps = 1) {
@@ -161,7 +161,7 @@ async function keyboardFocus(element: HTMLElement, tabSteps = 1) {
   within(scope).getByRole("button", { name: "Keyboard start" }).focus();
   for (let step = 0; step < tabSteps; step += 1) await userEvent.tab();
   await expect(element).toHaveFocus();
-  expect(element.matches(":focus-visible"), "The focus cue must be keyboard-visible").toBe(true);
+  await expect(element.matches(":focus-visible"), "The focus cue must be keyboard-visible").toBe(true);
 }
 
 function themeScope(canvasElement: HTMLElement, theme: Theme, kind: "switch" | "swatches"): HTMLElement {
@@ -182,7 +182,7 @@ export const SwitchForcedColors: Story = {
           for (const theme of themes) {
             const control = within(themeScope(canvasElement, theme, "switch")).getByRole("switch", { name: `${theme} feature` });
             const thumb = control.firstElementChild;
-            expect(thumb).not.toBeNull();
+            await expect(thumb).not.toBeNull();
             control.blur();
             const resting = focusPaint(control);
             await keyboardFocus(control);
@@ -193,13 +193,13 @@ export const SwitchForcedColors: Story = {
               await expect(control).toHaveAttribute("aria-checked", String(checked));
               const trackPaint = paint(control);
               const thumbPaint = paint(thumb!);
-              expect(paintDistance(trackPaint, thumbPaint), `Switch track and thumb remain visibly distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
+              await expect(paintDistance(trackPaint, thumbPaint), `Switch track and thumb remain visibly distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
               await expect(control).toHaveFocus();
-              expect(control.matches(":focus-visible")).toBe(true);
-              hasVisibleFocusCue(control, resting);
+              await expect(control.matches(":focus-visible")).toBe(true);
+              await hasVisibleFocusCue(control, resting);
               const bounds = thumb!.getBoundingClientRect();
-              expect(bounds.width).toBeGreaterThan(0);
-              expect(bounds.height).toBeGreaterThan(0);
+              await expect(bounds.width).toBeGreaterThan(0);
+              await expect(bounds.height).toBeGreaterThan(0);
             }
           }
         }
@@ -222,21 +222,21 @@ async function checkSwatchesForcedColors(canvasElement: HTMLElement, palette: (t
         const canvas = within(themeScope(canvasElement, theme, "swatches"));
         const controls = swatchColors.map((_, index) => canvas.getByRole("button", { name: `${theme} data color ${index + 1}` }));
         const paints = controls.map((control) => paint(control));
-        expect(paintDistance(paints[0]!, paints[1]!), `Data swatches remain distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
+        await expect(paintDistance(paints[0], paints[1]), `Data swatches remain distinct (${palette} forced palette, ${theme} theme, ${width}px)`).toBeGreaterThan(1);
         for (const [index, control] of controls.entries()) {
           const resting = focusPaint(control);
           await keyboardFocus(control, index + 1);
           await expect(control).toHaveFocus();
-          expect(control.matches(":focus-visible")).toBe(true);
-          hasVisibleFocusCue(control, resting);
-          expect(paint(control)).toEqual(rgba(swatchColors[index]!));
+          await expect(control.matches(":focus-visible")).toBe(true);
+          await hasVisibleFocusCue(control, resting);
+          await expect(paint(control)).toEqual(rgba(swatchColors[index]));
           await userEvent.click(control);
           const dialog = await within(document.body).findByRole("dialog", { name: `${theme} data color ${index + 1} picker` });
           await expect(dialog).toBeVisible();
           await userEvent.keyboard("{Escape}");
           await waitFor(() => expect(control).toHaveFocus());
           await expect(dialog).not.toBeInTheDocument();
-          expect(paint(control)).toEqual(rgba(swatchColors[index]!));
+          await expect(paint(control)).toEqual(rgba(swatchColors[index]));
         }
       }
     }

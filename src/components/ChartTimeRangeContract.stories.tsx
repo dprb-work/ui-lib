@@ -40,16 +40,16 @@ const meta = {
     await page.viewport(args.width, 844);
 
     const doc = canvasElement.ownerDocument;
-    expect(doc.documentElement.scrollWidth, "The chart must not create page-level horizontal overflow").toBeLessThanOrEqual(args.width);
+    await expect(doc.documentElement.scrollWidth, "The chart must not create page-level horizontal overflow").toBeLessThanOrEqual(args.width);
     const chart = within(scope);
 
-    expect(chart.queryAllByRole("tab")).toHaveLength(0);
+    await expect(chart.queryAllByRole("tab")).toHaveLength(0);
     const range = chart.getByRole("button", { name: "Time range" });
-    expect(range).toHaveTextContent("All");
+    await expect(range).toHaveTextContent("All");
     const plot = chart.getByRole("img", { name: "Daily model usage per account, stacked" });
     const legend = chart.getByRole("list", { name: "Series" });
-    expect(legend.getBoundingClientRect().top, "Stacked legend is below the plot").toBeGreaterThanOrEqual(plot.getBoundingClientRect().bottom);
-    expect(range.getBoundingClientRect().top, "Range menu lives in the footer").toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
+    await expect(legend.getBoundingClientRect().top, "Stacked legend is below the plot").toBeGreaterThanOrEqual(plot.getBoundingClientRect().bottom);
+    await expect(range.getBoundingClientRect().top, "Range menu lives in the footer").toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
 
     const colorCanvas = doc.createElement("canvas");
     const colorContext = colorCanvas.getContext("2d", { willReadFrequently: true });
@@ -65,30 +65,30 @@ const meta = {
     const pixels = context.getImageData(0, 0, chartCanvas.width, chartCanvas.height).data;
     for (const token of seriesTokens) {
       const expected = normalized(getComputedStyle(scope).getPropertyValue(token).trim());
-      expect(hasColor(pixels, expected), `Stacked bars paint ${token} (${theme})`).toBe(true);
+      await expect(hasColor(pixels, expected), `Stacked bars paint ${token} (${theme})`).toBe(true);
     }
 
     range.focus();
     await userEvent.keyboard("{Enter}");
     const menu = within(doc.body).getByRole("menu");
-    expect(Array.from(menu.querySelectorAll('[role^="menuitem"]'), (item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
+    await expect(Array.from(menu.querySelectorAll('[role^="menuitem"]'), (item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
     await userEvent.keyboard("{Home}{ArrowDown}{Enter}");
     await waitFor(() => expect(range).toHaveTextContent("1W"));
     await expect(range).toHaveFocus();
-    await waitFor(() => {
+    await waitFor(async () => {
       const visibleCanvas = scope.querySelector<HTMLCanvasElement>("[data-ui-chart] canvas")!;
       const rendered = RenderedChart.getChart(visibleCanvas);
-      expect(rendered?.data.labels, "The plot receives the filtered dates").toEqual(modelUsageLabels.slice(-7));
-      expect(rendered?.data.datasets.map((dataset) => dataset.data)).toEqual(modelUsageSeries.map((item) => item.values.slice(-7)));
+      await expect(rendered?.data.labels, "The plot receives the filtered dates").toEqual(modelUsageLabels.slice(-7));
+      await expect(rendered?.data.datasets.map((dataset) => dataset.data)).toEqual(modelUsageSeries.map((item) => item.values.slice(-7)));
     });
     await userEvent.click(chart.getByRole("button", { name: "Show values" }));
     const table = chart.getByRole("table");
-    expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(modelUsageLabels.slice(-7));
-    expect(doc.documentElement.scrollWidth, "The values table stays inside its region").toBeLessThanOrEqual(args.width);
+    await expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(modelUsageLabels.slice(-7));
+    await expect(doc.documentElement.scrollWidth, "The values table stays inside its region").toBeLessThanOrEqual(args.width);
     await userEvent.click(chart.getByRole("button", { name: "Show graph" }));
-    await waitFor(() => {
+    await waitFor(async () => {
       const visibleCanvas = scope.querySelector<HTMLCanvasElement>("[data-ui-chart] canvas")!;
-      expect(RenderedChart.getChart(visibleCanvas)?.data.labels, "Switching back preserves the plotted range").toEqual(modelUsageLabels.slice(-7));
+      await expect(RenderedChart.getChart(visibleCanvas)?.data.labels, "Switching back preserves the plotted range").toEqual(modelUsageLabels.slice(-7));
     });
   },
 } satisfies Meta<ContractArgs>;
@@ -98,8 +98,8 @@ type Story = StoryObj<typeof meta>;
 
 function hasColor(pixels: Uint8ClampedArray, expected: number[]): boolean {
   for (let index = 0; index < pixels.length; index += 4) {
-    if (pixels[index + 3]! < 200) continue;
-    if (expected.every((channel, offset) => Math.abs(pixels[index + offset]! - channel) <= 4)) return true;
+    if (pixels[index + 3] < 200) continue;
+    if (expected.every((channel, offset) => Math.abs(pixels[index + offset] - channel) <= 4)) return true;
   }
   return false;
 }

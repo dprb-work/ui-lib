@@ -9,7 +9,6 @@ export {
   type AttachmentViewerProps,
 } from "./content/AttachmentViewer";
 export { ArtifactCard, type ArtifactCardProps } from "./content/ArtifactCard";
-export { ApprovalCard, type ApprovalCardProps } from "./content/ApprovalCard";
 export { ChatBlock, type ChatBlockProps } from "./content/ChatBlock";
 export {
   ChartOutput,
@@ -29,6 +28,7 @@ export {
   QuestionCard,
   type QuestionAnswer,
   type QuestionCardProps,
+  type QuestionCardQuestion,
   type QuestionOption,
 } from "./content/QuestionCard";
 export { RawRequest, type RawRequestProps } from "./content/RawRequest";

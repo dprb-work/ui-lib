@@ -8,8 +8,8 @@ type Mapping = { tokens: Record<string, string>; distances: Record<string, numbe
 
 const theme = readFileSync(new URL("../src/theme.css", import.meta.url), "utf8");
 const palette = new Map<string, Color>();
-for (const [, name, paint] of theme.matchAll(/^\s*(--color-ui-palette-[\w-]+):\s*([^;]+);/gm)) {
-  palette.set(`var(${name})`, new Color(paint).to("oklab"));
+for (const [, name, paint] of theme.matchAll(/^[ \t]*(--color-ui-palette-[\w-]+):([^;\n]+);/gm)) {
+  palette.set(`var(${name})`, new Color(paint.trim()).to("oklab"));
 }
 
 export function mapPalette(colors: Record<string, string>, contrast?: Contrast): Mapping {

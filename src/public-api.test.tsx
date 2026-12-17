@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -84,6 +84,59 @@ describe("retained consumer behavior", () => {
     expect(button).toBeDisabled();
     await userEvent.click(button);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test("ModelControls offers a tooltip only when the caller provides one", async () => {
+    const user = userEvent.setup();
+    const props = {
+      value: "terra",
+      options: [{ value: "terra", label: "Terra" }],
+      onValueChange: vi.fn(),
+    };
+    const { rerender } = render(<chat.ModelControls {...props} />);
+    await user.tab();
+    const trigger = screen.getByRole("combobox", { name: "Model" });
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(trigger).not.toHaveAttribute("title");
+
+    await user.tab();
+    rerender(<chat.ModelControls {...props} tooltip="Switch model" />);
+    await user.tab();
+    expect(await screen.findByRole("tooltip", { name: "Switch model" })).toBeVisible();
+  });
+
+  test("ModelControls skips unavailable models by keyboard and reflects the caller's selection", async ({ onTestFinished }) => {
+    // jsdom lacks the scroll API used when a listbox option receives focus.
+    if (!Object.hasOwn(Element.prototype, "scrollIntoView")) {
+      Element.prototype.scrollIntoView = vi.fn();
+      onTestFinished(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView"); });
+    }
+    const user = userEvent.setup();
+    const options = [
+      { value: "", label: "Model", disabled: true },
+      { value: "luna", label: "Luna" },
+      { value: "astra", label: "Astra", disabled: true },
+      { value: "terra", label: "Terra" },
+    ];
+    const onValueChange = vi.fn();
+    const { rerender } = render(<chat.ModelControls value="" options={options} onValueChange={onValueChange} />);
+    const trigger = screen.getByRole("combobox", { name: "Model" });
+    await user.tab();
+    await user.keyboard("{Enter}");
+    const choices = within(screen.getByRole("listbox"));
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(choices.queryByRole("option", { name: "Model" })).not.toBeInTheDocument();
+    expect(choices.queryByRole("option", { selected: true })).not.toBeInTheDocument();
+    expect(choices.getByRole("option", { name: "Astra" })).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(choices.getByRole("option", { name: "Luna" })).toHaveFocus());
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("terra");
+
+    await waitFor(() => expect(trigger).toHaveFocus());
+    rerender(<chat.ModelControls value="luna" options={options} onValueChange={onValueChange} />);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("option", { name: "Luna", selected: true })).toBeVisible();
   });
 
   test("ModelControls still exposes reasoning choices and respects disabled state", async () => {

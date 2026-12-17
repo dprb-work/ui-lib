@@ -180,13 +180,20 @@ const meta = {
     await expect(canvas.queryByRole("img", { name: "Recorded audio" })).not.toBeInTheDocument();
     await expect(message).toHaveValue(retainedDraft);
     await expect(sent).toBeEmptyDOMElement();
-    await expect(canvas.getByRole("combobox", { name: "Model" })).toHaveValue("terra");
     await expect(canvas.getByRole("slider")).toHaveValue("1");
     await waitFor(async () => {
       await expectSameRectangle(canvas.getByRole("button", { name: /^Record voice$/ }).getBoundingClientRect(), micRect);
       await expectSameRectangle(canvas.getByRole("button", { name: /^Send$/ }).getBoundingClientRect(), sendRect);
     });
     await userEvent.tab();
+    const model = canvas.getByRole("combobox", { name: "Model" });
+    await expect(model).toHaveFocus();
+    await expect(model.innerText.trim()).toBe("");
+    await userEvent.keyboard("{Enter}");
+    const models = await within(document.body).findByRole("listbox");
+    await expect(await within(models).findByRole("option", { name: "Terra", selected: true })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(model).toHaveFocus());
     await userEvent.tab();
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: /^Record voice$/ })).toHaveFocus();

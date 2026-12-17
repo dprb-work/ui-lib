@@ -43,6 +43,7 @@
     "dev": "storybook dev --no-open --port 6006",
     "build": "pnpm run clean && tsc -p tsconfig.build.json && vite build",
     "build:storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build",
+    "ui:capture": "node scripts/capture-ui.mjs",
     "lint": "oxlint --type-aware .",
     "test": "vitest run --project=unit",
     "test:storybook": "vitest run --project=storybook",

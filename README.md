@@ -562,6 +562,28 @@ Unit and Storybook tests use Vitest 5.1.2. Browser tests run Chromium through
 `@vitest/browser-playwright`; all Storybook packages are coordinated at 10.6.9.
 Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.
 
+### Capture local review evidence
+
+Run `corepack pnpm --silent run ui:capture` from the repository root with a
+JSON array of planned jobs on standard input. Use trusted local commits,
+synthetic stories and a credential-free environment. Install the locked
+dependencies, Playwright Chromium, and FFmpeg with
+H.264 support. The commits must use the installed lockfile.
+
+Each job names `repository` (`dprb-work/ui-lib`), `revision` (full commit
+ID), `scene` (Storybook ID), `theme` (`light` or `dark`), `width`, `height`,
+`interaction` and `format`. Use `initial` with `png` for the untouched story.
+For `components-contentblock--code`, `expand fullscreen` and `close fullscreen`
+capture the resulting state as PNG or the action at normal speed as `mp4`.
+Only request clips for motion changes. Closing starts with the dialog open.
+
+Select each scene for a one-line reason and add variants only for distinct
+risks. The caller supplies both jobs even for identical renders, uses the old
+story ID for a replacement, and omits the base job only for a new scene.
+Decode standard output with Node’s `v8.deserialize`: each job carries its
+original fields plus `media` bytes. A missing story or failed render fails
+the batch. The command neither compares nor publishes captures.
+
 ### Input, select and tab defaults
 
 `TextInput`, `NativeSelect` and `Tabs` own these defaults; consumers do not need a stylesheet override.

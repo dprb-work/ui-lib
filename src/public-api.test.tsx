@@ -139,6 +139,42 @@ describe("retained consumer behavior", () => {
     expect(await screen.findByRole("option", { name: "Luna", selected: true })).toBeVisible();
   });
 
+  test("ModelControls matches letters only in the open list and waits for Enter to select", async ({ onTestFinished }) => {
+    // GIVEN a closed Model control focused on Terra
+    // jsdom lacks the scroll API used when a listbox option receives focus.
+    if (!Object.hasOwn(Element.prototype, "scrollIntoView")) {
+      Element.prototype.scrollIntoView = vi.fn();
+      onTestFinished(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView"); });
+    }
+    const user = userEvent.setup();
+    const options = [{ value: "terra", label: "Terra" }, { value: "luna", label: "Luna" }];
+    const onValueChange = vi.fn();
+    const reasoning = { value: "low", values: ["low", "high"], onValueChange: vi.fn() };
+    render(<chat.ModelControls value="terra" options={options} onValueChange={onValueChange} reasoning={reasoning} />);
+    await user.tab();
+    const trigger = screen.getByRole("combobox", { name: "Model", expanded: false });
+    expect(trigger).toHaveFocus();
+
+    // WHEN a matching letter is typed before opening
+    await user.keyboard("l");
+    // THEN the model and disclosure stay unchanged
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    // WHEN Space opens the list and the same letter is typed
+    await user.keyboard(" ");
+    await waitFor(() => expect(screen.getByRole("option", { name: "Terra" })).toHaveFocus());
+    await user.keyboard("l");
+    // THEN only focus moves until Enter confirms the choice
+    await waitFor(() => expect(screen.getByRole("option", { name: "Luna" })).toHaveFocus());
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("luna");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await user.tab();
+    expect(screen.getByRole("slider", { name: "Reasoning level" })).toHaveFocus();
+  });
+
   test("ModelControls still exposes reasoning choices and respects disabled state", async () => {
     const changeComplete = Promise.resolve();
     const onReasoningChange = vi.fn(() => changeComplete);

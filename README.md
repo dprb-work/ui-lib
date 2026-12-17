@@ -215,6 +215,15 @@ Keep chart palette overrides as named root properties passed through `palette`;
 saved per-slot colors remain consumer-owned. This migration does not add
 scoped chart theme resolution or change saved values.
 
+To map external colors, run `node scripts/syntax-palettes.ts` in ui-lib for the
+Default, Cool and Warm CSS, or call `mapPalette({ label: "#8f6732" })` from
+`scripts/map-palette.ts` with your own role names and six-digit hex colors.
+Pass `{ background: "#f8fafc", minimum: 4.5 }` as the second argument to
+exclude low-contrast stops before matching. The mapper minimizes total OKLab
+distance across distinct UI palette stops and fails if too few qualify.
+Review `distances` by role and use only `tokens` in the app. For an existing
+mapping, `checkMapping(tokens)` rejects raw colors, unknown stops and reuse.
+
 Only palette stops used by roles ship: `650` for all ten families; `700` for
 Blue, Amber, Violet, Rose, Magenta, Pearl and Copper in dark; `600` and `750`
 for Green, Amber and Blue; and `50` and `950` for Green, Amber and Blue.

@@ -331,11 +331,11 @@ accepts only `size="small"` or `size="default"`. `IconButton` keeps its content
 mounted in an internal wrapper while busy. Consumer CSS must not assume the
 action SVG is a direct button child.
 
-A pressed secondary button (`aria-pressed="true"`) shows "on" with an accent
-edge on an accent-tinted fill and keeps its ordinary text, so it never looks
-like a primary action; toggling does not change its size. Persistent
-`aria-pressed` state is separate from temporary `:active` feedback. The
-**Foundations / States** story shows the controls in both themes.
+Use `aria-pressed` for a secondary toggle. When on, it shows accent text on
+the surface color. When off, it has a muted background and only the text
+changes on hover. To make the choice clear without color, compose a check
+with the label and hide it with `visibility: hidden` when off. This reserves
+its space so the button stays the same width. See **Foundations / States**.
 
 Fields (`TextInput`, `NumberInput`, `TextareaInput`, `NativeSelect` and the
 `SelectInput` trigger) use 0.875rem text that sits close to the underline and
@@ -357,12 +357,14 @@ still follows forced colors.
 
 Compose wrapped text with `CopyButton` when a value needs a copy action.
 
+See [textarea auto-sizing](docs/research/textarea-auto-sizing.md) for a
+comparison of growth techniques.
+
 `TextareaInput` accepts native textarea props, including `ref`, and shares the
 input appearance and accessible error contract. It grows with content where
-the browser supports `field-sizing`; `rows` supplies the native fallback. It has
-no resize handle. Consumers control maximum height and submission behavior;
-[textarea auto-sizing](docs/research/textarea-auto-sizing.md) compares the
-growth techniques.
+the browser supports `field-sizing`; `rows` supplies the native fallback.
+Consumers control maximum height and submission behavior. Manual resizing is
+disabled by default; content-driven growth is unchanged.
 
 `NativeSelect` styles a native HTML select with a decorative chevron. Use native
 `option` children and select props, including `ref`, `name`, `value`,
@@ -531,18 +533,15 @@ Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.
 
 `Tabs` accepts `renderTabList` for consumers that must place the tab list within a composed layout while retaining the component's keyboard navigation and selected-panel semantics.
 
-The tab group spans its container and tabs share the width equally. It retains
-the rounded border and bold selected text; the selected tab takes the accent
-fill with on-accent text, with no selected underline. `Tabs` and
-`SegmentedControl` paint the selected fill on a sliding indicator beneath the
-triggers, so trigger hover and press fills are translucent tints. A consumer
-`triggerClassName` or `buttonClassName` that paints an opaque hover or press
-fill hides the selected fill and must also restyle the selected text.
-Consumers must delete copied fixed-width/flex and selected underline rules to
-receive these defaults. In particular, Reporter's `.tab-list button` and
-`[aria-selected="true"]` overrides currently own its underline and auto width;
-remove those overrides during the later consumer migration, not by adding
-library `!important` rules.
+`Tabs` fills its container. Tabs and `SegmentedControl` divide the track
+equally and slide one neutral pill behind the selection. The label turns
+accent without changing weight. Hover changes only unselected text. Keyboard
+focus draws an inside edge. Reduced motion moves the pill immediately.
+
+Keep the equal columns and transparent triggers when customizing these
+controls. Gaps or fixed trigger widths misalign the pill, and opaque
+backgrounds hide it. For a compact row, use `h-7` on the track (`listClassName`
+on `Tabs`, `className` on `SegmentedControl`) with `Button size="small"`.
 
 Preserve controlled and uncontrolled values, native form behavior, refs, labels, error descriptions, focus, disabled state, light/dark appearance and tab accessibility when changing these components. Do not add a parallel primitive for a style-only variation. Consumer migration follows the library slices.
 

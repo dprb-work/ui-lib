@@ -1,4 +1,5 @@
 import { Bot } from "lucide-react";
+import type { KeyboardEvent } from "react";
 
 import { cn } from "../../cn";
 import { SelectInput } from "../../components/Inputs";
@@ -24,6 +25,16 @@ export type ModelControlsProps = {
   className?: string;
 };
 
+// Radix commits a match on the closed trigger, where the model name is hidden.
+// The open list also sends its key events through this wrapper via the portal.
+function preventClosedTypeahead(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  if (event.key.length !== 1 || event.key === " ") return;
+  if (event.target instanceof HTMLButtonElement && event.target.getAttribute("aria-expanded") === "false") {
+    event.preventDefault();
+  }
+}
+
 export function ModelControls({
   value,
   options,
@@ -39,7 +50,7 @@ export function ModelControls({
 
   return (
     <div className={cn("flex min-w-0 items-center gap-3", className)}>
-      <div className="relative shrink-0">
+      <div className="relative shrink-0" onKeyDownCapture={preventClosedTypeahead}>
         <SelectInput
           label="Model"
           value={value}

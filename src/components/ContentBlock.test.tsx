@@ -81,7 +81,7 @@ describe("ContentBlock container", () => {
     expect(within(dialog).getByRole("button", { name: "Copy data" })).toBeVisible();
     const shown = screen.getAllByText(content);
     expect(shown).toHaveLength(1);
-    expect(dialog).toContainElement(shown[0]!);
+    expect(dialog).toContainElement(shown[0]);
   });
 
   test.each([
@@ -98,6 +98,43 @@ describe("ContentBlock container", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Expand" })).toHaveFocus());
   });
 
+  test("Close restores the inline block without an unhandled rejection when the browser aborts the morph", async () => {
+    // GIVEN
+    const user = userEvent.setup();
+    render(<Block expansion="scroll" />);
+    const dialog = await expand(user);
+    const original = Object.getOwnPropertyDescriptor(document, "startViewTransition");
+    let aborted = false;
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("CSS", { ...globalThis.CSS, supports: () => true });
+    Object.defineProperty(document, "startViewTransition", {
+      configurable: true,
+      value: (options: Parameters<Document["startViewTransition"]>[0]) => {
+        const updateCallbackDone = Promise.resolve().then(typeof options === "function" ? options : options?.update);
+        // The browser rejects ready after updating the DOM. Leave any leaked rejection to Vitest.
+        const ready = updateCallbackDone.then(() => {
+          aborted = true;
+          throw new DOMException("Transition aborted", "InvalidStateError");
+        });
+        return { ready, updateCallbackDone, finished: updateCallbackDone, skipTransition: vi.fn() };
+      },
+    });
+    try {
+      // WHEN
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+
+      // THEN
+      await waitFor(() => expect(screen.getByRole("button", { name: "Expand" })).toHaveFocus());
+      expect(aborted).toBe(true);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Quarterly revenue" })).toHaveTextContent(content);
+    } finally {
+      if (original) Object.defineProperty(document, "startViewTransition", original);
+      else Reflect.deleteProperty(document, "startViewTransition");
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("expanding pushes one history entry and history.back() closes the dialog on the same page", async () => {
     const user = userEvent.setup();
     // Start from a fresh entry so earlier tests' forward entries cannot affect the count.
@@ -112,6 +149,42 @@ describe("ContentBlock container", () => {
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quarterly revenue" })).not.toBeInTheDocument());
     expect(window.location.href).toBe(page);
     expect(screen.getByRole("region", { name: "Quarterly revenue" })).toHaveTextContent(content);
+  });
+
+  test("Back after remount with persisted expanded state closes only the newest fullscreen entry", async () => {
+    const user = userEvent.setup();
+    const originalPage = window.location.href;
+    const originalState: unknown = window.history.state;
+    window.history.pushState(null, "", "/page");
+    const previousMount = render(<Block expansion="scroll" />);
+
+    try {
+      await expand(user);
+      // Reuse the opaque state actually persisted by Expand, as a reload would.
+      const persistedState: unknown = window.history.state;
+      previousMount.unmount();
+      window.history.replaceState(null, "", "/before");
+      window.history.pushState(persistedState, "", "/page");
+      const freshMount = render(<Block expansion="scroll" />);
+
+      try {
+        await expand(user);
+        window.history.back();
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quarterly revenue" })).not.toBeInTheDocument());
+        // Drain queued history tasks after React restores the inline view, so a second
+        // unintended traversal cannot pass a transient same-route assertion.
+        // ES2022 does not provide Promise.withResolvers.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        expect(window.location.pathname, "Back closes fullscreen without consuming the previous route").toBe("/page");
+        expect(screen.getByRole("region", { name: "Quarterly revenue" })).toHaveTextContent(content);
+      } finally {
+        freshMount.unmount();
+      }
+    } finally {
+      previousMount.unmount();
+      window.history.replaceState(originalState, "", originalPage);
+    }
   });
 
   test("expanded zoom controls precede the normal actions and Close", async () => {

@@ -141,7 +141,6 @@ export const MultiSeriesLine: Story = {
           unit="%"
           min={0}
           max={100}
-          tabsAriaLabel="Weekly usage allowances views"
           tableCaption="Weekly usage allowances (%)"
           ariaLabel="Weekly usage allowances across three windows from Monday to Sunday"
         />
@@ -165,7 +164,6 @@ export const MultiSeriesLineFiveSeries: Story = {
           unit="%"
           min={0}
           max={100}
-          tabsAriaLabel="Five-pool usage allowances views"
           tableCaption="Weekly usage allowances across five pools (%)"
           ariaLabel="Weekly usage allowances across five pools from Monday to Sunday"
         />
@@ -187,7 +185,6 @@ export const ModelUsageTimeRange: Story = {
           yLabel="Model usage"
           unit="M tokens"
           min={0}
-          tabsAriaLabel="Daily model usage views"
           tableCaption="Daily model usage per account (M tokens)"
           ariaLabel="Daily model usage per account"
         />
@@ -209,7 +206,6 @@ export const StackedBar: Story = {
           xLabel="Day"
           yLabel="Model usage"
           unit="M tokens"
-          tabsAriaLabel="Stacked daily model usage views"
           tableCaption="Stacked daily model usage per account (M tokens)"
           ariaLabel="Daily model usage per account, stacked by account"
         />

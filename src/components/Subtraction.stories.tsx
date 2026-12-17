@@ -53,8 +53,8 @@ export const BadgePreservesCallerCase: Story = {
     for (const scope of await scopes(canvasElement)) {
       for (const label of [...statuses.map((status) => status.label), "API ready"]) {
         const text = within(scope).getByText(label);
-        expect(text).toBeVisible();
-        expect(getComputedStyle(text).textTransform, `Preserve caller case: ${label}`).toBe("none");
+        await expect(text).toBeVisible();
+        await expect(getComputedStyle(text).textTransform, `Preserve caller case: ${label}`).toBe("none");
       }
     }
   },
@@ -66,7 +66,7 @@ export const BadgeHasNaturalLetterSpacing: Story = {
     for (const scope of await scopes(canvasElement)) {
       for (const label of [...statuses.map((status) => status.label), "API ready"]) {
         const spacing = getComputedStyle(within(scope).getByText(label)).letterSpacing;
-        expect(spacing === "normal" || Number.parseFloat(spacing) === 0, `No forced tracking: ${label} (${spacing})`).toBe(true);
+        await expect(spacing === "normal" || Number.parseFloat(spacing) === 0, `No forced tracking: ${label} (${spacing})`).toBe(true);
       }
     }
   },
@@ -77,7 +77,7 @@ export const BadgeIsReadable: Story = {
   play: async ({ canvasElement }) => {
     for (const scope of await scopes(canvasElement)) {
       for (const label of [...statuses.map((status) => status.label), "API ready"]) {
-        expect(Number.parseFloat(getComputedStyle(within(scope).getByText(label)).fontSize), label).toBeGreaterThanOrEqual(12);
+        await expect(Number.parseFloat(getComputedStyle(within(scope).getByText(label)).fontSize), label).toBeGreaterThanOrEqual(12);
       }
     }
   },
@@ -100,11 +100,11 @@ export const BadgeKeepsStatusWordsIconsAndColors: Story = {
         const text = within(scope).getByText(label);
         const badge = text.parentElement!;
         const icon = badge.querySelector("svg")!;
-        expect(text).toBeVisible();
-        expect(icon).toBeVisible();
+        await expect(text).toBeVisible();
+        await expect(icon).toBeVisible();
         const style = getComputedStyle(badge);
-        expect(paint(style.color), `${tone} ink`).toBe(paint(style.getPropertyValue(`--color-ui-${tone}-ink`)));
-        expect(paint(style.backgroundColor), `${tone} fill`).toBe(paint(style.getPropertyValue(`--color-ui-${tone}-fill`)));
+        await expect(paint(style.color), `${tone} ink`).toBe(paint(style.getPropertyValue(`--color-ui-${tone}-ink`)));
+        await expect(paint(style.backgroundColor), `${tone} fill`).toBe(paint(style.getPropertyValue(`--color-ui-${tone}-fill`)));
       }
     }
   },
@@ -125,20 +125,20 @@ export const StatusPanelKeepsPublicContentAndRecovery: Story = {
     for (const scope of await scopes(canvasElement)) {
       const canvas = within(scope);
       const alert = canvas.getByRole("alert", { name: "Analysis recovery" });
-      expect(within(alert).getByRole("heading", { name: "Analysis could not finish" })).toBeVisible();
-      expect(within(alert).getByText("Fetch the missing base revision before retrying.")).toBeVisible();
-      expect(alert.querySelector("svg")).toBeVisible();
+      await expect(within(alert).getByRole("heading", { name: "Analysis could not finish" })).toBeVisible();
+      await expect(within(alert).getByText("Fetch the missing base revision before retrying.")).toBeVisible();
+      await expect(alert.querySelector("svg")).toBeVisible();
       const retry = within(alert).getByRole("button", { name: "Retry analysis" });
       retry.focus();
       await userEvent.keyboard("{Enter}");
-      expect(canvas.getByRole("status")).toHaveTextContent("Retry requests: 1");
-      expect(retry).toHaveFocus();
-      expect(canvas.getByRole("heading", { name: "Analysis contains no changed responsibilities" })).toBeVisible();
+      await expect(canvas.getByRole("status")).toHaveTextContent("Retry requests: 1");
+      await expect(retry).toHaveFocus();
+      await expect(canvas.getByRole("heading", { name: "Analysis contains no changed responsibilities" })).toBeVisible();
     }
   },
 };
 
-function expectNoElevation(element: HTMLElement) {
+async function expectNoElevation(element: HTMLElement) {
   const shadow = getComputedStyle(element).boxShadow;
   if (shadow === "none") return;
   for (const layer of shadow.split(/,(?![^()]*\))/)) {
@@ -146,7 +146,7 @@ function expectNoElevation(element: HTMLElement) {
     const color = layer.match(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/)?.[0];
     if (color && paint(color).split(",")[3] === "0") continue;
     const lengths = (layer.replace(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/g, "").match(/-?[\d.]+px/g) ?? []).map(Number.parseFloat);
-    expect(lengths.every((length) => length === 0), `No visible elevation shadow: ${layer}`).toBe(true);
+    await expect(lengths.every((length) => length === 0), `No visible elevation shadow: ${layer}`).toBe(true);
   }
 }
 
@@ -156,7 +156,7 @@ export const StaticStatusPanelsHaveNoElevation: Story = {
     for (const scope of await scopes(canvasElement)) {
       for (const name of ["Analysis could not finish", "Analysis contains no changed responsibilities"]) {
         const panel = within(scope).getByRole("heading", { name }).closest("section")!;
-        expectNoElevation(panel);
+        await expectNoElevation(panel);
       }
     }
   },
@@ -171,7 +171,7 @@ const ShippedTabs = composeStory(TabbedContent, interactionsMeta);
 const ShippedSemanticColors = composeStory(SemanticColors, colorPaletteMeta);
 const ShippedSpectrum = composeStory(FullSpectrum, colorPaletteMeta);
 
-function expectAnalysisInHeadingOrDescription(scope: HTMLElement) {
+async function expectAnalysisInHeadingOrDescription(scope: HTMLElement) {
   const heading = within(scope).getByRole("heading");
   const panel = heading.closest("section")!;
   const description = Array.from(panel.children).filter((child) =>
@@ -179,16 +179,16 @@ function expectAnalysisInHeadingOrDescription(scope: HTMLElement) {
   );
   // Title/body must carry the operation; an isolated preheading cannot satisfy this.
   const content = [heading.textContent, ...description.map((element) => element.textContent)].join(" ");
-  expect(content, "Keep analysis context in the title or description").toMatch(/\banalysis\b/i);
-  expect(panel.firstElementChild, "No redundant label before the heading").toBe(heading);
+  await expect(content, "Keep analysis context in the title or description").toMatch(/\banalysis\b/i);
+  await expect(panel.firstElementChild, "No redundant label before the heading").toBe(heading);
 }
 
 export const ShippedEmptyAnalysisRetainsContext: Story = {
   render: () => <Themes><ShippedStatuses /></Themes>,
   play: async ({ canvasElement }) => {
     for (const scope of await scopes(canvasElement)) {
-      expectAnalysisInHeadingOrDescription(scope);
-      expect(within(scope).getByRole("button")).toBeEnabled();
+      await expectAnalysisInHeadingOrDescription(scope);
+      await expect(within(scope).getByRole("button")).toBeEnabled();
     }
   },
 };
@@ -197,38 +197,38 @@ export const ShippedFailedAnalysisRetainsContext: Story = {
   render: () => <Themes><ShippedErrorStatus /></Themes>,
   play: async ({ canvasElement }) => {
     for (const scope of await scopes(canvasElement)) {
-      expectAnalysisInHeadingOrDescription(scope);
-      expect(within(scope).getAllByRole("button")).toHaveLength(2);
-      for (const action of within(scope).getAllByRole("button")) expect(action).toBeEnabled();
+      await expectAnalysisInHeadingOrDescription(scope);
+      await expect(within(scope).getAllByRole("button")).toHaveLength(2);
+      for (const action of within(scope).getAllByRole("button")) await expect(action).toBeEnabled();
     }
   },
 };
 
-function expectUnframedAncestors(content: HTMLElement, scope: HTMLElement) {
+async function expectUnframedAncestors(content: HTMLElement, scope: HTMLElement) {
   let parent = content.parentElement;
   while (parent && parent !== scope) {
     const style = getComputedStyle(parent);
-    expectNoElevation(parent);
+    await expectNoElevation(parent);
     for (const edge of ["Top", "Right", "Bottom", "Left"] as const) {
       const visible = Number.parseFloat(style[`border${edge}Width`]) > 0 && style[`border${edge}Style`] !== "none" && paint(style[`border${edge}Color`]).split(",")[3] !== "0";
-      expect(visible, "No enclosing decorative frame").toBe(false);
+      await expect(visible, "No enclosing decorative frame").toBe(false);
     }
     parent = parent.parentElement;
   }
-  expect(parent, "The checked content belongs to its example scope").toBe(scope);
+  await expect(parent, "The checked content belongs to its example scope").toBe(scope);
 }
 
 export const ShippedButtonGroupIsUnframed: Story = {
   render: () => <Themes><ShippedButtons /></Themes>,
   play: async ({ canvasElement }) => {
-    for (const scope of await scopes(canvasElement)) expectUnframedAncestors(within(scope).getByRole("button", { name: "Save changes" }), scope);
+    for (const scope of await scopes(canvasElement)) await expectUnframedAncestors(within(scope).getByRole("button", { name: "Save changes" }), scope);
   },
 };
 
 export const ShippedPickerCompositionIsUnframed: Story = {
   render: () => <Themes><ShippedPicker /></Themes>,
   play: async ({ canvasElement }) => {
-    for (const scope of await scopes(canvasElement)) expectUnframedAncestors(within(scope).getByRole("button", { name: "Reset externally" }), scope);
+    for (const scope of await scopes(canvasElement)) await expectUnframedAncestors(within(scope).getByRole("button", { name: "Reset externally" }), scope);
   },
 };
 
@@ -237,7 +237,7 @@ export const ShippedBadgeGroupIsUnframed: Story = {
   play: async ({ canvasElement }) => {
     for (const scope of await scopes(canvasElement)) {
       const badge = within(scope).getByText("Running");
-      expectUnframedAncestors(badge, scope);
+      await expectUnframedAncestors(badge, scope);
     }
   },
 };
@@ -248,10 +248,10 @@ export const ShippedTabsKeepTheirOwnFrameOnly: Story = {
     for (const scope of await scopes(canvasElement)) {
       const tablist = within(scope).getByRole("tablist");
       // Start outside the actual tab object: its owner-approved group frame stays.
-      expectUnframedAncestors(tablist, scope);
+      await expectUnframedAncestors(tablist, scope);
       const selected = within(tablist).getByRole("tab", { selected: true });
-      expect(Number.parseFloat(getComputedStyle(tablist).borderTopWidth)).toBeGreaterThan(0);
-      expect(Number.parseFloat(getComputedStyle(selected).fontWeight)).toBeGreaterThanOrEqual(600);
+      await expect(Number.parseFloat(getComputedStyle(tablist).borderTopWidth)).toBeGreaterThan(0);
+      await expect(Number.parseFloat(getComputedStyle(selected).fontWeight)).toBeGreaterThanOrEqual(600);
     }
   },
 };
@@ -262,8 +262,8 @@ async function expectPaletteHeader({ canvasElement }: { canvasElement: HTMLEleme
   await page.viewport(390, 844);
   const header = canvasElement.querySelector("header")!;
   const heading = within(header).getByRole("heading", { level: 1 });
-  expect(heading).toBeVisible();
-  expect(header.firstElementChild, "A decorative kicker must not precede the content heading").toBe(heading);
+  await expect(heading).toBeVisible();
+  await expect(header.firstElementChild, "A decorative kicker must not precede the content heading").toBe(heading);
   // Do not inspect descendant borders: palette swatches and ramps are real objects.
 }
 

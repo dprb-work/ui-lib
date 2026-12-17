@@ -51,7 +51,7 @@ async function expandImage(canvasElement: HTMLElement) {
   return { dialog, image, viewport, fit };
 }
 
-function expectFittedImage(image: HTMLImageElement, viewport: HTMLElement) {
+async function expectFittedImage(image: HTMLImageElement, viewport: HTMLElement) {
   const available = viewport.getBoundingClientRect();
   const actual = image.getBoundingClientRect();
   const scale = Math.min(
@@ -59,15 +59,15 @@ function expectFittedImage(image: HTMLImageElement, viewport: HTMLElement) {
     viewport.clientHeight / image.naturalHeight,
     maximumNaturalScale,
   );
-  expect(Math.abs(actual.width - image.naturalWidth * scale)).toBeLessThanOrEqual(geometryTolerance);
-  expect(Math.abs(actual.height - image.naturalHeight * scale)).toBeLessThanOrEqual(geometryTolerance);
-  expect(Math.abs(actual.width - actual.height * image.naturalWidth / image.naturalHeight)).toBeLessThanOrEqual(geometryTolerance);
-  expect(actual.width).toBeLessThanOrEqual(image.naturalWidth * maximumNaturalScale + geometryTolerance);
-  expect(actual.height).toBeLessThanOrEqual(image.naturalHeight * maximumNaturalScale + geometryTolerance);
-  expect(actual.left).toBeGreaterThanOrEqual(available.left - geometryTolerance);
-  expect(actual.top).toBeGreaterThanOrEqual(available.top - geometryTolerance);
-  expect(actual.right).toBeLessThanOrEqual(available.right + geometryTolerance);
-  expect(actual.bottom).toBeLessThanOrEqual(available.bottom + geometryTolerance);
+  await expect(Math.abs(actual.width - image.naturalWidth * scale)).toBeLessThanOrEqual(geometryTolerance);
+  await expect(Math.abs(actual.height - image.naturalHeight * scale)).toBeLessThanOrEqual(geometryTolerance);
+  await expect(Math.abs(actual.width - actual.height * image.naturalWidth / image.naturalHeight)).toBeLessThanOrEqual(geometryTolerance);
+  await expect(actual.width).toBeLessThanOrEqual(image.naturalWidth * maximumNaturalScale + geometryTolerance);
+  await expect(actual.height).toBeLessThanOrEqual(image.naturalHeight * maximumNaturalScale + geometryTolerance);
+  await expect(actual.left).toBeGreaterThanOrEqual(available.left - geometryTolerance);
+  await expect(actual.top).toBeGreaterThanOrEqual(available.top - geometryTolerance);
+  await expect(actual.right).toBeLessThanOrEqual(available.right + geometryTolerance);
+  await expect(actual.bottom).toBeLessThanOrEqual(available.bottom + geometryTolerance);
 }
 
 export const NaturalSizeCap: Story = {
@@ -76,12 +76,12 @@ export const NaturalSizeCap: Story = {
     await showViewport(desktop);
     const { image, viewport, fit } = await expandImage(canvasElement);
     const before = image.getBoundingClientRect();
-    expect(fit).toHaveAttribute("aria-pressed", "false");
+    await expect(fit).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(fit);
-    await waitFor(() => {
-      expectFittedImage(image, viewport);
-      expect(image.getBoundingClientRect().width).toBeGreaterThan(before.width + geometryTolerance);
-      expect(Math.abs(image.getBoundingClientRect().width - image.naturalWidth * maximumNaturalScale)).toBeLessThanOrEqual(geometryTolerance);
+    await waitFor(async () => {
+      await expectFittedImage(image, viewport);
+      await expect(image.getBoundingClientRect().width).toBeGreaterThan(before.width + geometryTolerance);
+      await expect(Math.abs(image.getBoundingClientRect().width - image.naturalWidth * maximumNaturalScale)).toBeLessThanOrEqual(geometryTolerance);
     });
   },
 };
@@ -92,9 +92,9 @@ export const WidthLimitedFit: Story = {
     await showViewport(narrow);
     const { image, viewport, fit } = await expandImage(canvasElement);
     await userEvent.click(fit);
-    await waitFor(() => {
-      expectFittedImage(image, viewport);
-      expect(Math.abs(image.getBoundingClientRect().width - viewport.clientWidth)).toBeLessThanOrEqual(geometryTolerance);
+    await waitFor(async () => {
+      await expectFittedImage(image, viewport);
+      await expect(Math.abs(image.getBoundingClientRect().width - viewport.clientWidth)).toBeLessThanOrEqual(geometryTolerance);
     });
   },
 };
@@ -105,9 +105,9 @@ export const HeightLimitedFit: Story = {
     await showViewport(short);
     const { image, viewport, fit } = await expandImage(canvasElement);
     await userEvent.click(fit);
-    await waitFor(() => {
-      expectFittedImage(image, viewport);
-      expect(Math.abs(image.getBoundingClientRect().height - viewport.clientHeight)).toBeLessThanOrEqual(geometryTolerance);
+    await waitFor(async () => {
+      await expectFittedImage(image, viewport);
+      await expect(Math.abs(image.getBoundingClientRect().height - viewport.clientHeight)).toBeLessThanOrEqual(geometryTolerance);
     });
   },
 };
@@ -120,33 +120,33 @@ export const ToggleRestoresSizeAndEnablingResetsZoom: Story = {
     const original = image.getBoundingClientRect();
     const reset = within(dialog).getByRole("button", { name: "Reset view" });
 
-    expect(fit.textContent?.trim()).toBe("");
+    await expect(fit.textContent?.trim()).toBe("");
     await userEvent.hover(fit);
     await within(canvasElement.ownerDocument.body).findByRole("tooltip", { name: "Fit image" });
     // Keep the pointer inside the modal; unhover would target its inert body.
     await userEvent.hover(image);
     await userEvent.click(fit);
-    expect(fit).toHaveAttribute("aria-pressed", "true");
+    await expect(fit).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expectFittedImage(image, viewport));
 
     await userEvent.click(fit);
-    expect(fit).toHaveAttribute("aria-pressed", "false");
-    await waitFor(() => {
+    await expect(fit).toHaveAttribute("aria-pressed", "false");
+    await waitFor(async () => {
       const restored = image.getBoundingClientRect();
-      expect(Math.abs(restored.width - original.width)).toBeLessThanOrEqual(geometryTolerance);
-      expect(Math.abs(restored.height - original.height)).toBeLessThanOrEqual(geometryTolerance);
+      await expect(Math.abs(restored.width - original.width)).toBeLessThanOrEqual(geometryTolerance);
+      await expect(Math.abs(restored.height - original.height)).toBeLessThanOrEqual(geometryTolerance);
     });
 
     await userEvent.keyboard("+");
-    await waitFor(() => {
-      expect(reset).toBeEnabled();
-      expect(image.getBoundingClientRect().width).toBeGreaterThan(original.width + geometryTolerance);
+    await waitFor(async () => {
+      await expect(reset).toBeEnabled();
+      await expect(image.getBoundingClientRect().width).toBeGreaterThan(original.width + geometryTolerance);
     });
     await userEvent.click(fit);
-    expect(fit).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => {
-      expect(reset).toBeDisabled();
-      expectFittedImage(image, viewport);
+    await expect(fit).toHaveAttribute("aria-pressed", "true");
+    await waitFor(async () => {
+      await expect(reset).toBeDisabled();
+      await expectFittedImage(image, viewport);
     });
   },
 };

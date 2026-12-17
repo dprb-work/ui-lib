@@ -24,8 +24,6 @@ export {
 } from "./content/CodeLanguageIcon";
 export { CodeText, type CodeTextProps } from "./content/CodeText";
 export { DiffViewer, type DiffViewerProps } from "./content/DiffViewer";
-export { FileExcerpt, type FileExcerptProps } from "./content/FileExcerpt";
-export { JsonBlock, type JsonBlockProps } from "./content/JsonBlock";
 export { MathOutput, type MathOutputProps } from "./content/MathOutput";
 export {
   QuestionCard,

@@ -58,6 +58,8 @@ async function frames() {
 
 async function settled(element: Element) {
   await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {})));
+  // The fullscreen snapshot animates on the document, outside the dialog subtree.
+  await document.activeViewTransition?.finished;
   await frames();
 }
 
@@ -88,38 +90,38 @@ function horizontalScroller(table: HTMLElement, viewportElement: HTMLElement) {
 async function expectTableReachesEdges(container: HTMLElement, overflowsSideways: boolean) {
   const table = within(container).getByRole("table");
   const viewportElement = table.closest<HTMLElement>("[data-content-block-viewport]");
-  expect(viewportElement, "the table renders inside a ContentBlock viewport").not.toBeNull();
+  await expect(viewportElement, "the table renders inside a ContentBlock viewport").not.toBeNull();
   const [head, body] = within(table).getAllByRole("rowgroup") as [HTMLElement, HTMLElement];
   const scroller = horizontalScroller(table, viewportElement!);
-  expect(body.scrollHeight, "the long table body scrolls vertically, so it fills the available height").toBeGreaterThan(body.clientHeight + tolerance);
-  expect(scroller.scrollWidth > scroller.clientWidth + tolerance, "the scenario's sideways overflow").toBe(overflowsSideways);
+  await expect(body.scrollHeight, "the long table body scrolls vertically, so it fills the available height").toBeGreaterThan(body.clientHeight + tolerance);
+  await expect(scroller.scrollWidth > scroller.clientWidth + tolerance, "the scenario's sideways overflow").toBe(overflowsSideways);
   if (overflowsSideways) {
     const style = getComputedStyle(scroller);
-    expect(style.overflowX, "an overflowing table keeps a horizontal scrollbar").toMatch(/auto|scroll/);
-    expect(style.scrollbarWidth, "the horizontal scrollbar is not hidden").not.toBe("none");
+    await expect(style.overflowX, "an overflowing table keeps a horizontal scrollbar").toMatch(/auto|scroll/);
+    await expect(style.scrollbarWidth, "the horizontal scrollbar is not hidden").not.toBe("none");
   }
   // Instant, so a smooth-scroll style cannot leave the measurement mid-animation.
   scroller.scrollTo({ left: scroller.scrollWidth, behavior: "instant" });
   await frames();
 
   const edges = clientBox(viewportElement!);
-  expect(viewportElement!.scrollHeight, "nothing is pushed below the viewport's bottom edge").toBeLessThanOrEqual(viewportElement!.clientHeight + tolerance);
+  await expect(viewportElement!.scrollHeight, "nothing is pushed below the viewport's bottom edge").toBeLessThanOrEqual(viewportElement!.clientHeight + tolerance);
   for (const [name, group] of [["header", head], ["body", body]] as const) {
-    expect(Math.abs(group.getBoundingClientRect().right - edges.right), `the table ${name} reaches the viewport's right edge`).toBeLessThanOrEqual(tolerance);
+    await expect(Math.abs(group.getBoundingClientRect().right - edges.right), `the table ${name} reaches the viewport's right edge`).toBeLessThanOrEqual(tolerance);
   }
   const scrollerRect = scroller.getBoundingClientRect();
-  expect(Math.abs(scrollerRect.bottom - edges.bottom), "the table scroller and its horizontal scrollbar sit on the viewport's bottom edge").toBeLessThanOrEqual(tolerance);
-  expect(Math.abs(body.getBoundingClientRect().bottom - clientBox(scroller).bottom), "the body ends at the horizontal scrollbar, or the bottom edge without one").toBeLessThanOrEqual(tolerance);
+  await expect(Math.abs(scrollerRect.bottom - edges.bottom), "the table scroller and its horizontal scrollbar sit on the viewport's bottom edge").toBeLessThanOrEqual(tolerance);
+  await expect(Math.abs(body.getBoundingClientRect().bottom - clientBox(scroller).bottom), "the body ends at the horizontal scrollbar, or the bottom edge without one").toBeLessThanOrEqual(tolerance);
 
   const headers = within(head).getAllByRole("columnheader");
-  const cells = within(within(body).getAllByRole("row")[0]!).getAllByRole("cell");
-  expect(cells).toHaveLength(headers.length);
-  headers.forEach((header, index) => {
+  const cells = within(within(body).getAllByRole("row")[0]).getAllByRole("cell");
+  await expect(cells).toHaveLength(headers.length);
+  for (const [index, header] of headers.entries()) {
     const column = header.getBoundingClientRect();
-    const cell = cells[index]!.getBoundingClientRect();
-    expect(Math.abs(column.left - cell.left), `column ${index + 1} header and body start together`).toBeLessThanOrEqual(tolerance);
-    expect(Math.abs(column.right - cell.right), `column ${index + 1} header and body end together`).toBeLessThanOrEqual(tolerance);
-  });
+    const cell = cells[index].getBoundingClientRect();
+    await expect(Math.abs(column.left - cell.left), `column ${index + 1} header and body start together`).toBeLessThanOrEqual(tolerance);
+    await expect(Math.abs(column.right - cell.right), `column ${index + 1} header and body end together`).toBeLessThanOrEqual(tolerance);
+  }
 }
 
 export const CatalogTableReachesEdges: Story = {
@@ -165,27 +167,27 @@ async function screenshotPixels(element: HTMLElement) {
     scale,
     color(x: number, y: number) {
       const index = (Math.floor((y - origin.top) * scale) * image.width + Math.floor((x - origin.left) * scale)) * 4;
-      return [data[index]!, data[index + 1]!, data[index + 2]!] as const;
+      return [data[index], data[index + 1], data[index + 2]] as const;
     },
   };
 }
 
-function codeRows(pre: HTMLElement) {
+async function codeRows(pre: HTMLElement) {
   const code = pre.querySelector("code");
-  expect(code, "the code viewport renders semantic code").not.toBeNull();
+  await expect(code, "the code viewport renders semantic code").not.toBeNull();
   return Array.from(code!.children) as HTMLElement[];
 }
 
 // D-20261129-037: a visible vertical line separates the line-number gutter from the code.
 async function expectGutterDivider(container: HTMLElement) {
   const pre = container.querySelector<HTMLElement>("pre");
-  expect(pre, "the catalog code renders in a code viewport").not.toBeNull();
+  await expect(pre, "the catalog code renders in a code viewport").not.toBeNull();
   const area = clientBox(pre!);
-  const rows = codeRows(pre!).filter((row) => {
+  const rows = (await codeRows(pre!)).filter((row) => {
     const rect = row.getBoundingClientRect();
     return rect.top >= area.top - tolerance && rect.bottom <= area.bottom + tolerance;
   });
-  expect(rows.length, "several numbered lines are visible").toBeGreaterThan(2);
+  await expect(rows.length, "several numbered lines are visible").toBeGreaterThan(2);
   const pixels = await screenshotPixels(pre!);
   const step = 1 / pixels.scale;
   const left = Math.max(...rows.map((row) => row.getBoundingClientRect().left)) + step;
@@ -194,9 +196,9 @@ async function expectGutterDivider(container: HTMLElement) {
     code.selectNodeContents(row.lastElementChild!);
     return code.getBoundingClientRect().left;
   })) - step;
-  const top = rows[0]!.getBoundingClientRect().top + step;
+  const top = rows[0].getBoundingClientRect().top + step;
   const bottom = rows.at(-1)!.getBoundingClientRect().bottom - step;
-  expect(right, "the gutter and the code have room between them").toBeGreaterThan(left);
+  await expect(right, "the gutter and the code have room between them").toBeGreaterThan(left);
   const counts = new Map<string, number>();
   for (let x = left; x <= right; x += step) {
     for (let y = top; y <= bottom; y += step) {
@@ -204,21 +206,23 @@ async function expectGutterDivider(container: HTMLElement) {
       counts.set(key, (counts.get(key) ?? 0) + 1);
     }
   }
-  const paper = [...counts.entries()].sort((first, second) => second[1] - first[1])[0]![0].split(",").map(Number);
-  const differs = (x: number, y: number) => pixels.color(x, y).reduce((sum, channel, index) => sum + Math.abs(channel - paper[index]!), 0) >= visibleDifference;
+  const paper = [...counts.entries()].sort((first, second) => second[1] - first[1])[0][0].split(",").map(Number);
+  const differs = (x: number, y: number) => pixels.color(x, y).reduce((sum, channel, index) => sum + Math.abs(channel - paper[index]), 0) >= visibleDifference;
   let divider = false;
   for (let x = left; x <= right && !divider; x += step) {
     let continuous = true;
     for (let y = top; y <= bottom && continuous; y += step) continuous = differs(x, y);
     divider = continuous;
   }
-  expect(divider, "an unbroken visible vertical line runs between the line numbers and the code").toBe(true);
+  await expect(divider, "an unbroken visible vertical line runs between the line numbers and the code").toBe(true);
 }
 
 export const CodeGutterHasDivider: Story = {
   render: () => <CatalogCode />,
   play: async ({ canvasElement }) => {
     await viewport();
+    await document.fonts.ready;
+    await frames();
     await expectGutterDivider(within(canvasElement).getByRole("region"));
     await expectGutterDivider(await expand(canvasElement));
   },
@@ -228,22 +232,22 @@ export const CodeGutterHasDividerDark: Story = { ...CodeGutterHasDivider, global
 // D-20261129-037: the code area has a little inner padding above the first line and below the last line.
 async function expectInnerVerticalPadding(container: HTMLElement) {
   const pre = container.querySelector<HTMLElement>("pre");
-  expect(pre, "the catalog code renders in a code viewport").not.toBeNull();
-  const rows = codeRows(pre!);
-  // CodeViewport scrolls smoothly; measure the settled positions.
+  await expect(pre, "the catalog code renders in a code viewport").not.toBeNull();
+  const rows = await codeRows(pre!);
+  // CodeText scrolls smoothly; measure the settled positions.
   pre!.scrollTo({ top: 0, behavior: "instant" });
   await frames();
-  const top = rows[0]!.getBoundingClientRect().top - clientBox(pre!).top;
-  expect(top, "space above the first line inside the code area").toBeGreaterThanOrEqual(minimumCodePadding);
-  expect(top, "the space above the first line stays small").toBeLessThanOrEqual(maximumCodePadding);
+  const top = rows[0].getBoundingClientRect().top - clientBox(pre!).top;
+  await expect(top, "space above the first line inside the code area").toBeGreaterThanOrEqual(minimumCodePadding);
+  await expect(top, "the space above the first line stays small").toBeLessThanOrEqual(maximumCodePadding);
   pre!.scrollTo({ top: pre!.scrollHeight, behavior: "instant" });
   await frames();
   const bottom = clientBox(pre!).bottom - rows.at(-1)!.getBoundingClientRect().bottom;
-  expect(bottom, "space below the last line inside the code area").toBeGreaterThanOrEqual(minimumCodePadding);
-  expect(bottom, "the space below the last line stays small").toBeLessThanOrEqual(maximumCodePadding);
+  await expect(bottom, "space below the last line inside the code area").toBeGreaterThanOrEqual(minimumCodePadding);
+  await expect(bottom, "the space below the last line stays small").toBeLessThanOrEqual(maximumCodePadding);
 }
 
-export const CodeViewportHasInnerVerticalPadding: Story = {
+export const CodeTextHasInnerVerticalPadding: Story = {
   render: () => <CatalogCode />,
   play: async ({ canvasElement }) => {
     await viewport();
@@ -254,7 +258,7 @@ export const CodeViewportHasInnerVerticalPadding: Story = {
 
 async function expectNoTooltip(reason: string) {
   await new Promise<void>((resolve) => setTimeout(resolve, quietWindow));
-  expect(within(document.body).queryByRole("tooltip"), reason).not.toBeInTheDocument();
+  await expect(within(document.body).queryByRole("tooltip"), reason).not.toBeInTheDocument();
 }
 
 // D-20261129-035/-038: focus restored after leaving the expanded view does not reopen the Expand tooltip;
@@ -270,12 +274,12 @@ export const CloseRestoresExpandFocusWithoutTooltip: Story = {
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(expandButton, "Close returns focus to Expand").toHaveFocus());
     await expectNoTooltip("restored focus does not reopen the Expand tooltip");
-    expect(expandButton).toHaveFocus();
+    await expect(expandButton).toHaveFocus();
 
     const started = performance.now();
     await page.elementLocator(expandButton).hover();
     await within(document.body).findByRole("tooltip", { name: "Expand" }, { timeout: 4 * tooltipDelay });
-    expect(performance.now() - started, "a fresh hover waits for the shared tooltip delay").toBeGreaterThanOrEqual(tooltipDelay - timerJitter);
+    await expect(performance.now() - started, "a fresh hover waits for the shared tooltip delay").toBeGreaterThanOrEqual(tooltipDelay - timerJitter);
   },
 };
 
@@ -289,12 +293,12 @@ export const BackRestoresExpandFocusWithoutTooltip: Story = {
     const expandButton = within(canvasElement).getByRole("button", { name: "Expand" });
     const dialog = await expand(canvasElement);
     await browserUserEvent.keyboard("{Tab}");
-    expect(dialog.contains(document.activeElement), "Tab moves focus within the expanded view").toBe(true);
+    await expect(dialog.contains(document.activeElement), "Tab moves focus within the expanded view").toBe(true);
     window.history.back();
     await waitFor(() => expect(within(document.body).queryByRole("dialog")).not.toBeInTheDocument());
     await waitFor(() => expect(expandButton, "Back returns focus to Expand").toHaveFocus());
     await expectNoTooltip("focus restored after Back does not reopen the Expand tooltip");
-    expect(expandButton).toHaveFocus();
+    await expect(expandButton).toHaveFocus();
   },
 };
 
@@ -335,9 +339,9 @@ export const TooltipStaysQuietWhenAnyDialogRestoresFocus: Story = {
     await expectNoTooltip("focus restored after Escape does not show the tooltip");
 
     await browserUserEvent.keyboard("{Shift>}{Tab}{/Shift}");
-    expect(within(canvasElement).getByRole("button", { name: "Refresh" })).toHaveFocus();
+    await expect(within(canvasElement).getByRole("button", { name: "Refresh" })).toHaveFocus();
     await browserUserEvent.keyboard("{Tab}");
-    expect(details).toHaveFocus();
+    await expect(details).toHaveFocus();
     await body.findByRole("tooltip", { name: "Open the run details" }, { timeout: 4 * tooltipDelay });
   },
 };
@@ -361,7 +365,7 @@ export const ArrowKeyFocusShowsTooltip: Story = {
     // Only the arrow-key move to Italic is under test; how Bold got focus does not matter.
     query.getByRole("button", { name: "Bold" }).focus();
     await browserUserEvent.keyboard("{ArrowRight}");
-    expect(query.getByRole("button", { name: "Italic" }), "the arrow key moves focus along the toolbar").toHaveFocus();
+    await expect(query.getByRole("button", { name: "Italic" }), "the arrow key moves focus along the toolbar").toHaveFocus();
     await within(document.body).findByRole("tooltip", { name: "Italic" }, { timeout: 4 * tooltipDelay });
   },
 };
@@ -382,10 +386,10 @@ export const ConsumerFocusShowsTooltip: Story = {
     // Park the real pointer off the trigger so only focus can open the tooltip.
     await page.elementLocator(query.getByText("Runs refresh every five minutes.")).hover();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    expect(document.activeElement, "nothing is focused before the consumer moves focus").toBe(document.body);
+    await expect(document.activeElement, "nothing is focused before the consumer moves focus").toBe(document.body);
     const refresh = query.getByRole("button", { name: "Refresh runs" });
     refresh.focus();
-    expect(refresh).toHaveFocus();
+    await expect(refresh).toHaveFocus();
     await within(document.body).findByRole("tooltip", { name: "Refresh runs" }, { timeout: 4 * tooltipDelay });
   },
 };

@@ -7,8 +7,11 @@ push hook.
 |---|---|---|
 | Ready pull request | `docs`: `git diff --check` | `fast`: `pnpm run verify:fast` |
 | Local push hook | `docs`: `git diff --check` | `verify`: `pnpm run verify` |
-| Push to `main` | `docs`: `git diff --check` | `verify`: `pnpm run verify` |
+| Nightly on `main` | `verify` unless unchanged | `verify` unless unchanged |
 | `workflow_dispatch` | `docs` and `verify` | `docs` and `verify` |
+
+The hosted workflow runs these as steps of the single `aggregate` job, which
+also provides the required aggregate check. The step ids match the table names.
 
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
@@ -19,15 +22,29 @@ documents through headless Chromium's real PDF path.
 
 `pnpm run lint` uses `.oxlintrc.json` and the `oxlint-tsgolint` backend.
 The configuration preserves the previous lint rules except the two React Compiler
-configuration guards documented beside their exemption. It adds 12 type-aware
-rules; [the remaining recommended rules](https://github.com/dprb-work/ui-lib/issues/134)
-are a separate change, not part of this tool migration.
+configuration guards documented beside their exemption. It enforces all 23
+additional type-aware rules from `recommendedTypeChecked` as errors in TypeScript
+files, including unit tests and Storybook stories.
 
 A ready pull request never runs the browser-backed `verify` on the hosted
 runner. Unknown, malformed or empty change sets select `fast` there and the full
-`verify` in the local push hook. Push to `main` keeps the full `verify` as the
-post-merge check. Draft pull requests skip application verification and do not
-satisfy the aggregate check.
+`verify` in the local push hook. Pushes to `main` start no hosted workflow.
+Draft pull requests start no hosted jobs. Their skipped
+`aggregate` status is metadata, not verification of the selected checks.
+
+## Nightly verification
+
+CI is scheduled for 03:17 UTC. It skips `verify` only when the previous scheduled
+run on `main` succeeded on the same commit. A first run, changed commit, failed
+run or cancellation requires full verification. Manual runs do not count.
+The aggregate reads `main` again before accepting either result.
+
+The separate Nightly watch workflow runs at 20:37 UTC. It fails if the latest
+scheduled CI run on `main` has not passed or no run started in the past 40 hours.
+The window allows for delayed GitHub schedules. GitHub sends [scheduled workflow
+notifications](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+to the last person who edited each cron expression. If GitHub stops scheduling
+both workflows, neither can report the outage.
 
 ## ContentBlock print checks
 
@@ -130,8 +147,10 @@ for cooldown, grouping, and default-branch behavior.
 Enable the routed hook once per clone:
 
 ```bash
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 ```
+
+`soul-lfs install` chains the Git LFS `pre-push` dispatcher into the hook path, so the LFS hook runs alongside the routed check.
 
 `.githooks/pre-push` runs `scripts/ci-local.mjs`. It plans the commit's changes
 against `origin/main` and runs the selected check on `HEAD`. It refuses a push
@@ -139,7 +158,7 @@ whose outgoing commit is not `HEAD` or whose checkout has uncommitted changes.
 Without `origin/main` it runs the full `verify`.
 
 Before either tier, the hook runs the destination-scoped private-information
-scan. The existing hosted `plan` job provisions the same pinned scanner for its
+scan. The hosted `aggregate` job provisions the same pinned scanner for its
 guard tests and scans PR titles and descriptions on pull-request events.
 See [private-information scanning](security.md) for setup, rules, and limits.
 
@@ -147,10 +166,11 @@ See [private-information scanning](security.md) for setup, rules, and limits.
 
 Pull-request title and description edits do not trigger verification: a newer
 skipped run can shadow the required check for the same head and block merging.
-Ready-for-review and converted-to-draft transitions still run the normal route.
+Marking a pull request ready runs the selected checks on its current head.
+Converting it to draft skips the job before runner allocation.
 After correcting a title or retargeting a base branch, push a new commit to
 refresh verification; edits alone do not re-evaluate the previous result.
 
-The aggregate requires the selected check to succeed for the current pull
-request head and base, or the current `main` head. Skipped or stale checks do
-not count as a successful run.
+For a ready pull request, the aggregate requires the selected check to succeed
+for the current head and base. Scheduled runs require the current `main` head.
+Skipped or stale selected checks do not count as successful verification.

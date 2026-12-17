@@ -10,7 +10,7 @@ This file holds only ui-lib's own rules; the general code and style rules are in
 
 ```bash
 corepack pnpm install
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 corepack pnpm run verify
 corepack pnpm run build
 corepack pnpm run dev

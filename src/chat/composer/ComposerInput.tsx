@@ -3,11 +3,13 @@ import {
   type Ref,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 
+import { cn } from "../../cn";
 import { TextareaInput } from "../../components/Inputs";
 
 export type ComposerCommand = {
@@ -47,6 +49,8 @@ type Completion = {
   end: number;
   kind: "command" | "skill";
 };
+
+const resizeDurationMs = 120;
 
 function completionsFor(
   value: string,
@@ -110,6 +114,8 @@ export function ComposerInput({
 }: ComposerInputProps) {
   const listboxId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const previousHeight = useRef<number | null>(null);
+  const resizeAnimation = useRef<Animation | null>(null);
   const [cursor, setCursor] = useState(value.length);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
@@ -119,6 +125,39 @@ export function ComposerInput({
   );
   useImperativeHandle(inputRef, () => textarea.current!, []);
   const visible = open && completions.length > 0;
+
+  useLayoutEffect(() => {
+    const element = textarea.current;
+    if (!element) return;
+    const previous = resizeAnimation.current;
+    const time = previous?.currentTime ?? null;
+    const running = previous?.playState === "running";
+    const from = running ? element.getBoundingClientRect().height : previousHeight.current;
+    previous?.cancel();
+    const height = element.getBoundingClientRect().height;
+    const unchanged = previousHeight.current === height;
+    previousHeight.current = height;
+    if (from === null || from === height) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reducedMotion.matches) return;
+
+    // Native field sizing owns resting height; repeated keystrokes keep the same timeline.
+    const animation = unchanged && running && previous ? previous : element.animate(
+      [{ height: `${from}px` }, { height: `${height}px` }],
+      { duration: resizeDurationMs, easing: "ease-out" },
+    );
+    if (animation === previous) {
+      animation.play();
+      animation.currentTime = time;
+    }
+    resizeAnimation.current = animation;
+    const cancel = () => animation.cancel();
+    reducedMotion.addEventListener("change", cancel);
+    return () => reducedMotion.removeEventListener("change", cancel);
+  }, [value]);
+
+  useLayoutEffect(() => () => resizeAnimation.current?.cancel(), []);
 
   function updateValue(next: string, nextCursor: number) {
     onValueChange(next);
@@ -199,7 +238,7 @@ export function ComposerInput({
         onKeyDown={keyDown}
         disabled={disabled}
         placeholder={placeholder}
-        className={className}
+        className={cn("block min-h-0 max-h-[min(14rem,30dvh)] py-2 text-base leading-6 [scrollbar-gutter:stable]", className)}
         aria-describedby={ariaDescribedBy}
         aria-autocomplete="list"
         aria-controls={visible ? listboxId : undefined}

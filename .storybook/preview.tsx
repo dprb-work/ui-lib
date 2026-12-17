@@ -9,11 +9,16 @@ import { initializeStorybookThemeState, isResolvedTheme } from "./storybook-them
 
 initializeStorybookThemeState();
 
+function themeFromGlobals(globals: unknown) {
+  if (!globals || typeof globals !== "object" || !("theme" in globals)) return null;
+  return isResolvedTheme(globals.theme) ? globals.theme : null;
+}
+
 const withSystemTheme: Decorator = (Story, context) => {
   const themeParameters = context.parameters?.themes as { themeOverride?: unknown } | undefined;
   const themeOverride = isResolvedTheme(themeParameters?.themeOverride) ? themeParameters.themeOverride : null;
-  const storyTheme = isResolvedTheme(context.storyGlobals?.theme) ? context.storyGlobals.theme : null;
-  const userTheme = isResolvedTheme(context.userGlobals?.theme) ? context.userGlobals.theme : null;
+  const storyTheme = themeFromGlobals(context.storyGlobals);
+  const userTheme = themeFromGlobals(context.userGlobals);
   return (
     <StorybookThemeSync
       themeOverride={themeOverride}

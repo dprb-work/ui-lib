@@ -1,0 +1,5 @@
+/* A red or blue channel identifies the destination; green distinguishes the caption. */
+[data-morph-drawing] circle { fill: blue; }
+[data-morph-key] { fill: cyan; }
+[role="dialog"] [data-morph-drawing] circle { fill: red; }
+[role="dialog"] [data-morph-key] { fill: yellow; }

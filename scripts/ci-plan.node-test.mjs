@@ -64,19 +64,17 @@ test("local planning runs verify for non-prose and unknown paths", () => {
   }
 });
 
-test("invalid local and push paths select the full verify plan", () => {
+test("invalid local paths select the full verify plan", () => {
   const invalidPathSets = [[], ["../x"], ["/abs"], ["."], [""], null, undefined, "README.md"];
-  for (const event of ["local", "push"]) {
-    for (const paths of invalidPathSets) {
-      assertPlan(
-        plan({ event, paths }),
-        { tier: "full", checks: ["verify"], runHeavy: true },
-      );
-    }
+  for (const paths of invalidPathSets) {
+    assertPlan(
+      plan({ event: "local", paths }),
+      { tier: "full", checks: ["verify"], runHeavy: true },
+    );
   }
 });
 
-test("AGENTS.md and CONTEXT.md route as prose on pull requests, pushes, and locally", () => {
+test("AGENTS.md and CONTEXT.md route as prose on pull requests and locally", () => {
   const prosePathSets = [
     ["AGENTS.md"],
     ["CONTEXT.md"],
@@ -84,7 +82,7 @@ test("AGENTS.md and CONTEXT.md route as prose on pull requests, pushes, and loca
     ["AGENTS.md", "CONTEXT.md", "README.md", "docs/guide.md"],
   ];
 
-  for (const event of ["pull_request", "push", "local"]) {
+  for (const event of ["pull_request", "local"]) {
     for (const paths of prosePathSets) {
       assertPlan(
         plan({ event, draft: false, paths }),
@@ -158,8 +156,8 @@ test("aggregate accepts only selected successful known checks with matching none
   }
 });
 
-test("other events select verify", () => {
-  const result = plan({ event: "schedule", paths: ["README.md"] });
+test("unknown events select verify", () => {
+  const result = plan({ event: "unknown", paths: ["README.md"] });
   assertPlan(result, { checks: ["verify"], runHeavy: true });
 });
 

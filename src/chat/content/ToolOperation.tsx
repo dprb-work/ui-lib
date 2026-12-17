@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { CodeViewport } from "../../components/CodeViewport";
 import { ActivityStatus, type OperationState } from "./ActivityStatus";
 import { ChatBlock } from "./ChatBlock";
 import type { CodeLanguage } from "./CodeLanguageIcon";
@@ -27,12 +26,14 @@ function ToolOperationText({
   text,
   label,
   active,
-  children,
+  language,
+  streaming,
 }: {
   text: string;
   label: string;
   active: boolean;
-  children?: ReactNode;
+  language?: string;
+  streaming?: boolean;
 }) {
   const { wrapText } = useChatPresentation();
   const viewport = useRef<HTMLPreElement>(null);
@@ -48,7 +49,10 @@ function ToolOperationText({
   }, [text, active, following]);
 
   return (
-    <CodeViewport
+    <CodeText
+      code={text || " "}
+      language={language}
+      streaming={streaming}
       wrap={wrapText}
       ref={viewport}
       aria-label={label}
@@ -59,9 +63,7 @@ function ToolOperationText({
           element.scrollHeight - element.clientHeight - element.scrollTop < 1,
         );
       }}
-    >
-      {children ?? <CodeText code={text || " "} />}
-    </CodeViewport>
+    />
   );
 }
 
@@ -92,13 +94,13 @@ export function ToolOperation({
       expansion="scroll"
     >
       {inputContent === undefined ? (
-        <ToolOperationText text={operation.input} label="Input" active={active}>
-          <CodeText
-            code={operation.input || " "}
-            language={operation.language ?? ""}
-            streaming={streamingInput}
-          />
-        </ToolOperationText>
+        <ToolOperationText
+          text={operation.input}
+          label="Input"
+          active={active}
+          language={operation.language}
+          streaming={streamingInput}
+        />
       ) : (
         <div aria-label="Input">{inputContent}</div>
       )}

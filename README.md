@@ -12,7 +12,7 @@ The base entry point contains controls and interaction primitives:
 - `Checkbox`, `Switch`, `SegmentedControl`
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `NativeSelect`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
-- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `CodeViewport`
+- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `PortalProvider`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
@@ -207,10 +207,12 @@ role itself, or redeclare its relationship there. Dark theme values are scoped
 to `.dark` or `[data-theme="dark"]`; override that scope's canonical roles when
 customizing dark colors. Portalled content follows its portal container's scope.
 
-Chart.js still reads `--ui-chart-accent`, `--ui-chart-surface`,
-`--ui-chart-muted` and `--ui-chart-foreground` from the document root.
-Their defaults reference the canonical accent, surface, muted-foreground and
-foreground roles; the grid reads `--color-ui-border`.
+Chart colors use `--ui-chart-accent`, `--ui-chart-muted` and
+`--ui-chart-foreground` from the document root. Their defaults reference the
+canonical accent, muted-foreground and foreground roles; the grid reads
+`--color-ui-border`. `ChartPalette.surface` and `--ui-chart-surface` remain
+accepted palette inputs, but chart point markers use the series color rather
+than the surface color.
 Keep chart palette overrides as named root properties passed through `palette`;
 saved per-slot colors remain consumer-owned. This migration does not add
 scoped chart theme resolution or change saved values.
@@ -220,18 +222,34 @@ Blue, Amber, Violet, Rose, Magenta, Pearl and Copper in dark; `600` and `750`
 for Green, Amber and Blue; and `50` and `950` for Green, Amber and Blue.
 `--color-ui-series-1..10` follow this order: Blue, Amber, Green, Violet, Rose, Olive,
 Cyan, Magenta, Copper and Pearl. Utilities include `bg-ui-series-1` and `stroke-ui-series-1`.
-`MultiSeriesLineChart` plots one or more line series using `--color-ui-series-1..10`
-in order (wrapping modulo 10), pairs them with a neutral-text legend, and switches
-between the `Graph` and `Values` tabs using the shared full-width `Tabs` control.
-Import `MultiSeriesLinePlot` when a consumer needs the legend and canvas without
-the view tabs (for example compact sidebar previews or maximized dialogs).
-`StackedBarChart` and `StackedBarPlot` take the same props and stack the series
-per label as bars, with exact values on hover and in the `Values` tab.
-Pass `timestamps` (epoch milliseconds, one per label) to either tabbed chart to show
-the time-range presets `Last 24 hours`, `Last week` (7 days) and `Last month` (30 days),
-plus `All` when the data reaches further back. Both tabs show the selected range, which is
-anchored at the latest timestamp rather than the wall clock; `defaultTimeRange` picks
-the initial preset (default: the widest). Custom ranges and zoom are out of scope.
+`MultiSeriesLineChart` uses `--color-ui-series-1..10` in order (wrapping modulo 10),
+with a neutral-text legend. Connected lines have no resting point markers;
+hovering an x position reveals its points without requiring a hit on a point.
+Isolated values always show a dot, including single-value ranges and values
+separated from their neighbors by null gaps.
+It composes `ContentBlock`: the footer contains chart/data, copy, and expand actions.
+`MultiSeriesLinePlot` provides the legend and canvas without a container or controls.
+`StackedBarChart` and `StackedBarPlot` stack series per label and place the legend below the plot.
+Both chart compositions expose exact values on hover and through the footer's data action.
+Pass `timestamps` (epoch milliseconds, one per label) to enable a footer range menu:
+`1M` (30 days), `1W` (7 days), `1D` (24 hours), then `All` when the data reaches further back.
+The graph and table share the selected range, anchored at the latest timestamp rather than the wall clock.
+`defaultTimeRange` picks the initial preset (default: the widest). Range and view state survive expansion.
+`view`, `defaultView`, and `onViewChange` retain their controlled/uncontrolled behavior.
+The former tab presentation props (`tabsAriaLabel`, `tabsClassName`, `tabListClassName`,
+`tabTriggerClassName`, `tabPanelClassName`) are removed with the top tabs.
+Custom ranges and pagination are out of scope.
+
+Chat `ChartOutput` line charts follow the same resting and hover behavior.
+Set `markers={true}` to show all their points. In an `AssistantMarkdown` chart
+directive, use `markers="true"` (or a bare `markers` attribute) to opt in;
+omit it or use `markers="false"` for the default:
+
+```markdown
+::chart{title="Latency" type="line" unit="ms" points='[{"label":"Mon","value":42},{"label":"Tue","value":18}]' markers="true"}
+```
+
+The marker setting does not change bar charts or the exact values table.
 Use `StatusMessage` for icon-plus-text status feedback. `StatusPanel` owns the gap between its
 optional icon and title, and input error messages own their decorative error
 icon. These components use the shared `--spacing-ui-icon-text` theme token through
@@ -265,8 +283,7 @@ would remove the exception.
 When a button belongs to an input (search, composer send or filter action),
 match its height exactly to the input, using the smaller of the two sizes.
 Keep this sizing in the shared controls rather than independent consumer values.
-The trailing-slot and input-height ghost-button contract is owned by
-[ui-lib#105](https://github.com/dprb-work/ui-lib/issues/105).
+Composer recording actions use the same size as the normal Send button.
 
 Keep page titles. Do not add explanatory subheadings under them, status or hint
 text beside buttons, or option descriptions unless the option is ambiguous
@@ -380,18 +397,27 @@ instead when the existing Radix-backed picker and its `onValueChange` API is nee
 `ContentBlock` is the container for charts, images, diagrams, tables, code, logs,
 and embedded pages. It draws a rounded box with the content viewport on top and
 a caption bar at the bottom: the content-type `icon`, the optional `title`, and
-`metadata` on the left, the content actions and Expand/Close on the right. `label` names the region and
-the expanded dialog. The container owns every control and renders it as an
-icon button with a tooltip; content declares `actions` (`kind: "button"` with
-`icon`, `onSelect`, optional `pressed` and `disabled`, or `kind: "copy"` with
-`text`). Inline, the block is at most 80% of the viewport height and the content
+`metadata` on the left, the content controls, actions and Expand/Close on the right.
+`label` names the region and the expanded dialog. The container renders fixed
+`actions` as icon buttons with tooltips (`kind: "button"` with `icon`, `onSelect`,
+optional `pressed` and `disabled`, or `kind: "copy"` with `text`).
+Use optional `controls` for content-specific footer UI before those actions.
+Pass a node for identical controls in both presentations, or `(mode: "inline" | "fullscreen") => ReactNode`
+when the controls differ. Keep content-specific state in the composition, outside the container.
+Omitting `controls` preserves the existing footer.
+Inline, the block is at most 80% of the viewport height and the content
 owns its scrolling; the wheel never zooms. `expansion` adds an Expand control
-that opens the same box as a modal overlay of 90% by 90% (full screen
-below 640px) with Close in its place; Escape, a click outside, Close, or the
+that centers the same box in the window. It fits the content up to 90% of the
+window in each dimension, or the whole window below 640px. The panel reserves
+at least 20rem for controls when space permits. Zoomable charts grow at their
+inline aspect ratio. Close replaces Expand; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
-padding. The dialog uses a subtle zoom-in/out animation,
-disabled under reduced motion. With `expansion="zoom"` (charts, diagrams),
+padding. The frame and caption morph between the inline and expanded positions;
+only the destination content and caption appear during the move. Each scales
+to fit without stretching or overlapping the other.
+The backdrop fades independently while the page stays still. Reduced motion or
+missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),
 Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
 Zoom out are mutually exclusive toggles: select a direction, then click the
 content to zoom at that point; select the active toggle again to turn click zoom
@@ -412,13 +438,20 @@ Printing uses the inline content and caption, even when the block is expanded.
 The printed block has no viewport height cap, scroll clipping, or content controls.
 Consumers do not need a separate print renderer or expansion state.
 
-`CodeViewport` accepts native `pre` props, including `ref`, and a `wrap` boolean.
-Its scroll container spans the available width. The consumer owns preferences,
-syntax highlighting, line numbers, and streaming behavior.
+Chat `CodeText` renders highlighted code and owns its scroll viewport. It accepts
+native `pre` props, including `ref`, and a `wrap` boolean (default `false`).
+Use it without a `ContentBlock` when you only need the code view.
 
-Chat `CodeBlock`, `CodeText`, file excerpts, and tool text always show
-lower-contrast line numbers drawn by CSS, outside selected and copied text.
-`startLine` changes the first number (default `1`); the `lineNumbers` boolean is
+`CodeBlock` adds a caption, copy action, and expansion. Pass `code` for source
+text or `data` for safely serialized JSON, not both. JSON handles circular
+references and bigint values; `filename` overrides the caption.
+For a file excerpt, pass `path`, optional `startLine`, `endLine`, and `revision`,
+and either `href` or `onNavigate`. The callback receives the path, starting line,
+and revision; the consumer owns navigation. Chat presentation controls wrapping.
+
+`CodeBlock`, `CodeText`, and tool text show lower-contrast line numbers drawn by
+CSS, outside selected and copied text. `startLine` changes the first number
+(default `1`); the `lineNumbers` boolean is
 removed. Chart/data actions retain their inline viewport height and show the
 destination view's icon without a persistent pressed state. Chat chart tables
 keep their headers above the vertically scrolling body; an outer horizontal
@@ -490,11 +523,42 @@ Keep unchanged message objects and renderer callbacks stable so streaming update
 skip historical message rendering. Replace a message object when its content changes.
 `ChatMessageContent` composes rich text, reasoning, attachments, and tool content.
 
-`ComposerFrame`, `ComposerInput`, `ComposerSubmitButton`, and `ModelControls`
-accept controlled values and callbacks. `ModelControls` owns its reasoning
-slider. The application owns drafts, submission, model options, permission
-checks, and session lifecycle.
+`ComposerFrame`, `ComposerInput`, `ComposerRecordingBar`, `ComposerSubmitButton`,
+and `ModelControls` accept controlled values and callbacks. `ModelControls` owns
+its reasoning slider. The application owns drafts, submission, model options,
+permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
+
+`ComposerInput` starts at one line with `1rem` text, grows with its content up to
+`min(14rem, 30dvh)`, then scrolls. Height changes animate briefly without
+per-frame JavaScript; reduced motion skips or cancels that animation. Applications
+own bottom docking so growth moves upward rather than moving the action row down.
+Give the input an accessible label, which may be visually hidden. The action row
+keeps `0.5rem` of space below the input divider.
+
+Use `ComposerFrame.footer` to replace the normal controls/actions row with
+`ComposerRecordingBar` during recording. The bar accepts `waveform` content,
+`onDiscard`, `onTranscribe`, and optional `disabled` and `className` props.
+Stop calls `onDiscard`; Send calls `onTranscribe`, not the form's submit handler.
+The library never requests microphone access or calls a transcription provider.
+Waveform content is scaled to half its height within the action height, giving
+a full-height waveform `0.5rem` of clearance above and below. Its wrapper adds
+`0.5rem` of left padding and grows to fill the recording row beside the
+fixed-size Stop/Send group. The supplied waveform renderer owns its artwork
+sizing; the bar does not modify SVG attributes. The sample renderer preserves
+its phone proportions and stretches horizontally on desktop with fixed-width
+strokes.
+
+In the normal row, group a default-size ghost mic `IconButton` and
+`ComposerSubmitButton` with `className="flex items-center gap-2"` in `actions`.
+The normal row uses a two-column grid; the recording row uses flex layout.
+Both keep top-aligned actions so mic/Stop and Send retain their positions when
+the model controls wrap. Keep the input mounted and
+set `submitOnEnter={false}` during recording. Append the returned transcript to
+the draft without sending a message. The bar focuses Stop when it mounts;
+after discard or transcription, return focus to the mounted message input
+through `ComposerInput.inputRef`. The Composer stories use a fixed sample
+transcript; they do not capture audio.
 
 `ComposerSubmitButton` delegates its busy spinner to `Button`; it does not add
 a second spinner. While running, hover or keyboard focus reveals the available
@@ -512,6 +576,8 @@ corepack pnpm run dev
 ```
 
 Storybook is the component catalog and browser verification surface.
+
+When Storybook is reached through a reverse proxy, set `STORYBOOK_ALLOWED_HOSTS` to a comma-separated list of host names that the dev server accepts, and `STORYBOOK_HMR_CLIENT_PORT` to the external port the browser uses for the HMR socket. Unset, Storybook keeps Vite's loopback-only defaults.
 
 The Tooltip reduced-motion story loads Vitest's browser context only when its
 hidden play function runs. The static catalog does not require a Vitest runner.
@@ -550,7 +616,7 @@ Preserve controlled and uncontrolled values, native form behavior, refs, labels,
 ```bash
 corepack pnpm run verify
 corepack pnpm run build
-git config core.hooksPath .githooks
+soul-lfs install --repo . --hooks .githooks
 ```
 
 `verify` runs the base dependency and dead-code checks, type-aware Oxlint, strict TypeScript 7, unit tests,

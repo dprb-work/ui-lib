@@ -60,7 +60,7 @@ function splitPatchLines(lines: DiffLine[]): SplitRow[] {
   const rows: SplitRow[] = [];
   let index = 0;
   while (index < lines.length) {
-    const line = lines[index]!;
+    const line = lines[index];
     if (line.kind === "context") {
       rows.push({ index, left: line, right: line });
       index++;
@@ -69,7 +69,7 @@ function splitPatchLines(lines: DiffLine[]): SplitRow[] {
       const removed: DiffLine[] = [];
       const added: DiffLine[] = [];
       while (index < lines.length) {
-        const change = lines[index]!;
+        const change = lines[index];
         if (change.kind === "remove") removed.push(change);
         else if (change.kind === "add") added.push(change);
         else break;

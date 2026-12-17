@@ -50,26 +50,26 @@ const meta = {
     await page.viewport(args.width, 844);
     const doc = canvasElement.ownerDocument;
     const rootStyle = getComputedStyle(canvasElement);
-    expect(getComputedStyle(doc.body).display, "The actual centered host profile must be active").toBe("flex");
+    await expect(getComputedStyle(doc.body).display, "The actual centered host profile must be active").toBe("flex");
     const rem = Number.parseFloat(getComputedStyle(doc.documentElement).fontSize);
-    expect(Number.parseFloat(rootStyle.paddingLeft)).toBe(rem);
-    expect(Number.parseFloat(rootStyle.paddingRight)).toBe(rem);
+    await expect(Number.parseFloat(rootStyle.paddingLeft)).toBe(rem);
+    await expect(Number.parseFloat(rootStyle.paddingRight)).toBe(rem);
     const layout = canvasElement.querySelector<HTMLElement>(":scope > *")!;
     const rect = layout.getBoundingClientRect();
-    expect(doc.documentElement.clientWidth).toBe(args.width);
-    expect(doc.documentElement.scrollWidth, `${args.example} must not overflow the ${args.width}px page`).toBeLessThanOrEqual(args.width);
-    expect(rect.left, "The example must not be clipped on the left").toBeGreaterThanOrEqual(0);
-    expect(rect.right, "The example must not be clipped on the right").toBeLessThanOrEqual(args.width);
+    await expect(doc.documentElement.clientWidth).toBe(args.width);
+    await expect(doc.documentElement.scrollWidth, `${args.example} must not overflow the ${args.width}px page`).toBeLessThanOrEqual(args.width);
+    await expect(rect.left, "The example must not be clipped on the left").toBeGreaterThanOrEqual(0);
+    await expect(rect.right, "The example must not be clipped on the right").toBeLessThanOrEqual(args.width);
     if (args.width === 1440) {
       const authoredRem = args.example === "inputs" || args.example === "binary" ? 24 : 34;
-      expect(Math.abs(rect.width - authoredRem * rem), "Preserve the existing desktop composition width").toBeLessThanOrEqual(1);
+      await expect(Math.abs(rect.width - authoredRem * rem), "Preserve the existing desktop composition width").toBeLessThanOrEqual(1);
     }
     if (args.example === "tabs") {
       const tablist = within(canvasElement).getByRole("tablist");
       const parent = tablist.parentElement!;
       const parentStyle = getComputedStyle(parent);
       const innerWidth = parent.clientWidth - Number.parseFloat(parentStyle.paddingLeft) - Number.parseFloat(parentStyle.paddingRight);
-      expect(Math.abs(tablist.getBoundingClientRect().width - innerWidth), "The tab group fills its containing content width").toBeLessThanOrEqual(1);
+      await expect(Math.abs(tablist.getBoundingClientRect().width - innerWidth), "The tab group fills its containing content width").toBeLessThanOrEqual(1);
     }
   },
 } satisfies Meta<LayoutArgs>;

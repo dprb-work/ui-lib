@@ -87,7 +87,8 @@ describe("retained consumer behavior", () => {
   });
 
   test("ModelControls still exposes reasoning choices and respects disabled state", async () => {
-    const onReasoningChange = vi.fn();
+    const changeComplete = Promise.resolve();
+    const onReasoningChange = vi.fn(() => changeComplete);
     const props = {
       value: "review",
       options: [{ value: "review", label: "Review model" }],
@@ -101,8 +102,9 @@ describe("retained consumer behavior", () => {
     const { rerender } = render(<chat.ModelControls {...props} />);
     const slider = screen.getByRole("slider", { name: "Reasoning level" });
     expect(slider).toHaveAttribute("aria-valuetext", "Low");
-    await act(async () => {
+    await act(() => {
       fireEvent.change(slider, { target: { value: "1" } });
+      return changeComplete;
     });
     expect(onReasoningChange).toHaveBeenCalledWith("high");
 

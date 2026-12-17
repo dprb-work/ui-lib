@@ -9,6 +9,10 @@ export {
   type ComposerSkill,
 } from "./composer/ComposerInput";
 export {
+  ComposerRecordingBar,
+  type ComposerRecordingBarProps,
+} from "./composer/ComposerRecordingBar";
+export {
   ComposerSubmitButton,
   type ComposerSubmitButtonProps,
 } from "./composer/ComposerSubmitButton";

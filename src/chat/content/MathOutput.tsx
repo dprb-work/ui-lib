@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import katex from "katex";
+import { katexOptions } from "./katex-options";
 export type MathOutputProps = {
   tex: string;
   displayMode?: boolean;
@@ -16,10 +17,7 @@ export function MathOutput({
         html: katex.renderToString(tex, {
           displayMode,
           throwOnError: true,
-          trust: false,
-          strict: "error",
-          maxExpand: 1000,
-          maxSize: 20,
+          ...katexOptions,
         }),
       };
     } catch (error) {

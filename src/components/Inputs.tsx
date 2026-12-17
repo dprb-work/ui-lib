@@ -134,7 +134,6 @@ export function TextareaInput({
           aria-describedby={description || undefined}
           aria-invalid={error ? true : ariaInvalid}
           className={cn(
-            "resize-none",
             appearance === "subtle" ? textareaSubtleClasses : textareaDefaultClasses,
             className,
           )}

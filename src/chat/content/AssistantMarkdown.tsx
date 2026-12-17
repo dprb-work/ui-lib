@@ -85,7 +85,6 @@ function MdcTabs({ children, label }: { children: ReactNode; label: string }) {
       value={tabs.some((tab) => tab.value === selected) ? selected : "0"}
       onValueChange={setSelected}
       className="min-w-0"
-      listClassName="flex flex-wrap gap-1"
       panelClassName="min-w-0 space-y-3 p-3"
     >
       {(tab) => panels[Number(tab.value)]}

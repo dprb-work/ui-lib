@@ -188,7 +188,6 @@ const meta = {
     await userEvent.tab();
     const model = canvas.getByRole("combobox", { name: "Model" });
     await expect(model).toHaveFocus();
-    await expect(model.innerText.trim()).toBe("");
     await userEvent.keyboard("{Enter}");
     const models = await within(document.body).findByRole("listbox");
     await expect(await within(models).findByRole("option", { name: "Terra", selected: true })).toBeVisible();

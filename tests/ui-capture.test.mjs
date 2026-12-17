@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import process from "node:process";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import { deserialize } from "node:v8";
@@ -35,7 +36,6 @@ function capture(jobs) {
 }
 
 function decode(dir, job, media) {
-  assert.ok(media instanceof Uint8Array);
   const file = join(dir, "capture");
   writeFileSync(file, media);
   const probe = JSON.parse(execFileSync("ffprobe", [
@@ -106,8 +106,8 @@ test("ui:capture renders exactly the planned revisions, stills and fullscreen tr
   assert.ok(Array.isArray(outputs));
   assert.equal(outputs.length, jobs.length);
   const [before, initial, oldScene, replacement, tooltip, expanded, closed, opening, closing] = jobs.map((job) => {
-    const output = outputs.find(({ media, ...fields }) => isDeepStrictEqual(fields, job));
-    assert.ok(output, `Missing exact job: ${JSON.stringify(job)}`);
+    const output = outputs.find(({ media, ...fields }) => media instanceof Uint8Array && isDeepStrictEqual(fields, job));
+    assert.ok(output, `Missing exact job with binary media: ${JSON.stringify(job)}`);
     return decode(dir, job, output.media);
   });
   assert.deepEqual(before, initial);

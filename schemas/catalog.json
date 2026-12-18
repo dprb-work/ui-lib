@@ -2,7 +2,6 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "metric": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "label": {
@@ -53,7 +52,6 @@
       "additionalProperties": false
     },
     "chart": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "oneOf": [
         {
           "type": "object",
@@ -433,7 +431,6 @@
       ]
     },
     "tabs": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "tabs": {
@@ -464,7 +461,6 @@
       "additionalProperties": false
     },
     "tab": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "label": {

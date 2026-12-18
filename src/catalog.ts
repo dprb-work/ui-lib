@@ -103,8 +103,8 @@ function attributes(node: Directives, path: Path, source: string) {
   const props: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(node.attributes ?? {})) {
     const name = key.replace(/-([a-z])/gu, (_, letter: string) => letter.toUpperCase());
-    if (!/^[a-z][a-z\d-]*$/u.test(key) || Object.hasOwn(props, name) || Object.hasOwn(fromBody, name)) {
-      throw new CatalogError("invalid-props", [...path, key], "Unexpected or duplicate attribute");
+    if (!/^[a-z][a-z\d-]*$/u.test(key) || Object.hasOwn(fromBody, name)) {
+      throw new CatalogError("invalid-props", [...path, key], "Unexpected attribute");
     }
     props[name] = decodeAttribute(name, raw ?? "");
   }

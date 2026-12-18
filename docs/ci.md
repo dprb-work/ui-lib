@@ -15,7 +15,8 @@ also provides the required aggregate check. The step ids match the table names.
 
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
-strict TypeScript 7, unit tests and the library build. `verify` adds the browser-backed Storybook tests
+strict TypeScript 7, unit tests, the library build and the catalog schema drift check.
+`verify` adds the browser-backed Storybook tests
 and starts `pnpm run dev` to check that the Storybook dev server listens only
 on loopback and refuses framing by foreign sites, and to print ContentBlock
 documents through headless Chromium's real PDF path.

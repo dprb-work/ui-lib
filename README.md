@@ -24,8 +24,15 @@ their dependencies unless they import those components:
 | `@dprb-work/ui-lib/data-table` | `MatrixDataTable` | `@tanstack/react-table` |
 | `@dprb-work/ui-lib/charts` | `CartesianChart`, `DistributionChart`, `MultiSeriesLineChart`, `MultiSeriesLinePlot`, `StackedBarChart`, `StackedBarPlot` | `chart.js` |
 | `@dprb-work/ui-lib/chat` | Composer, transcript, model controls, Markdown, code, diff and tool renderers | See chat dependencies below |
+| `@dprb-work/ui-lib/catalog` | Markdown directive mapping and live props schemas | `mdast-util-directive` for TypeScript |
 
 ## Markdown directive catalog
+
+Install the directive types and Markdown parser plugins for the adapter:
+
+```bash
+corepack pnpm add mdast-util-directive remark-directive remark-gfm
+```
 
 Import `normalizeMdc`, `propsFromDirective` and `schemas` from
 `@dprb-work/ui-lib/catalog` in Node or the browser. This entry loads no React
@@ -656,7 +663,7 @@ soul-lfs install --repo . --hooks .githooks
 ```
 
 `verify` runs the base dependency and dead-code checks, type-aware Oxlint, strict TypeScript 7, unit tests,
-the library build and browser-backed Storybook tests. `verify:fast` omits the
+the library build, the catalog schema drift check and browser-backed Storybook tests. `verify:fast` omits the
 Storybook tests; it is the hosted check for ready pull requests. The routed
 pre-push hook runs `verify` for non-prose changes; [CI checks](docs/ci.md)
 owns the routing.

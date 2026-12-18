@@ -3,7 +3,12 @@ import { z } from "zod";
 import { schemas } from "../src/catalog/schemas.ts";
 
 const path = new URL("../schemas/catalog.json", import.meta.url);
-const definitions = Object.entries(schemas).map(([name, schema]) => [name, z.toJSONSchema(schema)] as const);
+const definitions = Object.entries(schemas).map(([name, schema]) => {
+  const definition = z.toJSONSchema(schema);
+  // Only the resource root declares the dialect, not its embedded definitions.
+  delete definition.$schema;
+  return [name, definition] as const;
+});
 const catalog = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $defs: Object.fromEntries(definitions),

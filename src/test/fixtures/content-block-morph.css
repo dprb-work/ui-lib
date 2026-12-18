@@ -3,3 +3,7 @@
 [data-morph-key] { fill: cyan; }
 [role="dialog"] [data-morph-drawing] circle { fill: red; }
 [role="dialog"] [data-morph-key] { fill: yellow; }
+
+/* Subpixel text antialiasing can look like a faded marker. Keep only the surrounding text and caption title neutral. */
+[data-morph-neighbor],
+[data-morph-key] + span { filter: grayscale(1); }

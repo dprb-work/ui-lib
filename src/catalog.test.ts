@@ -112,9 +112,10 @@ test.each([
   try {
     decode(name);
   } catch (error) {
-    expect(error).toBeInstanceOf(CatalogError);
-    expect(error).toMatchObject({ reason, path: expect.any(Array) });
-    if (name === "bad number") expect(error).toMatchObject({ path: expect.arrayContaining(["value"]) });
+    if (!(error instanceof CatalogError)) throw error;
+    expect(error.reason).toBe(reason);
+    expect(Array.isArray(error.path)).toBe(true);
+    if (name === "bad number") expect(error.path).toContain("value");
     return;
   }
   expect.fail(`Accepted ${name}`);

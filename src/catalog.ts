@@ -1,6 +1,5 @@
-import type { Table } from "mdast";
+import type { PhrasingContent, Table } from "mdast";
 import type { ContainerDirective, Directives } from "mdast-util-directive";
-import { toString as text } from "mdast-util-to-string";
 import { z } from "zod";
 import { schemas } from "./catalog/schemas.js";
 
@@ -82,7 +81,25 @@ function decodeAttribute(name: string, value: string) {
   return value;
 }
 
-function attributes(node: Directives, path: Path) {
+function inlineText(children: PhrasingContent[], source: string): string {
+  let value = "";
+  for (const child of children) {
+    // remark-directive tokenizes even the :00 in an ISO timestamp as a directive.
+    if (child.type === "textDirective") {
+      const start = child.position?.start.offset;
+      const end = child.position?.end.offset;
+      if (start === undefined || end === undefined) {
+        throw new CatalogError("invalid-props", [child.name], "Missing inline source offsets");
+      }
+      value += source.slice(start, end);
+    } else if ("value" in child) value += child.value;
+    else if ("children" in child) value += inlineText(child.children, source);
+    else if ("alt" in child) value += child.alt ?? "";
+  }
+  return value;
+}
+
+function attributes(node: Directives, path: Path, source: string) {
   const props: Record<string, unknown> = {};
   for (const [key, raw] of Object.entries(node.attributes ?? {})) {
     const name = key.replace(/-([a-z])/gu, (_, letter: string) => letter.toUpperCase());
@@ -98,7 +115,7 @@ function attributes(node: Directives, path: Path) {
   if (label) {
     const key = node.name === "chart" ? "title" : "label";
     if (Object.hasOwn(props, key)) throw new CatalogError("invalid-props", [...path, key], "Duplicate label");
-    props[key] = text(label);
+    props[key] = inlineText(label.children, source);
   }
   return { props, start: label ? 1 : 0 };
 }
@@ -110,9 +127,9 @@ const date = z.union([
   z.iso.datetime({ offset: true, precision: -1 }),
 ]);
 
-function chartData(table: Table, props: Record<string, unknown>) {
+function chartData(table: Table, props: Record<string, unknown>, source: string) {
   const [header, ...body] = table.children;
-  const names = header.children.map((cell) => text(cell).trim());
+  const names = header.children.map((cell) => inlineText(cell.children, source).trim());
   if (new Set(names).size !== names.length || names.includes("")) {
     throw new CatalogError("invalid-props", ["chart", "table"], "Expected unique nonblank column names");
   }
@@ -123,7 +140,7 @@ function chartData(table: Table, props: Record<string, unknown>) {
     if (row.children.length !== names.length) {
       throw new CatalogError("invalid-props", ["chart", "table", index], "Row width differs from header");
     }
-    return row.children.map((cell) => text(cell).trim());
+    return row.children.map((cell) => inlineText(cell.children, source).trim());
   });
   if (props.type !== "line" && props.type !== "stacked-bar") {
     const y = column(props.y);
@@ -156,7 +173,7 @@ function chartData(table: Table, props: Record<string, unknown>) {
 
 function tabData(node: ContainerDirective, index: number, source: string) {
   const path = ["tabs", index];
-  const { props, start } = attributes(node, path);
+  const { props, start } = attributes(node, path, source);
   if (node.children.some((child) => child.type === "containerDirective" && child.name === "tab")) {
     throw new CatalogError("misplaced", path, "A tab must be a direct child of tabs");
   }
@@ -173,7 +190,7 @@ function directiveData(node: Directives, source: string) {
   if (node.name === "tab" || node.type === "textDirective") {
     throw new CatalogError("misplaced", [node.name], "Expected a top-level block or a tab inside tabs");
   }
-  const { props, start } = attributes(node, [node.name]);
+  const { props, start } = attributes(node, [node.name], source);
   if (node.name === "metric" && node.type === "leafDirective") return props;
   if (node.type !== "containerDirective" || node.name === "metric") {
     throw new CatalogError("misplaced", [node.name], "Use a leaf for metric and containers for chart and tabs");
@@ -183,7 +200,7 @@ function directiveData(node: Directives, source: string) {
     if (table?.type !== "table" || node.children.length !== start + 1) {
       throw new CatalogError("invalid-props", ["chart", "table"], "Expected one Markdown table");
     }
-    return chartData(table, props);
+    return chartData(table, props, source);
   }
   const tabs = node.children.map((child, index) => {
     if (child.type !== "containerDirective" || child.name !== "tab") {

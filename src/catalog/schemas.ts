@@ -78,6 +78,11 @@ function validateSeries(
   if (series.length === 1 && series[0].label !== data.y) {
     ctx.addIssue({ code: "custom", path: ["y"], message: "Expected the single series name" });
   }
+  const uneven = series.findIndex((item) => item.values.length !== labels.length);
+  if (uneven >= 0) {
+    ctx.addIssue({ code: "custom", path: ["series", uneven, "values"], message: "Expected one value per label" });
+    return;
+  }
   validateValues(data, ctx, outside);
 }
 
@@ -87,29 +92,31 @@ function validateValues(
   outside: (value: number) => boolean,
 ) {
   const { labels, series } = data;
-  const totals = data.type === "stacked-bar" ? new Array<number>(labels.length).fill(0) : undefined;
-  const invalid = totals ? (value: number) => value < 0 : outside;
+  const stacked = data.type === "stacked-bar";
+  const invalid = stacked ? (value: number) => value < 0 : outside;
+  const message = stacked ? "Negative stacked value" : "Point outside bounds";
   let present = false;
-  for (const [index, item] of series.entries()) {
-    if (item.values.length !== labels.length) {
-      ctx.addIssue({ code: "custom", path: ["series", index, "values"], message: "Expected one value per label" });
-      return;
-    }
-    for (const [row, value] of item.values.entries()) {
+  if (stacked && outside(0)) {
+    ctx.addIssue({ code: "custom", path: ["series"], message: "Stack bounds must include zero" });
+  }
+  for (let row = 0; row < labels.length; row++) {
+    let total = 0;
+    for (const [index, item] of series.entries()) {
+      const value = item.values[row];
       if (value === null) continue;
       present = true;
       if (invalid(value)) {
-        ctx.addIssue({ code: "custom", path: ["series", index, "values", row],
-          message: totals ? "Negative stacked value" : "Point outside bounds" });
+        ctx.addIssue({ code: "custom", path: ["series", index, "values", row], message });
         return;
       }
-      if (totals) totals[row] += value;
+      total += value;
+    }
+    if (stacked && (!Number.isFinite(total) || outside(total))) {
+      ctx.addIssue({ code: "custom", path: ["labels", row], message: "Stack total must be finite and within bounds" });
+      return;
     }
   }
   if (!present) ctx.addIssue({ code: "custom", path: ["series"], message: "Expected a non-missing value" });
-  if (totals && (outside(0) || totals.some((total) => !Number.isFinite(total) || outside(total)))) {
-    ctx.addIssue({ code: "custom", path: ["series"], message: "Bounds must contain zero and every finite stack total" });
-  }
 }
 
 export const schemas = { metric, chart, tabs, tab };

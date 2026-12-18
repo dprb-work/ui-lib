@@ -63,7 +63,6 @@ export default defineConfig({
         "@tanstack/react-table",
         "chart.js",
         "clsx",
-        "mdast-util-to-string",
         "zod",
         "lucide-react",
         "radix-ui",

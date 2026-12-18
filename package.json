@@ -9,6 +9,7 @@
   },
   "files": [
     "dist",
+    "schemas/catalog.json",
     "src/theme.css",
     "src/palette.css"
   ],
@@ -22,6 +23,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./catalog": {
+      "types": "./dist/catalog.d.ts",
+      "import": "./dist/catalog.js"
+    },
+    "./catalog/schema.json": "./schemas/catalog.json",
     "./chat": {
       "types": "./dist/chat.d.ts",
       "import": "./dist/chat.js"
@@ -51,12 +57,16 @@
     "typecheck": "tsc -b",
     "check:base-deps": "python3 scripts/check_base_deps.py && node --import ./scripts/test-scratch.mjs --test scripts/check-base-deps.node-test.mjs",
     "check:dead-code": "uv run --locked --no-sync python scripts/check_dead_code.py",
-    "verify:fast": "pnpm run check:base-deps && pnpm run check:dead-code && pnpm run lint && tsc -b && vitest run --project=unit && pnpm run build",
+    "generate:catalog": "node scripts/catalog-schema.ts --write",
+    "check:catalog": "node scripts/catalog-schema.ts",
+    "verify:fast": "pnpm run check:base-deps && pnpm run check:dead-code && pnpm run lint && tsc -b && vitest run --project=unit && pnpm run build && pnpm run check:catalog",
     "verify": "pnpm run verify:fast && STORYBOOK_DISABLE_TELEMETRY=1 vitest run --project=storybook && node --import ./scripts/test-scratch.mjs --test tests/storybook-dev-server.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "lucide-react": "^1.31.0",
+    "mdast-util-to-string": "^4.0.0",
+    "zod": "4.6.7",
     "radix-ui": "^1.6.7",
     "tailwind-merge": "^3.6.0"
   },

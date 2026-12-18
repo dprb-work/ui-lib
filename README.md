@@ -25,6 +25,33 @@ their dependencies unless they import those components:
 | `@dprb-work/ui-lib/charts` | `CartesianChart`, `DistributionChart`, `MultiSeriesLineChart`, `MultiSeriesLinePlot`, `StackedBarChart`, `StackedBarPlot` | `chart.js` |
 | `@dprb-work/ui-lib/chat` | Composer, transcript, model controls, Markdown, code, diff and tool renderers | See chat dependencies below |
 
+## Markdown directive catalog
+
+Import `normalizeMdc`, `propsFromDirective` and `schemas` from
+`@dprb-work/ui-lib/catalog` in Node or the browser. This entry loads no React
+or CSS. Normalize the Markdown before parsing it with `remark-directive` and
+`remark-gfm`. Pass each top-level directive and that same normalized string to
+`propsFromDirective(node, source)` so tab bodies retain their Markdown.
+`CatalogError` gives the reason and path for a rejected directive.
+
+Only Markdown converts strings: `::metric[Latency]{value="2.4" as-of="2026-01-01"}`
+maps to `{ label: "Latency", value: 2.4, asOf: "2026-01-01" }`. For live data,
+use `schemas.metric.parse(value)` or the corresponding `chart`, `tabs` or `tab`
+schema. `MetricProps`, `ChartProps`, `TabsProps` and `TabProps` come from these
+schemas. The catalog leaves source IDs for the document owner to resolve.
+
+A chart takes `id`, `title`, `x`, `y`, `source` and one Markdown table. Bar
+and distribution charts use two columns and produce `records`. Line and
+stacked-bar charts produce `labels` and ordered `series`; blank cells, `-`
+and `—` become `null`. `time` names an ISO date or zoned date-time column
+to convert to epoch milliseconds. `tabs` takes one or more labeled `tab`
+containers. This catalog does not change the chat renderer.
+
+Import `@dprb-work/ui-lib/catalog/schema.json` for the generated structural
+schemas under `$defs`. Use Zod for cross-field rules such as series lengths
+and bounds. Run `corepack pnpm run generate:catalog` after schema changes;
+`verify:fast` checks for drift.
+
 ## Use
 
 Install `@dprb-work/ui-lib` from your configured package source:

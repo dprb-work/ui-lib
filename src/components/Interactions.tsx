@@ -12,12 +12,12 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 
 import { cn } from "../cn";
+import { SelectionIndicator, selectionTrack, selectionTrigger } from "./SegmentedControl";
 import { tooltipSurfaceClassName } from "./tooltipStyles";
 import { usePortalContainer } from "./portal-context";
 
@@ -53,80 +53,21 @@ export function Tabs({
   renderTabList,
   forceMount = false,
 }: TabsProps) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const tabCount = tabs.length;
-  const [indicator, setIndicator] = useState<{
-    offset: number;
-    width: number;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) {
-      return;
-    }
-
-    const updateIndicator = () => {
-      const activeTab = list.querySelector<HTMLElement>(
-        '[role="tab"][data-state="active"]',
-      );
-      const nextIndicator = activeTab
-        ? { offset: activeTab.offsetLeft, width: activeTab.offsetWidth }
-        : null;
-      setIndicator((currentIndicator) =>
-        currentIndicator?.offset === nextIndicator?.offset &&
-        currentIndicator?.width === nextIndicator?.width
-          ? currentIndicator
-          : nextIndicator,
-      );
-    };
-
-    updateIndicator();
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-
-    const resizeObserver = new ResizeObserver(updateIndicator);
-    resizeObserver.observe(list);
-    for (const tab of list.querySelectorAll('[role="tab"]')) {
-      resizeObserver.observe(tab);
-    }
-    return () => resizeObserver.disconnect();
-  }, [tabCount, value]);
-
-  const tabList = <RadixTabs.List
-        ref={listRef}
-        className={cn(
-          "relative isolate mb-2 flex w-full min-w-0 rounded-lg border border-ui-border bg-ui-muted [--ui-control-fill:var(--color-ui-muted)]",
-          listClassName,
-        )}
-        aria-label={ariaLabel}
-      >
-        {indicator && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-0 rounded-[0.4375rem] bg-ui-surface transition-[transform,width] duration-200 ease-out motion-reduce:transition-none"
-            style={{
-              width: indicator.width,
-              transform: `translateX(${indicator.offset}px)`,
-            }}
-            data-ui-tabs-indicator=""
-          />
-        )}
-        {tabs.map((tab) => (
-          <RadixTabs.Trigger
-            key={tab.value}
-            value={tab.value}
-            disabled={tab.disabled}
-            className={cn(
-              "relative z-10 min-w-0 flex-1 rounded-[0.4375rem] px-3 py-2 text-center text-sm font-normal text-ui-muted-foreground outline-hidden -outline-offset-2 transition-colors duration-200 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:z-10 focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)] data-[state=active]:[--ui-control-fill:var(--color-ui-surface)] data-[state=active]:font-semibold data-[state=active]:text-ui-foreground disabled:bg-transparent disabled:opacity-50 motion-reduce:transition-none",
-              triggerClassName,
-            )}
-          >
-            {tab.label}
-          </RadixTabs.Trigger>
-        ))}
-      </RadixTabs.List>;
+  const tabList = (
+    <RadixTabs.List className={cn(selectionTrack, "mb-2 w-full", listClassName)} aria-label={ariaLabel}>
+      <SelectionIndicator options={tabs} value={value} data-ui-tabs-indicator="" />
+      {tabs.map((tab) => (
+        <RadixTabs.Trigger
+          key={tab.value}
+          value={tab.value}
+          disabled={tab.disabled}
+          className={cn(selectionTrigger, triggerClassName)}
+        >
+          {tab.label}
+        </RadixTabs.Trigger>
+      ))}
+    </RadixTabs.List>
+  );
 
   return (
     <RadixTabs.Root id={id} className={className} value={value} onValueChange={onValueChange}>

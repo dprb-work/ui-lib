@@ -145,8 +145,10 @@ uses Amber, info uses Blue, and danger is an independent red used only for
 status, not one of the ten palette families.
 Pair every status with an icon and words; color alone does not communicate
 status. Links use the readable Green link role and stay underlined. Danger
-buttons use an outlined treatment by default. Reserve a solid danger button for
-the confirming step; consumers can apply the complete treatment through `className`:
+buttons are outlined at rest: danger border and text, no fill. Hover and held
+press fill them with solid danger and switch the text to on-danger. Reserve a
+button that is solid at rest for the confirming step; consumers can apply the
+complete treatment through `className`:
 
 ```tsx
 <Button
@@ -214,6 +216,15 @@ than the surface color.
 Keep chart palette overrides as named root properties passed through `palette`;
 saved per-slot colors remain consumer-owned. This migration does not add
 scoped chart theme resolution or change saved values.
+
+To map external colors, run `node scripts/syntax-palettes.ts` in ui-lib for the
+Default, Cool and Warm CSS, or call `mapPalette({ label: "#8f6732" })` from
+`scripts/map-palette.ts` with your own role names and six-digit hex colors.
+Pass `{ background: "#f8fafc", minimum: 4.5 }` as the second argument to
+exclude low-contrast stops before matching. The mapper minimizes total OKLab
+distance across distinct UI palette stops and fails if too few qualify.
+Review `distances` by role and use only `tokens` in the app. For an existing
+mapping, `checkMapping(tokens)` rejects raw colors, unknown stops and reuse.
 
 Only palette stops used by roles ship: `650` for all ten families; `700` for
 Blue, Amber, Violet, Rose, Magenta, Pearl and Copper in dark; `600` and `750`
@@ -312,7 +323,9 @@ Readable accent and danger text specializations and derived interaction fills us
 work. Hover and press fills mix the existing accent with the control's base;
 they do not introduce another authored palette or focus color. Filled accent
 and outlined danger controls have their own derived press fills to preserve
-their foreground contrast.
+their foreground contrast. An outlined danger button fills with solid
+`danger-hover` on hover; its press fill moves that red toward the foreground,
+away from the background in both themes.
 The theme imports `src/palette.css` for the existing raw `--color-*` ramps;
 both authored files ship with the package. Products reference the public theme
 entry instead of copying either source.
@@ -344,9 +357,24 @@ accepts only `size="small"` or `size="default"`. `IconButton` keeps its content
 mounted in an internal wrapper while busy. Consumer CSS must not assume the
 action SVG is a direct button child.
 
-Selected secondary buttons use the filled accent treatment. Persistent
-`aria-pressed` state is separate from temporary `:active` feedback. The
-**Foundations / States** story shows the controls in both themes.
+Use `aria-pressed` for a secondary toggle. When on, it shows accent text on
+the surface color. When off, it has a muted background and only the text
+changes on hover. To make the choice clear without color, compose a check
+with the label and hide it with `visibility: hidden` when off. This reserves
+its space so the button stays the same width. See **Foundations / States**.
+
+Fields (`TextInput`, `NumberInput`, `TextareaInput`, `NativeSelect` and the
+`SelectInput` trigger) use 0.875rem text that sits close to the underline and
+starts 8px from the field's left edge (4px in compact density), a 28px
+single-line height and rounded top corners at rest and in focus. An
+invalid field colors only its underline; its background and text keep the valid
+field's paint. Pass `error` to show an explanation, or only `aria-invalid`
+(`invalid` on `SelectInput`) when the application shows no message.
+
+Open option lists (`SelectInput`, and `NativeSelect` where the browser supports
+`appearance: base-select`) inset their options by 4px and round them. The
+option under the pointer or keyboard takes a neutral highlight, not the accent;
+keyboard focus adds a thin neutral inside edge.
 
 In forced-colors mode, `Switch` uses a system-color thumb while its track and
 focus remain system-adjusted. `ColorSelector` preserves authored data-color
@@ -354,6 +382,9 @@ paint and the contrasting inside focus edge only on each swatch; the picker
 still follows forced colors.
 
 Compose wrapped text with `CopyButton` when a value needs a copy action.
+
+See [textarea auto-sizing](docs/research/textarea-auto-sizing.md) for a
+comparison of growth techniques.
 
 `TextareaInput` accepts native textarea props, including `ref`, and shares the
 input appearance and accessible error contract. It grows with content where
@@ -364,8 +395,10 @@ disabled by default; content-driven growth is unchanged.
 `NativeSelect` styles a native HTML select with a decorative chevron. Use native
 `option` children and select props, including `ref`, `name`, `value`,
 `defaultValue`, and `onChange`. The browser owns its picker, keyboard interaction,
-and form submission. `density` accepts `standard` or `compact`; standard density
-keeps a 44px control height and uses 0.875rem selected text near the underline.
+and form submission; in Chromium the open picker takes the shared option-list
+styling through `appearance: base-select`, and other browsers show their own.
+`density` accepts `standard` or `compact`; standard density
+matches the 28px field height and uses 0.875rem selected text near the underline.
 `className` styles the select, and `wrapperClassName` controls its surrounding
 layout. Consumers own labels, options, and selection policy. Use `SelectInput`
 instead when the existing Radix-backed picker and its `onValueChange` API is needed.
@@ -437,10 +470,13 @@ column to protect text. Sorting shows a chevron only on the sorted column;
 column rules distinguish cells without horizontal row rules.
 
 `ColorPicker` is controlled by `value` and `onValueChange` using opaque
-`#rrggbb` strings. It provides RGB sliders, a native color well, and an editable
-hex field. Invalid drafts stay in the field without changing the selected color.
-Supply `label` for the controls' accessible names. Compose it with `Popover`
-when selection should open on click; the consumer owns persistence.
+`#rrggbb` strings. Its first line shows the `label`, a format choice (Hex, RGB,
+HSL or OKLCH) and one editable value field in that format. Below it, a single
+swatch is the native color input, so clicking it opens the browser's color
+picker, followed by RGB sliders. Invalid drafts stay in the field without
+changing the selected color. Supply `label` for the controls' accessible names.
+Compose it with `Popover` when selection should open on click; the consumer owns
+persistence.
 
 `ColorSelector` composes `Popover`, `ColorPicker`, and the shared `Tooltip` into
 a controlled row of opaque `#rrggbb` color slots. Its public API is
@@ -572,17 +608,19 @@ Dependency resolution keeps the 72-hour cooldown in `pnpm-workspace.yaml`.
 
 `TextInput` accepts native input props and forwards its `ref` to the input. Its `type` accepts `"text"` or `"search"`. Search inputs retain native search semantics and show the shared small decorative leading magnifying-glass icon with the underlined appearance, focus, disabled and invalid-input treatment. Consumers own accessible labels, query state, routing and page layout.
 
-`NativeSelect` accepts native select props and forwards its `ref` to the select. Its standard appearance is underlined and includes a decorative right-side chevron. Standard density keeps the native control at 44px high, uses 0.875rem selected text, and places it close to the underline. The chevron does not receive pointer events, so the browser retains ownership of the picker, keyboard interaction and form submission. `density`, `className` and `wrapperClassName` retain the contracts described above. `SelectInput` remains the Radix-backed alternative with its own `onValueChange` contract.
+`NativeSelect` accepts native select props and forwards its `ref` to the select. Its standard appearance is underlined and includes a decorative right-side chevron. Standard density matches the 28px text field, uses 0.875rem selected text, and places it close to the underline. The chevron does not receive pointer events, so the browser retains ownership of the picker, keyboard interaction and form submission. `density`, `className` and `wrapperClassName` retain the contracts described above. `SelectInput` remains the Radix-backed alternative with its own `onValueChange` contract.
 
 `Tabs` accepts `renderTabList` for consumers that must place the tab list within a composed layout while retaining the component's keyboard navigation and selected-panel semantics.
 
-The tab group spans its container and tabs share the width equally. It retains
-the rounded border and selected fill/bold text, with no selected underline.
-Consumers must delete copied fixed-width/flex and selected underline rules to
-receive these defaults. In particular, Reporter's `.tab-list button` and
-`[aria-selected="true"]` overrides currently own its underline and auto width;
-remove those overrides during the later consumer migration, not by adding
-library `!important` rules.
+`Tabs` fills its container. Tabs and `SegmentedControl` divide the track
+equally and slide one neutral pill behind the selection. The label turns
+accent without changing weight. Hover changes only unselected text. Keyboard
+focus draws an inside edge. Reduced motion moves the pill immediately.
+
+Keep the equal columns and transparent triggers when customizing these
+controls. Gaps or fixed trigger widths misalign the pill, and opaque
+backgrounds hide it. For a compact row, use `h-7` on the track (`listClassName`
+on `Tabs`, `className` on `SegmentedControl`) with `Button size="small"`.
 
 Preserve controlled and uncontrolled values, native form behavior, refs, labels, error descriptions, focus, disabled state, light/dark appearance and tab accessibility when changing these components. Do not add a parallel primitive for a style-only variation. Consumer migration follows the library slices.
 
@@ -604,9 +642,9 @@ Vitest and the configured Node test commands create the worktree's `.scratch/tmp
 and set its absolute path as `TMPDIR` before starting workers or child processes.
 For standalone Node test runs, use
 `node --import ./scripts/test-scratch.mjs --test <test-file>`.
-Vitest browser screenshots go to `.scratch/playwright`; this repository uses
-Vitest's Playwright provider, not the Playwright Test runner's `outputDir`.
-Neither setup clears unrelated `.scratch` content or moves build caches.
+Vitest browser screenshots go to `.scratch/playwright`. The optional
+Playwright Test visual checks write results to `.scratch/playwright/states`.
+Neither runner clears unrelated `.scratch` content or moves build caches.
 
 The dead-code check needs uv and Python 3.12 or later; `uv sync --locked`
 prepares its locked Vulture environment. The pnpm install prepares locked Knip.

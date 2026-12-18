@@ -33,9 +33,13 @@ const variantClasses: Record<ButtonVariant, string> = {
     "border-ui-border bg-ui-surface text-ui-surface-foreground hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
   ghost:
     "border-transparent bg-transparent text-ui-muted-foreground hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+  // Outlined at rest; hover and press fill with solid danger and switch to on-danger ink.
   danger:
-    "border-ui-danger-ink bg-transparent text-ui-danger hover:bg-ui-danger-fill active:bg-ui-danger-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-danger-ink)]",
+    "border-ui-danger-ink bg-transparent text-ui-danger hover:border-ui-danger-hover hover:bg-ui-danger-hover hover:text-ui-on-danger active:border-ui-danger-press-fill active:bg-ui-danger-press-fill active:text-ui-on-danger focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-danger-ink)] hover:focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-danger)] active:focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-danger)]",
 };
+
+const toggleClasses =
+  "border-ui-border bg-ui-muted text-ui-muted-foreground transition-none aria-[pressed=false]:enabled:hover:text-ui-foreground aria-pressed:bg-ui-surface aria-pressed:text-ui-accent focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]";
 
 export function Button(props: ButtonProps) {
   return <ButtonControl {...props} />;
@@ -55,7 +59,7 @@ export function ButtonControl({
   const busy = ariaBusy === true || ariaBusy === "true";
   const selected = buttonProps["aria-pressed"] === true || buttonProps["aria-pressed"] === "true";
   const iconOnly = size === "icon";
-  const filledSelection = !iconOnly && variant === "secondary" && selected;
+  const toggle = !iconOnly && variant === "secondary" && buttonProps["aria-pressed"] !== undefined;
   const button = (
     <button
       {...buttonProps}
@@ -65,8 +69,10 @@ export function ButtonControl({
       className={cn(
         baseClasses,
         sizeClasses[size],
-        variantClasses[filledSelection ? "primary" : variant],
+        toggle ? toggleClasses : variantClasses[variant],
         iconOnly && variant !== "primary" && "focus-visible:border-ui-accent-link focus-visible:bg-ui-press-fill focus-visible:shadow-none",
+        // The icon plate must not replace the solid red that carries on-danger ink.
+        iconOnly && variant === "danger" && "hover:focus-visible:border-ui-on-danger hover:focus-visible:bg-ui-danger-hover active:focus-visible:border-ui-on-danger active:focus-visible:bg-ui-danger-press-fill",
         selected && (variant === "ghost" || (iconOnly && variant !== "primary")) && "text-ui-accent",
         className,
       )}

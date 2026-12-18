@@ -17,6 +17,7 @@
   "knip": {
     "entry": [
       "src/index.ts",
+      "src/catalog.ts",
       "src/chat.ts",
       "src/charts.ts",
       "src/data-table.tsx",

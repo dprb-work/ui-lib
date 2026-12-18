@@ -32,6 +32,7 @@ export default defineConfig({
     lib: {
       entry: {
         index: fileURLToPath(new URL("src/index.ts", import.meta.url)),
+        catalog: fileURLToPath(new URL("src/catalog.ts", import.meta.url)),
         chat: fileURLToPath(new URL("src/chat.ts", import.meta.url)),
         charts: fileURLToPath(new URL("src/charts.tsx", import.meta.url)),
         "data-table": fileURLToPath(new URL("src/data-table.tsx", import.meta.url)),
@@ -62,6 +63,7 @@ export default defineConfig({
         "@tanstack/react-table",
         "chart.js",
         "clsx",
+        "zod",
         "lucide-react",
         "radix-ui",
         "react",

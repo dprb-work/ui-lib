@@ -129,6 +129,8 @@
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^6.3.1",
     "chart.js": "4.5.1",
+    "colorjs.io": "0.7.1",
+    "munkres": "2.1.1",
     "@vitest/browser": "5.1.2",
     "@vitest/browser-playwright": "5.1.2",
     "jsdom": "^26.1.0",

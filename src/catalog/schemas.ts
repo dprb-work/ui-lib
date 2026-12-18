@@ -25,21 +25,23 @@ const axes = {
 };
 const records = z.array(z.strictObject({ label: text, value: z.number() })).min(1);
 const view = z.enum(["histogram", "box", "density", "violin"]);
-const columns = {
-  labels: z.array(text).min(1),
-  timestamps: z.array(z.int()).optional(),
-  series: z.array(z.strictObject({
-    label: text, values: z.array(z.number().nullable()).min(1),
-  })).min(1),
-};
+function columns(point: z.ZodNumber) {
+  return {
+    labels: z.array(text).min(1),
+    timestamps: z.array(z.int()).optional(),
+    series: z.array(z.strictObject({
+      label: text, values: z.array(point.nullable()).min(1),
+    })).min(1),
+  };
+}
 const chart = z.discriminatedUnion("type", [
   z.strictObject({ ...axes, type: z.literal("bar"), records }),
   z.strictObject({
     ...axes, type: z.literal("distribution"), records,
     views: z.array(view).min(1), view: view.optional(),
   }),
-  z.strictObject({ ...axes, type: z.literal("line"), ...columns, markers: z.boolean().optional() }),
-  z.strictObject({ ...axes, type: z.literal("stacked-bar"), ...columns }),
+  z.strictObject({ ...axes, type: z.literal("line"), ...columns(z.number()), markers: z.boolean().optional() }),
+  z.strictObject({ ...axes, type: z.literal("stacked-bar"), ...columns(z.number().nonnegative()) }),
 ]).superRefine((data, ctx) => {
   const { min, max } = data;
   if (min !== undefined && max !== undefined && min >= max) {
@@ -83,40 +85,39 @@ function validateSeries(
     ctx.addIssue({ code: "custom", path: ["series", uneven, "values"], message: "Expected one value per label" });
     return;
   }
-  validateValues(data, ctx, outside);
+  if (!series.some(({ values }) => values.some((value) => value !== null))) {
+    ctx.addIssue({ code: "custom", path: ["series"], message: "Expected a non-missing value" });
+    return;
+  }
+  validateBounds(data, ctx, outside);
 }
 
-function validateValues(
+function validateBounds(
   data: Extract<ChartProps, { series: unknown }>,
   ctx: z.RefinementCtx,
   outside: (value: number) => boolean,
 ) {
   const { labels, series } = data;
-  const stacked = data.type === "stacked-bar";
-  const invalid = stacked ? (value: number) => value < 0 : outside;
-  const message = stacked ? "Negative stacked value" : "Point outside bounds";
-  let present = false;
-  if (stacked && outside(0)) {
+  if (data.type === "line") {
+    for (const [index, item] of series.entries()) {
+      const row = item.values.findIndex((value) => value !== null && outside(value));
+      if (row >= 0) {
+        ctx.addIssue({ code: "custom", path: ["series", index, "values", row], message: "Point outside bounds" });
+        return;
+      }
+    }
+    return;
+  }
+  if (outside(0)) {
     ctx.addIssue({ code: "custom", path: ["series"], message: "Stack bounds must include zero" });
   }
   for (let row = 0; row < labels.length; row++) {
-    let total = 0;
-    for (const [index, item] of series.entries()) {
-      const value = item.values[row];
-      if (value === null) continue;
-      present = true;
-      if (invalid(value)) {
-        ctx.addIssue({ code: "custom", path: ["series", index, "values", row], message });
-        return;
-      }
-      total += value;
-    }
-    if (stacked && (!Number.isFinite(total) || outside(total))) {
+    const total = series.reduce((sum, item) => sum + (item.values[row] ?? 0), 0);
+    if (!Number.isFinite(total) || outside(total)) {
       ctx.addIssue({ code: "custom", path: ["labels", row], message: "Stack total must be finite and within bounds" });
       return;
     }
   }
-  if (!present) ctx.addIssue({ code: "custom", path: ["series"], message: "Expected a non-missing value" });
 }
 
 export const schemas = { metric, chart, tabs, tab };

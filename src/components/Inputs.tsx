@@ -1,4 +1,4 @@
-import { Check, ChevronDown, CircleX, Search } from "lucide-react";
+import { ChevronDown, CircleX, Search } from "lucide-react";
 import { Select } from "radix-ui";
 import { type ComponentPropsWithRef, type ReactNode, useId } from "react";
 
@@ -265,13 +265,10 @@ export function SelectInput({
                   value={option.value}
                   disabled={option.disabled}
                   className={cn(
-                    "relative flex h-7 cursor-default select-none items-center px-7 pr-2 [font-family:inherit] outline-hidden data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[highlighted]:text-ui-foreground active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+                    "relative flex h-7 cursor-default select-none items-center rounded-md px-2 [font-family:inherit] outline-hidden data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[highlighted]:text-ui-foreground data-[state=checked]:font-medium data-[state=checked]:text-ui-accent-link data-[state=checked]:data-[highlighted]:text-ui-accent-link active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)]",
                     compact ? "text-xs" : "text-xs",
                   )}
                 >
-                  <Select.ItemIndicator className="absolute left-2 inline-flex items-center">
-                    <Check aria-hidden="true" className="size-3" strokeWidth={2.5} />
-                  </Select.ItemIndicator>
                   <Select.ItemText>{option.label}</Select.ItemText>
                 </Select.Item>
               ))}

@@ -534,7 +534,11 @@ skip historical message rendering. Replace a message object when its content cha
 
 `ComposerFrame`, `ComposerInput`, `ComposerRecordingBar`, `ComposerSubmitButton`,
 and `ModelControls` accept controlled values and callbacks. `ModelControls` owns
-its reasoning slider. The application owns drafts, submission, model options,
+its reasoning slider and shows model names in the dropdown, not on the trigger.
+Open the list with Enter, Space, Up or Down before typing to match a model.
+Press Enter to confirm or Escape to keep the current model.
+Use nonempty model IDs and pass `value=""` when no model is selected.
+The application owns drafts, submission, model options,
 permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
 

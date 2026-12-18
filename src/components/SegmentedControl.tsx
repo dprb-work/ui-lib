@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "../cn";
 
@@ -18,6 +18,35 @@ export type SegmentedControlProps<Value extends string = string> = {
   buttonClassName?: string;
 };
 
+export const selectionTrack =
+  "relative isolate inline-grid h-8 min-h-min min-w-0 grid-flow-col auto-cols-fr rounded-md border border-ui-border bg-ui-muted";
+
+export const selectionTrigger =
+  "relative z-10 inline-flex min-w-0 items-center justify-center gap-ui-icon-text rounded-[calc(var(--radius-md)-1px)] px-2.5 text-xs leading-tight font-semibold wrap-anywhere text-ui-muted-foreground outline-hidden -outline-offset-2 focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)] disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:text-ui-accent aria-selected:text-ui-accent aria-[pressed=false]:enabled:hover:text-ui-foreground aria-[selected=false]:enabled:hover:text-ui-foreground [&_svg]:size-3.5 [&_svg]:shrink-0";
+
+type SelectionIndicatorProps = {
+  options: readonly { value: string }[];
+  value: string | null;
+};
+
+export function SelectionIndicator({ options, value, ...attributes }: SelectionIndicatorProps) {
+  const index = options.findIndex((option) => option.value === value);
+  if (index < 0) return null;
+
+  // Percentages follow the grid on resize without animating a stale pixel measurement.
+  return (
+    <span
+      {...attributes}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 start-0 rounded-[calc(var(--radius-md)-1px)] bg-ui-surface transition-transform duration-200 ease-out motion-reduce:transition-none forced-colors:border-2 forced-colors:border-[Highlight] rtl:[--slide-direction:-1]"
+      style={{
+        width: `${100 / options.length}%`,
+        transform: `translateX(calc(${index * 100}% * var(--slide-direction, 1)))`,
+      }}
+    />
+  );
+}
+
 export function SegmentedControl<Value extends string>({
   ariaLabel,
   options,
@@ -27,43 +56,21 @@ export function SegmentedControl<Value extends string>({
   className,
   buttonClassName,
 }: SegmentedControlProps<Value>) {
-  const selectedIndex = options.findIndex((option) => option.value === value);
-  const style = {
-    gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
-  } satisfies CSSProperties;
-
   return (
     <div
-      className={cn(
-        "relative isolate inline-grid rounded-lg border border-ui-border bg-ui-muted [--ui-control-fill:var(--color-ui-muted)]",
-        className,
-      )}
-      style={style}
+      className={cn(selectionTrack, className)}
       role="group"
       aria-label={ariaLabel}
       data-ui-segmented-control=""
     >
-      {selectedIndex >= 0 && options.length > 0 && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-0 rounded-[0.4375rem] bg-ui-surface transition-transform duration-200 ease-out motion-reduce:transition-none"
-          style={{
-            width: `${100 / options.length}%`,
-            transform: `translateX(${selectedIndex * 100}%)`,
-          }}
-          data-ui-segment-indicator=""
-        />
-      )}
+      <SelectionIndicator options={options} value={value} data-ui-segment-indicator="" />
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
           disabled={option.disabled}
-          className={cn(
-            "relative z-10 inline-flex items-center justify-center gap-ui-icon-text rounded-lg px-2.5 py-1.5 text-xs text-ui-muted-foreground outline-hidden -outline-offset-2 transition-colors duration-200 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)] disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-50 aria-pressed:[--ui-control-fill:var(--color-ui-surface)] aria-pressed:text-ui-accent motion-reduce:transition-none [&_svg]:size-3.5 [&_svg]:shrink-0",
-            buttonClassName,
-          )}
+          className={cn(selectionTrigger, buttonClassName)}
           onClick={() => onValueChange(option.value)}
         >
           {children ? children(option) : <span>{option.label}</span>}

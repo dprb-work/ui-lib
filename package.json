@@ -46,6 +46,7 @@
     "lint": "oxlint --type-aware .",
     "test": "vitest run --project=unit",
     "test:storybook": "vitest run --project=storybook",
+    "test:visual": "playwright test",
     "prepare": "pnpm run build",
     "typecheck": "tsc -b",
     "check:base-deps": "python3 scripts/check_base_deps.py && node --import ./scripts/test-scratch.mjs --test scripts/check-base-deps.node-test.mjs",
@@ -97,6 +98,7 @@
   },
   "devDependencies": {
     "@icons-pack/react-simple-icons": "^13.15.1",
+    "@playwright/test": "1.62.1",
     "@types/hast": "^3.0.5",
     "@types/katex": "^0.16.8",
     "@types/mdast": "^4.0.4",

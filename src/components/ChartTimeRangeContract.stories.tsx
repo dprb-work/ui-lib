@@ -145,6 +145,38 @@ export const ValuesFilterCoversBothSelectors: Story = {
   },
 };
 
+async function checkTouchTargets(container: HTMLElement, width: number, controls: HTMLElement[], previous?: HTMLElement) {
+  const bounds = container.getBoundingClientRect();
+  for (const control of controls) {
+    const { left, right, top, bottom, width: w, height: h } = control.getBoundingClientRect();
+    const label = control.getAttribute("aria-label");
+    await expect(control).toBeVisible();
+    await expect(Math.min(w, h), `${label} touch target at ${width}px`).toBeGreaterThanOrEqual(44);
+    await expect(left, `${label} left`).toBeGreaterThanOrEqual(Math.max(bounds.left, 0));
+    await expect(right, `${label} right at ${width}px`).toBeLessThanOrEqual(Math.min(bounds.right, width));
+    await expect(top, `${label} top`).toBeGreaterThanOrEqual(Math.max(bounds.top, 0));
+    await expect(bottom, `${label} bottom`).toBeLessThanOrEqual(Math.min(bounds.bottom, window.innerHeight));
+    if (control !== previous) {
+      await expect(control).toBeEnabled();
+      await expect(control.contains(document.elementFromPoint(left + w / 2, top + h / 2)), `${label} receives input`).toBe(true);
+    }
+  }
+}
+
+async function checkValuesFooter(container: HTMLElement, width: number, mode: "inline" | "expanded") {
+  const values = within(container);
+  const range = values.getByRole("combobox", { name: "Time range" });
+  const previous = values.getByRole("button", { name: /previous/i });
+  const next = values.getByRole("button", { name: "Next" });
+  const filter = values.getByRole("button", { name: "Filter rows" });
+  const toggle = values.getByRole("button", { name: mode === "inline" ? "Expand" : "Close" });
+  const controls = [range, previous, next, filter, values.getByRole("button", { name: "Show graph" }),
+    values.getByRole("button", { name: /copy/i }), toggle];
+  if (mode === "expanded") controls.push(values.getByRole("combobox", { name: "Rows per page" }));
+  await checkTouchTargets(container, width, controls, previous);
+  return { range, previous, next, filter, toggle };
+}
+
 async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: number) {
   // Only the Chromium test runner exposes touch emulation and viewport controls.
   const { cdp, page, userEvent: browserUser } = await import("@vitest/browser/context");
@@ -159,38 +191,24 @@ async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: numbe
     await waitFor(() => expect(coarse.matches).toBe(true));
     await document.fonts.ready;
     const canvas = within(canvasElement);
-    await browserUser.click(canvas.getByRole("button", { name: "Show values" }));
-    const expand = canvas.getByRole("button", { name: "Expand" });
+    const block = canvasElement.querySelector<HTMLElement>("[data-content-block]")!;
+    const showValues = canvas.getByRole("button", { name: "Show values" });
+    await checkTouchTargets(block, width, [canvas.getByRole("combobox", { name: "Time range" }), showValues,
+      canvas.getByRole("button", { name: /copy/i }), canvas.getByRole("button", { name: "Expand" })]);
+    const graph = block.getBoundingClientRect();
+    await browserUser.click(showValues);
+    const table = block.getBoundingClientRect();
+    await expect(Math.abs(graph.height - table.height), "changing view preserves block height").toBeLessThanOrEqual(1);
+    await expect(Math.abs(graph.width - table.width), "changing view preserves block width").toBeLessThanOrEqual(1);
+    const { toggle: expand } = await checkValuesFooter(block, width, "inline");
 
     // WHEN
     await browserUser.click(expand);
     const dialog = await within(document.body).findByRole("dialog");
     await document.activeViewTransition?.finished;
     const expanded = within(dialog);
-    const bounds = dialog.getBoundingClientRect();
-    const range = expanded.getByRole("combobox", { name: "Time range" });
-    const next = expanded.getByRole("button", { name: "Next" });
-    const previous = expanded.getByRole("button", { name: /previous/i });
-    const filter = expanded.getByRole("button", { name: "Filter rows" });
-    const close = expanded.getByRole("button", { name: "Close" });
-    const controls = [range, expanded.getByRole("combobox", { name: "Rows per page" }), previous, next, filter,
-      expanded.getByRole("button", { name: "Show graph" }), expanded.getByRole("button", { name: /copy/i }), close];
-
     // THEN every action fits without scrolling the footer or shrinking a touch target.
-    for (const control of controls) {
-      const { left, right, top, bottom, width: w, height: h } = control.getBoundingClientRect();
-      const label = control.getAttribute("aria-label");
-      await expect(control).toBeVisible();
-      await expect(Math.min(w, h), `${label} touch target at ${width}px`).toBeGreaterThanOrEqual(44);
-      await expect(left, `${label} left`).toBeGreaterThanOrEqual(Math.max(bounds.left, 0));
-      await expect(right, `${label} right at ${width}px`).toBeLessThanOrEqual(Math.min(bounds.right, width));
-      await expect(top, `${label} top`).toBeGreaterThanOrEqual(Math.max(bounds.top, 0));
-      await expect(bottom, `${label} bottom`).toBeLessThanOrEqual(Math.min(bounds.bottom, window.innerHeight));
-      if (control !== previous) {
-        await expect(control).toBeEnabled();
-        await expect(control.contains(document.elementFromPoint(left + w / 2, top + h / 2)), `${label} receives input`).toBe(true);
-      }
-    }
+    const { range, previous, next, filter, toggle: close } = await checkValuesFooter(dialog, width, "expanded");
     await browserUser.click(next);
     await expect(expanded.getByText("26–45")).toBeVisible();
     await browserUser.click(previous);

@@ -66,7 +66,7 @@ describe("optional components", () => {
     expect(visibleItems()).toEqual(items.rows.slice(0, 25).map((row, index) => [String(index + 1), ...row]));
   });
 
-  test("search replaces the pager and both Escape and clear restore it without a stale filter", async () => {
+  test("Escape and the search toggle restore paging without discarding the filter", async () => {
     // GIVEN
     const user = userEvent.setup();
     const labels: Partial<DataTableLabels> = { next: "More items", filter: "Find items" };
@@ -78,7 +78,7 @@ describe("optional components", () => {
 
     // WHEN
     await user.click(search());
-    const filter = screen.getByRole("searchbox", { name: labels.filter });
+    const filter = screen.getByLabelText("Find items", { selector: "input" });
     expect(filter).toHaveFocus();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: labels.next })).not.toBeInTheDocument();
@@ -87,15 +87,26 @@ describe("optional components", () => {
     await user.keyboard("{Escape}");
 
     // THEN
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(filter).not.toBeVisible();
     expect(search()).toHaveFocus();
-    expect(next()).toBeEnabled();
+    expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
+    expect(next()).toBeDisabled();
     expect(screen.getByRole("combobox")).toHaveDisplayValue("4");
+    expect(search()).toHaveAttribute("aria-pressed", "false");
     await user.click(search());
+    const reopened = screen.getByRole("textbox", { name: labels.filter });
+    expect(reopened).toHaveValue("neeDLe");
+    expect(search()).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
+    await user.clear(reopened);
     await user.keyboard("Absent");
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: /clear/i }));
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    await user.click(search());
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
+    await user.click(search());
+    await user.clear(screen.getByRole("textbox", { name: labels.filter }));
+    await user.click(search());
     expect(visibleItems()[0]).toEqual(["1", "Row 1", "30"]);
     expect(next()).toBeEnabled();
   });

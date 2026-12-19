@@ -1805,13 +1805,24 @@ async function checkCustomOptionList(canvasElement: HTMLElement, width: number) 
     const canvas = within(scope);
     const trigger = await canvas.findByRole("combobox", { name: "Custom choice" });
     await userEvent.hover(canvas.getByTestId("pointer-parking"));
+    // GIVEN One is selected in the open list, without a leading checkmark or its gutter.
     const listbox = await openCustomList(userEvent, trigger, scope);
     const surface = paintedBackground(listbox, scope);
     await expectOptionsInset(within(listbox).getAllByRole("option"), listbox.getBoundingClientRect(), "Custom list");
+    const selected = within(listbox).getByRole("option", { name: "One" });
+    await userEvent.hover(selected);
+    await settled(selected);
+    await expectSelectionInk(selected);
+    await expect(getComputedStyle(selected).fontWeight).toBe("500");
+    await expect(selected.querySelector("svg")).toBeNull();
+    await expect(textRect(selected, "One")?.left).toBeCloseTo(selected.getBoundingClientRect().left + 8, 0);
+    // WHEN the pointer moves to another option and presses it.
     const target = within(listbox).getByRole("option", { name: "Three" });
     await userEvent.hover(target);
     await settled(target);
     const hovered = composite(rgba(getComputedStyle(target).backgroundColor), surface);
+    // THEN selection keeps its accent ink while the target gains neutral feedback.
+    await expectSelectionInk(selected);
     await expectCalmHighlight(hovered, surface, "Hovered custom option");
     await expect(contrast(rgba(getComputedStyle(target).color), hovered), "Hovered custom option text reaches 4.5:1").toBeGreaterThanOrEqual(4.5);
     const point = topLevelPoint(target);
@@ -2611,14 +2622,19 @@ export const SelectOptionKeyboardCue: Story = {
       const trigger = await canvas.findByRole("combobox", { name: "Custom choice" });
       trigger.scrollIntoView({ block: "center" });
       await userEvent.hover(canvas.getByTestId("pointer-parking"));
+      // GIVEN One is selected and the pointer stays outside the list.
       await keyboardFocus(trigger);
       await userEvent.keyboard("{ArrowDown}");
       const listbox = await within(scope).findByRole("listbox");
       const two = within(listbox).getByRole("option", { name: "Two" });
+      // WHEN the keyboard moves focus to Two.
       for (let step = 0; step < pickerOptions.length && document.activeElement !== two; step += 1) await userEvent.keyboard("{ArrowDown}");
       await expect(two, "ArrowDown moves keyboard focus to Two").toHaveFocus();
       await settled(listbox);
-      const fill = composite(rgba(getComputedStyle(two).backgroundColor), paintedBackground(listbox, scope));
+      // THEN the focus fill is neutral as well as the inside edge.
+      const surface = paintedBackground(listbox, scope);
+      const fill = composite(rgba(getComputedStyle(two).backgroundColor), surface);
+      await expectCalmHighlight(fill, surface, "Keyboard-focused custom option");
       const [red, green, blue] = await expectKeyboardEdge(two, fill, "Custom list");
       // Inverse of expectAccent: the keyboard edge must not be the Green accent.
       await expect(green - red > 5 && green - blue > 5, "Custom list keyboard edge is neutral, not the accent").toBe(false);

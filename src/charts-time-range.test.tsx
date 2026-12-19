@@ -58,23 +58,23 @@ function renderDailyUsage(defaultTimeRange?: "day" | "week" | "month" | "all") {
 }
 
 function timeRangeTrigger(): HTMLElement {
-  return screen.getByRole("button", { name: "Time range" });
+  return screen.getByRole("combobox", { name: "Time range" });
 }
 
 async function selectRange(user: UserEvent, shortLabel: string) {
-  await user.click(timeRangeTrigger());
-  await user.click(within(screen.getByRole("menu")).getByText(shortLabel, { exact: true }));
+  const range = timeRangeTrigger();
+  await user.selectOptions(range, within(range).getByText(shortLabel));
 }
 
-async function expectRangeOptions(user: UserEvent, names: readonly string[]) {
-  await user.click(timeRangeTrigger());
-  const menu = screen.getByRole("menu");
-  expect(Array.from(menu.querySelectorAll('[role^="menuitem"]'), (item) => item.textContent)).toEqual(names);
-  await user.keyboard("{Escape}");
+function expectRangeOptions(names: readonly string[]) {
+  const choices = within(timeRangeTrigger()).getAllByRole("option");
+  expect(choices.map((item) => item.textContent)).toEqual(names);
+  const labels = ["Last month", "Last week", "Last 24 hours", "All"];
+  choices.forEach((choice, index) => expect(choice).toHaveAccessibleName(labels[index]));
 }
 
 function expectSelectedRange(name: string) {
-  expect(timeRangeTrigger()).toHaveTextContent(name);
+  expect(timeRangeTrigger()).toHaveDisplayValue(name);
 }
 
 function valueRowLabels(): string[] {
@@ -115,6 +115,7 @@ describe("chart time-range presets", () => {
     for (const [, Chart] of tabbedCharts) {
       const { unmount } = render(<Chart labels={labels} series={series} xLabel="Day" yLabel="Tokens" unit="tok" />);
       expect(screen.queryByRole("button", { name: "Time range", hidden: true })).not.toBeInTheDocument();
+      expect(screen.queryByRole("combobox", { name: "Time range", hidden: true })).not.toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: "Show values" }));
       expect(valueRowLabels()).toEqual(labels);
       unmount();
@@ -161,8 +162,8 @@ describe("chart time-range presets", () => {
     const user = userEvent.setup();
     renderDailyUsage();
 
-    expect(screen.getAllByRole("button", { name: "Time range" })).toHaveLength(1);
-    await expectRangeOptions(user, ["1M", "1W", "1D", "All"]);
+    expect(screen.getAllByRole("combobox", { name: "Time range" })).toHaveLength(1);
+    expectRangeOptions(["1M", "1W", "1D", "All"]);
     expectSelectedRange("All");
 
     await user.click(screen.getByRole("button", { name: "Show values" }));
@@ -194,7 +195,7 @@ describe("chart time-range presets", () => {
     const { unmount } = render(
       <MultiSeriesLineChart labels={labels} series={series} timestamps={october} xLabel="Day" yLabel="Tokens" />,
     );
-    await expectRangeOptions(user, ["1M", "1W", "1D", "All"]);
+    expectRangeOptions(["1M", "1W", "1D", "All"]);
     expectSelectedRange("All");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     await showAllPoints(user);
@@ -207,7 +208,7 @@ describe("chart time-range presets", () => {
     // One minute less than 30 days between the first and last point: "Last month" already keeps every point.
     const shortened = [october[0] + MINUTE_MS, ...october.slice(1)];
     render(<MultiSeriesLineChart labels={labels} series={series} timestamps={shortened} xLabel="Day" yLabel="Tokens" />);
-    await expectRangeOptions(user, ["1M", "1W", "1D"]);
+    expectRangeOptions(["1M", "1W", "1D"]);
     expectSelectedRange("1M");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     await showAllPoints(user);
@@ -231,7 +232,7 @@ describe("chart time-range presets", () => {
     const fallback = render(
       <MultiSeriesLineChart labels={tenLabels} series={tenSeries} timestamps={tenDays} xLabel="Day" yLabel="Tokens" />,
     );
-    await expectRangeOptions(user, ["1M", "1W", "1D"]);
+    expectRangeOptions(["1M", "1W", "1D"]);
     expectSelectedRange("1M");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     expect(valueRowLabels()).toEqual(tenLabels);
@@ -252,22 +253,17 @@ describe("chart time-range presets", () => {
     expect(valueRowLabels()).toEqual(tenLabels);
   });
 
-  test("supports keyboard menu selection and retains the range across chart/data switches", async () => {
+  test("retains the range across chart/data switches and applies a new selection", async () => {
     const user = userEvent.setup();
     renderDailyUsage();
-    timeRangeTrigger().focus();
-    await user.keyboard("{Enter}");
-    expect(screen.getByRole("menu")).toBeVisible();
-    await user.keyboard("{Home}{ArrowDown}{Enter}");
+    await selectRange(user, "1W");
     expectSelectedRange("1W");
     await waitFor(() => expect(timeRangeTrigger()).toHaveFocus());
     await user.click(screen.getByRole("button", { name: "Show values" }));
     expect(valueRowLabels()).toEqual(lastDailyLabels(7));
     await user.click(screen.getByRole("button", { name: "Show graph" }));
     expectSelectedRange("1W");
-    timeRangeTrigger().focus();
-    await user.keyboard(" ");
-    await user.keyboard("{Home}{ArrowDown}{ArrowDown}{Enter}");
+    await selectRange(user, "1D");
     expectSelectedRange("1D");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     expect(valueRowLabels()).toEqual(lastDailyLabels(1));
@@ -279,11 +275,11 @@ describe("chart time-range presets", () => {
     await selectRange(user, "1W");
     await user.click(screen.getByRole("button", { name: "Expand" }));
     let fullscreen = screen.getByRole("dialog", { name: "Usage by account" });
-    expect(within(fullscreen).getByRole("button", { name: "Time range" })).toHaveTextContent("1W");
+    expect(within(fullscreen).getByRole("combobox", { name: "Time range" })).toHaveDisplayValue("1W");
     await user.click(within(fullscreen).getByRole("button", { name: "Show values" }));
     expect(valueRows()).toEqual(lastDailyRows(7));
-    await user.click(within(fullscreen).getByRole("button", { name: "Time range" }));
-    await user.click(within(screen.getByRole("menu")).getByText("1D", { exact: true }));
+    const range = within(fullscreen).getByRole("combobox", { name: "Time range" });
+    await user.selectOptions(range, within(range).getByRole("option", { name: "Last 24 hours" }));
     expect(valueRows()).toEqual(lastDailyRows(1));
     await user.click(within(fullscreen).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -293,7 +289,7 @@ describe("chart time-range presets", () => {
     await user.click(screen.getByRole("button", { name: "Expand" }));
     fullscreen = screen.getByRole("dialog", { name: "Usage by account" });
     expect(within(fullscreen).getByRole("img", { name: "Usage by account" })).toBeVisible();
-    expect(within(fullscreen).getByRole("button", { name: "Time range" })).toHaveTextContent("1D");
+    expect(within(fullscreen).getByRole("combobox", { name: "Time range" })).toHaveDisplayValue("1D");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
@@ -372,5 +368,6 @@ describe("stacked bar charts", () => {
     ]);
     expect(screen.queryAllByRole("tab", { hidden: true })).toHaveLength(0);
     expect(screen.queryByRole("group", { name: "Time range", hidden: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Time range", hidden: true })).not.toBeInTheDocument();
   });
 });

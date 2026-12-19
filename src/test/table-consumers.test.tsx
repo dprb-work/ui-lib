@@ -57,7 +57,7 @@ test("Markdown table search finds image alt text without loading the image", asy
 
   // WHEN
   await user.click(screen.getByRole("button", { name: /search|filter/i }));
-  await user.type(screen.getByRole("searchbox"), "preview");
+  await user.type(screen.getByRole("textbox", { name: "Filter rows" }), "preview");
 
   // THEN
   const table = within(screen.getByRole("table"));

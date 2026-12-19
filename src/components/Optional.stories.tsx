@@ -63,7 +63,7 @@ export const InteractiveTable: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await expect(canvas.getByText("11–20")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /search|filter/i }));
-    await userEvent.type(canvas.getByRole("searchbox", { name: "Filter rows" }), "package-29");
+    await userEvent.type(canvas.getByRole("textbox", { name: "Filter rows" }), "package-29");
     await expect(canvas.getByText("package-29")).toBeVisible();
     await expect(canvas.queryByText("package-12")).not.toBeInTheDocument();
   },

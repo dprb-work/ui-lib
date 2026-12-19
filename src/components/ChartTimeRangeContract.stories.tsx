@@ -5,6 +5,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { StackedBarChart } from "../charts";
 import { modelUsageLabels, modelUsageSeries, modelUsageTimestamps } from "../test/fixtures/model-usage";
+import { openTableFilter } from "../test/table-region";
 
 type ContractArgs = { width: 390 | 1440 };
 
@@ -33,7 +34,7 @@ const meta = {
   ),
   play: async ({ canvasElement, args, globals }) => {
     // Vitest's browser platform is available only in browser-run story tests.
-    const { page } = await import("@vitest/browser/context");
+    const { page, userEvent: browserUser } = await import("@vitest/browser/context");
     const theme = globals.theme === "dark" ? "dark" : "light";
     const scope = within(canvasElement).getByRole("region", { name: "Chart time range contract" });
     scope.dataset.theme = theme;
@@ -44,12 +45,15 @@ const meta = {
     const chart = within(scope);
 
     await expect(chart.queryAllByRole("tab")).toHaveLength(0);
-    const range = chart.getByRole("button", { name: "Time range" });
-    await expect(range).toHaveTextContent("All");
+    const range = chart.getByRole<HTMLSelectElement>("combobox", { name: "Time range" });
+    await doc.fonts.ready;
+    const width = range.getBoundingClientRect().width;
+    await expect(range).toHaveDisplayValue("All");
+    await expect(parseFloat(getComputedStyle(range).paddingLeft), "All has an inset in the inline chart").toBeGreaterThan(0);
     const plot = chart.getByRole("img", { name: "Daily model usage per account, stacked" });
     const legend = chart.getByRole("list", { name: "Series" });
     await expect(legend.getBoundingClientRect().top, "Stacked legend is below the plot").toBeGreaterThanOrEqual(plot.getBoundingClientRect().bottom);
-    await expect(range.getBoundingClientRect().top, "Range menu lives in the footer").toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
+    await expect(range.getBoundingClientRect().top, "Range selector lives in the footer").toBeGreaterThanOrEqual(legend.getBoundingClientRect().bottom);
 
     const colorCanvas = doc.createElement("canvas");
     const colorContext = colorCanvas.getContext("2d", { willReadFrequently: true });
@@ -69,12 +73,13 @@ const meta = {
     }
 
     range.focus();
-    await userEvent.keyboard("{Enter}");
-    const menu = within(doc.body).getByRole("menu");
-    await expect(Array.from(menu.querySelectorAll('[role^="menuitem"]'), (item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
-    await userEvent.keyboard("{Home}{ArrowDown}{Enter}");
-    await waitFor(() => expect(range).toHaveTextContent("1W"));
+    await browserUser.keyboard("{Enter}");
+    await waitFor(() => expect(range.matches(":open")).toBe(true));
+    await expect(Array.from(range.options, (item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
+    await browserUser.keyboard("{Home}{ArrowDown}{Enter}");
+    await waitFor(() => expect(range).toHaveDisplayValue("1W"));
     await expect(range).toHaveFocus();
+    await expect(range.getBoundingClientRect().width, "switching from All to 1W does not shift the footer").toBeCloseTo(width, 0);
     await waitFor(async () => {
       const visibleCanvas = scope.querySelector<HTMLCanvasElement>("[data-ui-chart] canvas")!;
       const rendered = RenderedChart.getChart(visibleCanvas);
@@ -90,6 +95,14 @@ const meta = {
       const visibleCanvas = scope.querySelector<HTMLCanvasElement>("[data-ui-chart] canvas")!;
       await expect(RenderedChart.getChart(visibleCanvas)?.data.labels, "Switching back preserves the plotted range").toEqual(modelUsageLabels.slice(-7));
     });
+    const restored = chart.getByRole("combobox", { name: "Time range" });
+    await expect(restored).toHaveDisplayValue("1W");
+    restored.focus();
+    await browserUser.keyboard(" ");
+    await waitFor(() => expect(restored.matches(":open")).toBe(true));
+    await browserUser.keyboard("{Home}{ArrowDown}{ArrowDown}{Enter}");
+    await expect(restored).toHaveDisplayValue("1D");
+    await expect(restored).toHaveFocus();
   },
 } satisfies Meta<ContractArgs>;
 
@@ -108,3 +121,26 @@ export const PhoneLight: Story = { args: { width: 390 }, globals: { theme: "ligh
 export const PhoneDark: Story = { ...PhoneLight, globals: { theme: "dark" } };
 export const DesktopLight: Story = { args: { width: 1440 }, globals: { theme: "light" } };
 export const DesktopDark: Story = { ...DesktopLight, globals: { theme: "dark" } };
+
+export const ValuesFilterCoversBothSelectors: Story = {
+  args: { width: 1440 },
+  play: async ({ canvasElement, args }) => {
+    // GIVEN
+    // Viewport control is available only in the browser test runner.
+    const { page } = await import("@vitest/browser/context");
+    await page.viewport(args.width, 900);
+    const chart = within(canvasElement);
+    await userEvent.click(chart.getByRole("button", { name: "Show values" }));
+    const range = chart.getByLabelText("Time range");
+    await expect(range).toHaveTextContent("All");
+    await expect(chart.getByRole("combobox", { name: "Rows per page" })).toBeVisible();
+
+    // WHEN
+    await openTableFilter(canvasElement, range);
+
+    // THEN
+    await userEvent.keyboard("{Escape}");
+    await expect(chart.getByRole("combobox", { name: "Time range" })).toHaveDisplayValue("All");
+    await expect(chart.getByRole("combobox", { name: "Rows per page" })).toHaveDisplayValue("25");
+  },
+};

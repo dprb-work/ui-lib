@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { DataTable } from "../data-table";
+import { openTableFilter } from "../test/table-region";
 import { ContentBlock } from "./ContentBlock";
 
 const meta = {
@@ -390,7 +391,7 @@ export const DesktopTableControls: Story = {
     await showViewport(desktop);
     const canvas = within(canvasElement);
     const caption = canvasElement.querySelector<HTMLElement>("[data-content-block-caption]");
-    expect(caption).toHaveTextContent(/Services\s*·\s*40 rows/);
+    await expect(caption).toHaveTextContent(/Services\s*·\s*40 rows/);
     const controls = [
       canvas.getByRole("combobox", { name: "Rows per page" }),
       canvas.getByRole("button", { name: /previous/i }),
@@ -401,11 +402,71 @@ export const DesktopTableControls: Story = {
     ];
     let right = canvas.getByText("Services", { selector: "[data-content-block-caption] *" }).getBoundingClientRect().right;
     for (const control of controls) {
-      expect(caption).toContainElement(control);
+      await expect(caption).toContainElement(control);
       const rect = control.getBoundingClientRect();
-      expect(rect.left).toBeGreaterThanOrEqual(right - layoutTolerance);
+      await expect(rect.left).toBeGreaterThanOrEqual(right - layoutTolerance);
       right = rect.right;
     }
+    const width = controls[0].getBoundingClientRect().width;
+    await userEvent.selectOptions(controls[0], "100");
+    await expect(canvas.getByText("1–40")).toBeVisible();
+    await expect(canvas.getByRole("combobox").getBoundingClientRect().width, "three digits fit without shifting the pager").toBeCloseTo(width, 0);
+  },
+};
+
+export const NarrowTableOnDesktop: Story = {
+  render: () => <div style={{ width: narrow.width }}><Services /></div>,
+  play: async ({ canvasElement }) => {
+    // GIVEN a phone-sized table in a desktop layout
+    const canvas = within(canvasElement);
+    // WHEN
+    await showViewport(desktop);
+    // THEN
+    await expect(canvas.queryByRole("combobox"), "the table width determines which controls fit").not.toBeInTheDocument();
+    await expect(canvas.getByText("1–25")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Expand" })).toBeVisible();
+  },
+};
+
+async function searchPaint(button: HTMLElement) {
+  await Promise.all(button.getAnimations({ subtree: true }).map((animation) => animation.finished));
+  return [button, ...button.querySelectorAll("*")].map((element) => {
+    const { color, backgroundColor } = getComputedStyle(element);
+    return [color, backgroundColor, getComputedStyle(element, "::after").backgroundColor];
+  });
+}
+
+export const TableSearchOverlay: Story = {
+  render: () => <Services />,
+  play: async ({ canvasElement }) => {
+    // GIVEN
+    const user = await showViewport(desktop);
+    const canvas = within(canvasElement);
+    const search = canvas.getByRole("button", { name: "Filter rows" });
+    const park = canvas.getByRole("button", { name: "Expand" });
+    await user.hover(park);
+    const idle = await searchPaint(search);
+
+    // WHEN
+    const input = await openTableFilter(canvasElement, canvas.getByRole("combobox"));
+    await user.keyboard("Service 40");
+    const field = input.getBoundingClientRect();
+    const inside = Array.from(canvasElement.querySelectorAll("svg,button")).some((control) => {
+      const rect = control.getBoundingClientRect();
+      return rect.width > 0 && rect.left >= field.left && rect.right <= field.right && rect.top >= field.top && rect.bottom <= field.bottom;
+    });
+    await expect(inside, "no magnifier or clear action inside the field").toBe(false);
+    await user.hover(park);
+    await user.keyboard("{Escape}");
+
+    // THEN
+    await expect(search).toHaveFocus();
+    await expect(search.matches(":focus-visible")).toBe(true);
+    const focused = await searchPaint(search);
+    await user.tab();
+    const filtered = await searchPaint(search);
+    await expect(filtered, "an applied filter remains visible without focus").not.toEqual(idle);
+    await expect(focused, "keyboard focus adds a separate cue").not.toEqual(filtered);
   },
 };
 
@@ -484,9 +545,9 @@ export const PhoneTableControls: Story = {
     // GIVEN
     const browserUser = await showViewport(narrow);
     const canvas = within(canvasElement);
-    expect(canvas.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(canvas.getByText("1–25")).toBeVisible();
-    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(narrow.width);
+    await expect(canvas.queryByRole("combobox")).not.toBeInTheDocument();
+    await expect(canvas.getByText("1–25")).toBeVisible();
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(narrow.width);
 
     // WHEN
     await userEvent.click(canvas.getByRole("button", { name: "Expand" }));
@@ -495,15 +556,17 @@ export const PhoneTableControls: Story = {
     const expanded = within(dialog);
     const sizes = expanded.getByRole("combobox", { name: "Rows per page" });
     await userEvent.selectOptions(sizes, "10");
-    expect(expanded.getByText("1–10")).toBeVisible();
+    await expect(expanded.getByText("1–10")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");
-    expect(expanded.getByText("Service 40")).toBeVisible();
+    await expect(expanded.getByText("Service 40")).toBeVisible();
     await browserUser.keyboard("{Escape}");
 
     // THEN
-    expect(expanded.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(expanded.getByRole("combobox")).toHaveDisplayValue("10");
-    expect(expanded.getByRole("button", { name: "Close" })).toBeVisible();
+    await expect(expanded.queryByRole("textbox")).not.toBeInTheDocument();
+    await expect(expanded.getByRole("combobox")).toHaveDisplayValue("10");
+    await expect(expanded.getByText("Service 40")).toBeVisible();
+    await expect(expanded.queryByText("Service 1")).not.toBeInTheDocument();
+    await expect(expanded.getByRole("button", { name: "Close" })).toBeVisible();
   },
 };

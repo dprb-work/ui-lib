@@ -11,8 +11,8 @@ export type NativeSelectProps = Omit<ComponentPropsWithRef<"select">, "title"> &
 };
 
 // `appearance` lives in the stylesheet's components layer, where Chromium upgrades it to base-select.
-const standardClasses = "ui-field h-7 cursor-pointer pr-6";
-const compactClasses = "ui-field h-5 cursor-pointer py-0 pl-1 pr-5 text-xs text-ui-muted-foreground";
+const standardClasses = "ui-field h-7 pr-6";
+const compactClasses = "ui-field h-5 py-0 pl-1 pr-5 text-xs text-ui-muted-foreground";
 
 export function NativeSelect({
   className,

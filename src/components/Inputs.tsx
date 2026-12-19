@@ -51,9 +51,9 @@ export type SelectInputProps = {
 };
 
 const defaultClasses = "ui-field h-7";
-const subtleClasses = "ui-field h-7 bg-transparent text-ui-muted-foreground";
+const subtleClasses = "ui-field ui-field-subtle h-7 text-ui-muted-foreground";
 const textareaDefaultClasses = "ui-field min-h-16 resize-none [field-sizing:content]";
-const textareaSubtleClasses = "ui-field min-h-16 resize-none bg-transparent text-ui-muted-foreground [field-sizing:content]";
+const textareaSubtleClasses = "ui-field ui-field-subtle min-h-16 resize-none text-ui-muted-foreground [field-sizing:content]";
 
 function inputClassName(appearance: InputAppearance, className: string | undefined) {
   return cn(appearance === "subtle" ? subtleClasses : defaultClasses, className);
@@ -196,7 +196,7 @@ export function SelectInput({
   const triggerClasses = cn(
     appearance === "subtle" ? subtleClasses : defaultClasses,
     compact && "h-5 py-0 pl-1 text-xs",
-    "flex min-w-0 cursor-pointer items-center justify-between gap-1 overflow-hidden whitespace-nowrap text-left",
+    "flex min-w-0 items-center justify-between gap-1 overflow-hidden whitespace-nowrap text-left",
     className,
   );
 

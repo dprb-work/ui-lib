@@ -92,7 +92,11 @@ export function ButtonControl({
           {children}
         </span>
       ) : children}
-      {indicator && <span aria-hidden="true" className="pointer-events-none absolute top-1 right-1 size-1 rounded-full bg-ui-accent" />}
+      {indicator && <span aria-hidden="true" className={cn(
+        "pointer-events-none absolute top-1 right-1 size-1 rounded-full bg-ui-accent",
+        variant === "primary" && "bg-ui-on-accent",
+        variant === "danger" && "bg-current",
+      )} />}
     </button>
   );
 

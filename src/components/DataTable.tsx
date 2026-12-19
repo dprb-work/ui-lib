@@ -173,6 +173,7 @@ export function useDataTable(props: TableProps) {
   const controls = (mode: "inline" | "fullscreen", leading?: ReactNode) => {
     if (!interactive) return leading ?? null;
     const close = () => setSearching(false);
+    const filterDescriptionId = `${captionId}-filter-${mode}`;
     return (
       <div data-mode={mode} className={cn("ui-table-controls flex shrink-0 items-center", props.toolbarClassName)}>
         <div className="relative">
@@ -198,10 +199,13 @@ export function useDataTable(props: TableProps) {
             </div>
           )}
         </div>
-        <IconButton label={labels.filter} aria-pressed={searching} indicator={Boolean(filter)} className="shrink-0 pointer-coarse:size-11"
+        <IconButton label={labels.filter} tooltip={filter || undefined} aria-expanded={searching}
+          aria-describedby={filter ? filterDescriptionId : undefined} indicator={Boolean(filter)}
+          className={cn("shrink-0 pointer-coarse:size-11", searching && "text-ui-accent")}
           onClick={searching ? close : () => setSearching(true)}>
           <Search />
         </IconButton>
+        {filter && <span id={filterDescriptionId} className="sr-only">{filter}</span>}
         <span className="sr-only" aria-live="polite">{labels.count(start, end, filtered, rows.length)}</span>
       </div>
     );

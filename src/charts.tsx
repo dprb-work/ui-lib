@@ -11,8 +11,7 @@ import {
   type ChartDataset,
   type ScriptableContext,
 } from "chart.js";
-import { ChartColumn, ChartLine, ChevronDown, Table2 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import { ChartColumn, ChartLine, Table2 } from "lucide-react";
 import {
   forwardRef,
   useEffect,
@@ -25,9 +24,9 @@ import {
 } from "react";
 
 import { cn } from "./cn";
-import { Button } from "./components/Button";
 import { ContentBlock } from "./components/ContentBlock";
 import { useDataTable } from "./components/DataTable";
+import { NativeSelect } from "./components/NativeSelect";
 import { tooltipSurfaceClassName } from "./components/tooltipStyles";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -1012,37 +1011,13 @@ function ChartTimeRangeMenu({
   onValueChange: (range: ChartTimeRange) => void;
 }) {
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" aria-label="Time range" className="shrink-0 text-ui-foreground pointer-coarse:h-11">
-          {timeRangeOptions.find((option) => option.value === value)?.shortLabel}
-          <ChevronDown aria-hidden="true" />
-        </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          aria-label="Time range"
-          align="end"
-          sideOffset={4}
-          className="z-50 min-w-24 rounded-md border border-ui-border bg-ui-surface p-1 text-sm text-ui-foreground shadow-sm"
-        >
-          {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
-            <DropdownMenu.Item
-              key={option.value}
-              aria-label={option.label}
-              aria-current={value === option.value ? "true" : undefined}
-              onSelect={() => onValueChange(option.value)}
-              className={cn(
-                "flex min-w-0 items-center gap-ui-icon-text cursor-pointer rounded px-3 py-2 outline-hidden data-highlighted:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
-                value === option.value && "text-ui-accent-link",
-              )}
-            >
-              <span className="min-w-0">{option.shortLabel}</span>
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <NativeSelect aria-label="Time range" density="compact" value={value}
+      className="h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11"
+      onChange={(event) => onValueChange(timeRangeOptions[event.currentTarget.selectedIndex].value)}>
+      {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
+        <option key={option.value} value={option.value} aria-label={option.label}>{option.shortLabel}</option>
+      ))}
+    </NativeSelect>
   );
 }
 
@@ -1146,12 +1121,10 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
         className={className}
         expansion={activeView === "graph" ? "zoom" : "scroll"}
         metadata={activeView === "values" ? data.metadata : undefined}
-        controls={(mode) => (
-          <>
-            {timeWindow && <ChartTimeRangeMenu offersAll={timeWindow.offersAll} value={timeWindow.range} onValueChange={setTimeRange} />}
-            {activeView === "values" && data.controls(mode)}
-          </>
-        )}
+        controls={(mode) => {
+          const range = timeWindow && <ChartTimeRangeMenu offersAll={timeWindow.offersAll} value={timeWindow.range} onValueChange={setTimeRange} />;
+          return activeView === "values" ? data.controls(mode, range) : range;
+        }}
         actions={[
           {
             kind: "button",

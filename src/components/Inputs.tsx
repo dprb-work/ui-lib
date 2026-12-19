@@ -50,15 +50,10 @@ export type SelectInputProps = {
   tooltip?: ReactNode | false;
 };
 
-const defaultClasses =
-  "h-7 w-full rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border bg-transparent pt-1 pb-0.5 pl-2 pr-0 [font-family:inherit] text-sm leading-5 text-ui-foreground shadow-none outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors hover:bg-ui-hover-fill active:bg-ui-press-fill focus:border-ui-accent-link focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50";
-const subtleClasses =
-  "h-7 w-full rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border/70 bg-transparent pt-1 pb-0.5 pl-2 pr-1 [font-family:inherit] text-sm leading-5 text-ui-muted-foreground outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors hover:bg-ui-hover-fill active:bg-ui-press-fill focus:border-ui-accent-link focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50";
-
-const textareaDefaultClasses =
-  "min-h-16 w-full resize-none rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border bg-transparent pt-1 pb-0.5 pl-2 pr-1 [field-sizing:content] [font-family:inherit] text-sm leading-5 text-ui-foreground shadow-none outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors hover:bg-ui-hover-fill active:bg-ui-press-fill focus:border-ui-accent-link focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50";
-const textareaSubtleClasses =
-  "min-h-16 w-full resize-none rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border/70 bg-transparent pt-1 pb-0.5 pl-2 pr-1 [field-sizing:content] [font-family:inherit] text-sm leading-5 text-ui-muted-foreground outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors hover:bg-ui-hover-fill active:bg-ui-press-fill focus:border-ui-accent-link focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50";
+const defaultClasses = "ui-field h-7";
+const subtleClasses = "ui-field h-7 bg-transparent text-ui-muted-foreground";
+const textareaDefaultClasses = "ui-field min-h-16 resize-none [field-sizing:content]";
+const textareaSubtleClasses = "ui-field min-h-16 resize-none bg-transparent text-ui-muted-foreground [field-sizing:content]";
 
 function inputClassName(appearance: InputAppearance, className: string | undefined) {
   return cn(appearance === "subtle" ? subtleClasses : defaultClasses, className);
@@ -201,8 +196,7 @@ export function SelectInput({
   const triggerClasses = cn(
     appearance === "subtle" ? subtleClasses : defaultClasses,
     compact && "h-5 py-0 pl-1 text-xs",
-    isInvalid && "border-ui-danger",
-    "flex min-w-0 items-center justify-between gap-1 overflow-hidden whitespace-nowrap text-left",
+    "flex min-w-0 cursor-pointer items-center justify-between gap-1 overflow-hidden whitespace-nowrap text-left",
     className,
   );
 
@@ -253,20 +247,17 @@ export function SelectInput({
         )}
         <Select.Portal container={portalContainer}>
           <Select.Content
-            className="z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-ui-border bg-ui-surface text-ui-surface-foreground shadow-xl"
+            className="ui-flyout z-50 min-w-[max(8rem,var(--radix-select-trigger-width))] overflow-hidden"
             position="popper"
             sideOffset={4}
           >
-            <Select.Viewport className="p-1">
+            <Select.Viewport className="min-w-0">
               {options.map((option) => (
                 <Select.Item
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
-                  className={cn(
-                    "relative flex h-7 cursor-default select-none items-center rounded-md px-2 [font-family:inherit] outline-hidden data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[highlighted]:text-ui-foreground data-[state=checked]:font-medium data-[state=checked]:text-ui-accent-link data-[state=checked]:data-[highlighted]:text-ui-accent-link active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)]",
-                    compact ? "text-xs" : "text-xs",
-                  )}
+                  className="ui-option relative text-xs"
                 >
                   <Select.ItemText>{option.label}</Select.ItemText>
                 </Select.Item>

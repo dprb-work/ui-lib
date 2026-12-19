@@ -11,6 +11,7 @@ export type ButtonProps = Omit<ComponentPropsWithRef<"button">, "title"> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
   tooltip?: ReactNode | false;
+  indicator?: boolean;
 };
 
 type ButtonControlProps = Omit<ButtonProps, "size"> & {
@@ -53,6 +54,7 @@ export function ButtonControl({
   type = "button",
   variant = "primary",
   tooltip,
+  indicator = false,
   ref,
   ...buttonProps
 }: ButtonControlProps) {
@@ -90,6 +92,7 @@ export function ButtonControl({
           {children}
         </span>
       ) : children}
+      {indicator && <span aria-hidden="true" className="pointer-events-none absolute top-1 right-1 size-1 rounded-full bg-ui-accent" />}
     </button>
   );
 

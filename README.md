@@ -142,7 +142,9 @@ its own ContentBlock and a one-based ID column. Sort by ID to restore input orde
 
 Search, sort and paging start at 10 rows. Set `interactive` to override either
 way. The initial page holds 25 rows. On phones, expand to change the page size.
-Open search in the caption bar; Escape or Clear returns to paging. Drag a header
+Open search in the caption bar. Escape or the search toggle returns to paging
+without clearing the filter; reopen the field and erase its text to restore all
+rows. A dot marks an applied filter even while the field is closed. Drag a header
 boundary or focus it and use the arrow keys to trade width between adjacent
 columns, even on static tables.
 
@@ -373,6 +375,10 @@ the surface color. When off, it has a muted background and only the text
 changes on hover. To make the choice clear without color, compose a check
 with the label and hide it with `visibility: hidden` when off. This reserves
 its space so the button stays the same width. See **Foundations / States**.
+
+`Button` and `IconButton` accept `indicator` for a small status dot. Opt in only
+when the dot adds information beyond `aria-pressed`, such as a filter that remains
+applied after its field closes. Other controls remain dotless.
 
 Fields (`TextInput`, `NumberInput`, `TextareaInput`, `NativeSelect` and the
 `SelectInput` trigger) use 0.875rem text that sits close to the underline and

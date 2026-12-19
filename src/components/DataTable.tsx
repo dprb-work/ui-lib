@@ -3,7 +3,7 @@ import {
   filterFn_includesString, globalFilteringFeature, rowPaginationFeature, rowSortingFeature,
   tableFeatures, useTable, type ColumnDef,
 } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, Table2, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, Table2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../cn";
@@ -137,16 +137,16 @@ function SearchField({ label, placeholder, value, change, close, className }: {
       if (event.key !== "Escape" || event.target !== input.current || event.isComposing) return;
       event.stopPropagation();
       event.preventDefault();
-      input.current?.closest(".ui-table-controls")?.querySelector("button")?.focus();
+      input.current?.closest(".ui-table-controls")?.querySelector<HTMLButtonElement>(":scope > button")?.focus();
       close();
     };
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
   }, [close]);
   return (
-    <TextInput ref={input} autoFocus type="search" appearance="subtle" aria-label={label} placeholder={placeholder}
+    <TextInput ref={input} autoFocus aria-label={label} placeholder={placeholder}
       value={value} onChange={(event) => change(event.currentTarget.value)}
-      className={cn("w-36 [&::-webkit-search-cancel-button]:hidden", className)} />
+      className={cn("h-8 text-[.8125rem] text-ui-foreground pointer-coarse:h-11", className)} />
   );
 }
 
@@ -169,37 +169,38 @@ export function useDataTable(props: TableProps) {
   const end = Math.min((pageIndex + 1) * pageSize, filtered);
   const filter = String(table.state.globalFilter ?? "");
   const changeFilter = (value: string) => table.setGlobalFilter(value);
-  const controls = (mode: "inline" | "fullscreen") => {
-    if (!interactive) return null;
-    const close = () => {
-      changeFilter("");
-      setSearching(false);
-    };
+  // A chart's range selector shares the search overlay without becoming table state.
+  const controls = (mode: "inline" | "fullscreen", leading?: ReactNode) => {
+    if (!interactive) return leading ?? null;
+    const close = () => setSearching(false);
     return (
-      <div className={cn("ui-table-controls flex items-center", props.toolbarClassName)}>
-        {searching ? (
-          <div className={props.filterClassName}>
-            <SearchField label={labels.filter} placeholder={labels.filterPlaceholder} value={filter}
-              change={changeFilter} close={close} className={props.filterInputClassName} />
-          </div>
-        ) : (
-          <>
+      <div data-mode={mode} className={cn("ui-table-controls flex shrink-0 items-center", props.toolbarClassName)}>
+        <div className="relative">
+          {/* Preserve every covered control's footprint while the query is visible. */}
+          <div className={cn("flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
+            {leading}
             <NativeSelect density="compact" aria-label={labels.rowsPerPage} value={pageSize}
-              wrapperClassName={mode === "inline" ? "hidden sm:block" : undefined}
-              className={cn("pointer-coarse:min-h-11", props.pageSizeClassName)}
+              wrapperClassName="ui-table-page-size"
+              className={cn("h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11", props.pageSizeClassName)}
               onChange={(event) => table.setPageSize(Number(event.currentTarget.value))}>
               {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
             </NativeSelect>
             <nav aria-label={labels.pages} className={cn("flex items-center tabular-nums", props.paginationClassName)}>
               <IconButton label={labels.previous} className="pointer-coarse:size-11" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}><ChevronLeft /></IconButton>
-              <span>{start}–{end}</span>
+              <span className="min-w-10 text-center whitespace-nowrap">{start}–{end}</span>
               <IconButton label={labels.next} className="pointer-coarse:size-11" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}><ChevronRight /></IconButton>
             </nav>
-          </>
-        )}
-        <IconButton label={searching ? "Clear search" : labels.filter} className="pointer-coarse:size-11"
+          </div>
+          {searching && (
+            <div className={cn("absolute inset-0", props.filterClassName)}>
+              <SearchField label={labels.filter} placeholder={labels.filterPlaceholder} value={filter}
+                change={changeFilter} close={close} className={props.filterInputClassName} />
+            </div>
+          )}
+        </div>
+        <IconButton label={labels.filter} aria-pressed={searching} indicator={Boolean(filter)} className="shrink-0 pointer-coarse:size-11"
           onClick={searching ? close : () => setSearching(true)}>
-          {searching ? <X /> : <Search />}
+          <Search />
         </IconButton>
         <span className="sr-only" aria-live="polite">{labels.count(start, end, filtered, rows.length)}</span>
       </div>

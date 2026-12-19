@@ -31,6 +31,28 @@
 }
 
 @layer components {
+  .ui-field {
+    @apply w-full rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border bg-ui-surface pt-1 pb-0.5 pl-2 pr-1 [font-family:inherit] text-sm leading-5 text-ui-foreground shadow-none outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus:border-ui-accent-link focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50;
+  }
+
+  .ui-flyout {
+    @apply rounded-2xl border border-ui-border bg-ui-surface p-1 text-sm text-ui-surface-foreground;
+    box-shadow: 0 3px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
+  }
+
+  .ui-option {
+    @apply flex h-7 cursor-pointer items-center rounded-xl px-2 [font-family:inherit] text-ui-surface-foreground outline-hidden select-none data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[state=checked]:font-medium data-[state=checked]:text-ui-accent-link focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)];
+    --ui-control-fill: var(--color-ui-surface);
+    --ui-feedback-tint: var(--color-ui-foreground);
+    --ui-hover-weight: 8%;
+    --ui-press-weight: 16%;
+  }
+
+  /* The selected option keeps its ink; pointer feedback uses the neutral family. */
+  .ui-option:not([data-disabled]):active {
+    @apply bg-ui-press-fill;
+  }
+
   [data-ui-native-select] {
     appearance: none;
   }
@@ -44,16 +66,22 @@
       appearance: base-select;
     }
 
-    [data-ui-native-select]::picker-icon {
+    [data-ui-native-select]::picker-icon,
+    [data-ui-native-select] option::checkmark {
       display: none;
     }
 
     [data-ui-native-select]::picker(select) {
-      @apply mt-1 rounded-md border border-ui-border bg-ui-surface p-1 text-ui-surface-foreground shadow-xl;
+      @apply mt-1 rounded-2xl border border-ui-border bg-ui-surface p-1 text-ui-surface-foreground;
+      box-shadow: 0 3px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
     }
 
     [data-ui-native-select] option {
-      @apply flex h-7 items-center gap-2 rounded-md px-2 text-xs outline-hidden [--ui-control-fill:var(--color-ui-surface)] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:8%] [--ui-press-weight:16%];
+      @apply flex h-7 items-center gap-2 rounded-xl px-2 text-xs text-ui-surface-foreground outline-hidden [--ui-control-fill:var(--color-ui-surface)] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:8%] [--ui-press-weight:16%];
+    }
+
+    [data-ui-native-select] option:checked {
+      @apply font-medium;
     }
 
     [data-ui-native-select] option:hover,
@@ -398,36 +426,63 @@
   }
 }
 
-/* On phones take the extra control row out of the plot height, not the surrounding page. */
-@media (width < 40rem) {
-  [data-content-block-viewport="inline"]:has(+ [data-content-block-caption] .ui-table-controls + button + button) {
-    --table-extra-height: 2.125rem;
-  }
+/* Query the caption, not the shrink-to-fit fullscreen dialog. */
+[data-content-block-caption]:has(.ui-table-controls) {
+  container: table-footer / inline-size;
+  flex-wrap: wrap;
+  padding-inline: 0;
+  gap: 0.5rem 0;
+}
 
-  @media (pointer: coarse) {
-    [data-content-block-viewport="inline"]:has(+ [data-content-block-caption] .ui-table-controls + button + button) {
-      --table-extra-height: 2.875rem;
+[data-content-block-caption]:has(.ui-table-controls) > :first-child {
+  padding-inline: 0.75rem;
+  align-self: stretch;
+}
+
+[data-content-block-controls]:has(.ui-table-controls) {
+  gap: 0;
+  padding-inline-end: 0.25rem;
+  justify-content: safe flex-end;
+}
+
+/* Use the same row height for the summary, controls and plot height reservation. */
+[data-content-block-viewport="inline"]:has(+ [data-content-block-caption] .ui-table-controls + button + button) {
+  container: table-footer / inline-size;
+}
+
+@container table-footer (width < 34rem) {
+  [data-content-block-viewport="inline"] > div,
+  [data-content-block-caption] > :first-child {
+    --table-control-height: 2rem;
+
+    @media (pointer: coarse) {
+      --table-control-height: 2.75rem;
     }
   }
 
-  [data-content-block-controls]:has(.ui-table-controls + button + button) {
-    display: grid;
-    grid-template-columns: repeat(4, auto);
-    grid-auto-flow: column;
-    grid-template-rows: auto auto;
+  [data-content-block-viewport="inline"] > div {
+    --table-extra-height: calc(var(--table-control-height) + 0.5rem);
   }
 
-  [data-content-block-controls]:has(.ui-table-controls + button + button) > :not(.ui-table-controls) {
-    grid-row: 2;
-    justify-self: end;
+  [data-content-block-caption] > :first-child {
+    min-height: var(--table-control-height);
   }
 
-  .ui-table-controls:has(+ button + button) {
-    grid-row: 1;
-    grid-column: 1 / -1;
-    justify-content: flex-end;
+  .ui-table-controls[data-mode="inline"] .ui-table-page-size {
+    display: none;
+  }
+
+  [data-content-block-controls] {
+    flex-basis: 100%;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  [data-content-block-controls] > button {
+    flex-shrink: 0;
   }
 }
+
 
 @media print {
   .ui-data-table,

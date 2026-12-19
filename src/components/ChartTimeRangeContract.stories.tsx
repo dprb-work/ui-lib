@@ -119,16 +119,16 @@ function hasColor(pixels: Uint8ClampedArray, expected: number[]): boolean {
 
 export const PhoneLight: Story = { args: { width: 390 }, globals: { theme: "light" } };
 export const PhoneDark: Story = { ...PhoneLight, globals: { theme: "dark" } };
-export const DesktopLight: Story = { args: { width: 1440 }, globals: { theme: "light" } };
+const desktopWidth = 1440;
+export const DesktopLight: Story = { args: { width: desktopWidth }, globals: { theme: "light" } };
 export const DesktopDark: Story = { ...DesktopLight, globals: { theme: "dark" } };
 
 export const ValuesFilterCoversBothSelectors: Story = {
-  args: { width: 1440 },
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     // GIVEN
     // Viewport control is available only in the browser test runner.
     const { page } = await import("@vitest/browser/context");
-    await page.viewport(args.width, 900);
+    await page.viewport(desktopWidth, 900);
     const chart = within(canvasElement);
     await userEvent.click(chart.getByRole("button", { name: "Show values" }));
     const range = chart.getByLabelText("Time range");

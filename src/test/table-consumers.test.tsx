@@ -8,7 +8,7 @@ import tableMarkdown from "./fixtures/assistant-table.txt?raw";
 
 test("sorting chart readings uses numbers, keeps the missing point, and leaves source and copy in input order", async ({ onTestFinished }) => {
   // GIVEN
-  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => null as never);
+  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   onTestFinished(() => canvas.mockRestore());
   const user = userEvent.setup();
   const values = [1.5, -2, 8, null, 0, 1.05, 3, -10, 11, 7];

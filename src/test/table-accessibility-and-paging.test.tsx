@@ -23,6 +23,7 @@ test("an unchanged Markdown message stays on the page the reader selected", asyn
   // Let any queued pagination updates settle before reading the result.
   await act(async () => {
     rerender(<AssistantMarkdown content={readings} />);
+    await Promise.resolve();
   });
 
   // THEN

@@ -371,18 +371,18 @@ function Services({ interactive }: { interactive?: boolean }) {
   return <DataTable caption="Services" headers={["Name", "State", "Region"]} rows={tableRows} interactive={interactive} />;
 }
 
-function expectTransfer(table: HTMLElement, before: Box[], direction: "left" | "right") {
+async function expectTransfer(table: HTMLElement, before: Box[], direction: "left" | "right") {
   const headers = within(table).getAllByRole("columnheader").map(box);
   const delta = headers[1].width - before[1].width;
-  expect(direction === "right" ? delta : -delta, "the shared edge moves in the requested direction").toBeGreaterThan(layoutTolerance);
+  await expect(direction === "right" ? delta : -delta, "the shared edge moves in the requested direction").toBeGreaterThan(layoutTolerance);
   const cells = within(table).getAllByRole<HTMLTableRowElement>("row")[1].cells;
-  headers.forEach((header, index) => {
+  for (const [index, header] of headers.entries()) {
     const change = [0, delta, -delta, 0][index];
-    expect(Math.abs(header.width - before[index].width - change), "only Name and State trade width").toBeLessThanOrEqual(layoutTolerance);
+    await expect(Math.abs(header.width - before[index].width - change), "only Name and State trade width").toBeLessThanOrEqual(layoutTolerance);
     const cell = box(cells[index]);
-    expect(Math.abs(cell.left - header.left)).toBeLessThanOrEqual(layoutTolerance);
-    expect(Math.abs(cell.width - header.width)).toBeLessThanOrEqual(layoutTolerance);
-  });
+    await expect(Math.abs(cell.left - header.left)).toBeLessThanOrEqual(layoutTolerance);
+    await expect(Math.abs(cell.width - header.width)).toBeLessThanOrEqual(layoutTolerance);
+  }
 }
 
 export const DesktopTableControls: Story = {
@@ -452,6 +452,8 @@ export const TableSearchOverlay: Story = {
     await user.keyboard("Service 40");
     const field = input.getBoundingClientRect();
     const inside = Array.from(canvasElement.querySelectorAll("svg,button")).some((control) => {
+      // The covered pager can keep its layout box without painting a control.
+      if (!control.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
       const rect = control.getBoundingClientRect();
       return rect.width > 0 && rect.left >= field.left && rect.right <= field.right && rect.top >= field.top && rect.bottom <= field.bottom;
     });
@@ -478,9 +480,9 @@ export const ResizeTableBoundary: Story = {
     const table = within(canvasElement).getByRole("table", { name: "Services" });
     const headers = within(table).getAllByRole("columnheader");
     const handles = within(table).getAllByRole("separator");
-    expect(handles).toHaveLength(headers.length - 1);
+    await expect(handles).toHaveLength(headers.length - 1);
     const boundary = handles[1];
-    expect(boundary).toHaveAccessibleName();
+    await expect(boundary).toHaveAccessibleName();
     const before = headers.map(box);
 
     // WHEN
@@ -488,14 +490,14 @@ export const ResizeTableBoundary: Story = {
     const pressed = await dragBy(pointIn(box(boundary), 0.5, 0.5), dragDistance, 0);
 
     // THEN
-    expect(boundary.contains(pressed.target as Node), "the drag starts on the column boundary").toBe(true);
+    await expect(boundary.contains(pressed.target as Node), "the drag starts on the column boundary").toBe(true);
     await waitFor(() => expectTransfer(table, before, "right"));
-    expect(headers[0]).toHaveAttribute("aria-sort", "ascending");
+    await expect(headers[0]).toHaveAttribute("aria-sort", "ascending");
     const resized = headers.map(box);
     boundary.focus();
     await browserUser.keyboard("{ArrowLeft}");
     await waitFor(() => expectTransfer(table, resized, "left"));
-    expect(boundary).toHaveFocus();
+    await expect(boundary).toHaveFocus();
   },
 };
 
@@ -524,7 +526,7 @@ export const TableWheelHandsOffToPage: Story = {
     const browserUser = await showViewport(desktop);
     const table = within(canvasElement).getByRole("table", { name: "Services" });
     const body = within(table).getAllByRole("rowgroup")[1];
-    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
     body.focus();
     await browserUser.keyboard("{End}");
     await waitFor(() => expect(body.scrollHeight - body.clientHeight - body.scrollTop).toBeLessThanOrEqual(layoutTolerance));
@@ -534,7 +536,7 @@ export const TableWheelHandsOffToPage: Story = {
     const wheel = await wheelAt(pointIn(box(body), 0.5, 0.5), wheelNotch);
 
     // THEN
-    expect(body.contains(wheel.target as Node), "the wheel lands in the table body").toBe(true);
+    await expect(body.contains(wheel.target as Node), "the wheel lands in the table body").toBe(true);
     await waitFor(() => expect(window.scrollY, "the page takes over at the last row").toBeGreaterThan(before));
   },
 };

@@ -144,3 +144,72 @@ export const ValuesFilterCoversBothSelectors: Story = {
     await expect(chart.getByRole("combobox", { name: "Rows per page" })).toHaveDisplayValue("25");
   },
 };
+
+async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: number) {
+  // Only the Chromium test runner exposes touch emulation and viewport controls.
+  const { cdp, page, userEvent: browserUser } = await import("@vitest/browser/context");
+  const session = cdp();
+  const viewport = { width: window.innerWidth, height: window.innerHeight };
+  const touchPoints = navigator.maxTouchPoints;
+  const coarse = matchMedia("(pointer: coarse)");
+  try {
+    // GIVEN a real coarse pointer, not just a narrow desktop window
+    await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    await page.viewport(width, 900);
+    await waitFor(() => expect(coarse.matches).toBe(true));
+    await document.fonts.ready;
+    const canvas = within(canvasElement);
+    await browserUser.click(canvas.getByRole("button", { name: "Show values" }));
+    const expand = canvas.getByRole("button", { name: "Expand" });
+
+    // WHEN
+    await browserUser.click(expand);
+    const dialog = await within(document.body).findByRole("dialog");
+    await document.activeViewTransition?.finished;
+    const expanded = within(dialog);
+    const bounds = dialog.getBoundingClientRect();
+    const range = expanded.getByRole("combobox", { name: "Time range" });
+    const next = expanded.getByRole("button", { name: "Next" });
+    const previous = expanded.getByRole("button", { name: /previous/i });
+    const filter = expanded.getByRole("button", { name: "Filter rows" });
+    const close = expanded.getByRole("button", { name: "Close" });
+    const controls = [range, expanded.getByRole("combobox", { name: "Rows per page" }), previous, next, filter,
+      expanded.getByRole("button", { name: "Show graph" }), expanded.getByRole("button", { name: /copy/i }), close];
+
+    // THEN every action fits without scrolling the footer or shrinking a touch target.
+    for (const control of controls) {
+      const { left, right, top, bottom, width: w, height: h } = control.getBoundingClientRect();
+      const label = control.getAttribute("aria-label");
+      await expect(control).toBeVisible();
+      await expect(Math.min(w, h), `${label} touch target at ${width}px`).toBeGreaterThanOrEqual(44);
+      await expect(left, `${label} left`).toBeGreaterThanOrEqual(Math.max(bounds.left, 0));
+      await expect(right, `${label} right at ${width}px`).toBeLessThanOrEqual(Math.min(bounds.right, width));
+      await expect(top, `${label} top`).toBeGreaterThanOrEqual(Math.max(bounds.top, 0));
+      await expect(bottom, `${label} bottom`).toBeLessThanOrEqual(Math.min(bounds.bottom, window.innerHeight));
+      if (control !== previous) {
+        await expect(control).toBeEnabled();
+        await expect(control.contains(document.elementFromPoint(left + w / 2, top + h / 2)), `${label} receives input`).toBe(true);
+      }
+    }
+    await browserUser.click(next);
+    await expect(expanded.getByText("26–45")).toBeVisible();
+    await browserUser.click(previous);
+    await expect(expanded.getByText("1–25")).toBeVisible();
+    await openTableFilter(dialog, range);
+    await browserUser.keyboard("{Escape}");
+    await expect(filter).toHaveFocus();
+    await browserUser.click(close);
+    await waitFor(() => expect(expand).toHaveFocus());
+    await expect(dialog).not.toBeInTheDocument();
+  } finally {
+    await session.send("Emulation.setTouchEmulationEnabled", touchPoints ? { enabled: true, maxTouchPoints: touchPoints } : { enabled: false });
+    await page.viewport(viewport.width, viewport.height);
+  }
+}
+
+export const ExpandedTouchFooter390: Story = {
+  play: ({ canvasElement }) => checkExpandedTouchFooter(canvasElement, 390),
+};
+export const ExpandedTouchFooter320: Story = {
+  play: ({ canvasElement }) => checkExpandedTouchFooter(canvasElement, 320),
+};

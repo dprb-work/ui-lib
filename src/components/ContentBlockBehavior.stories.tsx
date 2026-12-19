@@ -561,14 +561,14 @@ export const PhoneTableControls: Story = {
     await expect(expanded.getByText("1–10")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");
-    await expect(expanded.getByText("Service 40")).toBeVisible();
+    await expect(expanded.getByRole("cell", { name: "Service 40" })).toBeVisible();
     await browserUser.keyboard("{Escape}");
 
     // THEN
     await expect(expanded.queryByRole("textbox")).not.toBeInTheDocument();
     await expect(expanded.getByRole("combobox")).toHaveDisplayValue("10");
-    await expect(expanded.getByText("Service 40")).toBeVisible();
-    await expect(expanded.queryByText("Service 1")).not.toBeInTheDocument();
+    await expect(expanded.getByRole("cell", { name: "Service 40" })).toBeVisible();
+    await expect(expanded.queryByRole("cell", { name: "Service 1" })).not.toBeInTheDocument();
     await expect(expanded.getByRole("button", { name: "Close" })).toBeVisible();
   },
 };

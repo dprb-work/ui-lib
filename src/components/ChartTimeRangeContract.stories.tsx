@@ -184,6 +184,8 @@ async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: numbe
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const touchPoints = navigator.maxTouchPoints;
   const coarse = matchMedia("(pointer: coarse)");
+  const hover = matchMedia("(hover: hover)");
+  const original = { coarse: coarse.matches, hover: hover.matches, touchPoints };
   try {
     // GIVEN a real coarse pointer, not just a narrow desktop window
     await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
@@ -222,6 +224,15 @@ async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: numbe
   } finally {
     await session.send("Emulation.setTouchEmulationEnabled", touchPoints ? { enabled: true, maxTouchPoints: touchPoints } : { enabled: false });
     await page.viewport(viewport.width, viewport.height);
+    // Disabling touch loses Playwright's headless hover preference. Chromium
+    // reapplies WebPreferences after a capture beyond the viewport.
+    if (hover.matches !== original.hover) {
+      await session.send("Page.captureScreenshot", {
+        captureBeyondViewport: true,
+        clip: { x: 0, y: 0, width: 1, height: 1, scale: 1 },
+      });
+    }
+    await waitFor(() => expect({ coarse: coarse.matches, hover: hover.matches, touchPoints: navigator.maxTouchPoints }).toEqual(original));
   }
 }
 

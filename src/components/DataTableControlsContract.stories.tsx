@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type {} from "@vitest/browser-playwright";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 
 import { StackedBarChart } from "../charts";
+import { ModelControls } from "../chat";
 import { DataTable } from "../data-table";
 import { Button, NativeSelect, NumberInput, SelectInput, TextareaInput, TextInput } from "../index";
 
@@ -31,6 +32,22 @@ export const DisabledChoices: Story = {
     const controls = within(canvasElement).getAllByRole("combobox");
     for (const control of controls) await expect(control).toBeDisabled();
     await expect(controls.map((control) => getComputedStyle(control).cursor)).toEqual(["not-allowed", "not-allowed"]);
+  },
+};
+
+export const DisabledModelChoices: Story = {
+  render: () => <div className="grid gap-2">
+    <ModelControls value="luna" options={[{ value: "luna", label: "Luna" }]} onValueChange={fn()} />
+    <ModelControls disabled value="luna" options={[{ value: "luna", label: "Luna" }]} onValueChange={fn()} />
+    <ModelControls value="" options={[]} onValueChange={fn()} />
+  </div>,
+  play: async ({ canvasElement }) => {
+    const [enabled, disabled, empty] = within(canvasElement).getAllByRole("combobox", { name: "Model" });
+    await expect(enabled).toBeEnabled();
+    await expect(getComputedStyle(enabled).cursor).toBe("pointer");
+    await expect(disabled).toBeDisabled();
+    await expect(empty).toBeDisabled();
+    await expect([disabled, empty].map((model) => getComputedStyle(model).cursor), "disabled by caller or no named model entries").toEqual(["not-allowed", "not-allowed"]);
   },
 };
 

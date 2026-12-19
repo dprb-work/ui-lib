@@ -92,11 +92,14 @@ describe("optional components", () => {
     expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
     expect(next()).toBeDisabled();
     expect(screen.getByRole("combobox")).toHaveDisplayValue("4");
-    expect(search()).toHaveAttribute("aria-pressed", "false");
+    expect.soft(search()).toHaveAttribute("aria-expanded", "false");
+    expect.soft(search()).not.toHaveAttribute("aria-pressed");
+    expect.soft(search()).toHaveAccessibleDescription("neeDLe");
     await user.click(search());
     const reopened = screen.getByRole("textbox", { name: labels.filter });
     expect(reopened).toHaveValue("neeDLe");
-    expect(search()).toHaveAttribute("aria-pressed", "true");
+    expect.soft(search()).toHaveAttribute("aria-expanded", "true");
+    expect.soft(search()).not.toHaveAttribute("aria-pressed");
     expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
     await user.clear(reopened);
     await user.keyboard("Absent");
@@ -104,11 +107,13 @@ describe("optional components", () => {
     await user.click(search());
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
+    expect.soft(search()).toHaveAccessibleDescription("Absent");
     await user.click(search());
     await user.clear(screen.getByRole("textbox", { name: labels.filter }));
     await user.click(search());
     expect(visibleItems()[0]).toEqual(["1", "Row 1", "30"]);
     expect(next()).toBeEnabled();
+    expect(search()).not.toHaveAccessibleDescription("Absent");
   });
 
   test("chat chart values keep their units and numeric order when sorted", async () => {

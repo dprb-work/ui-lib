@@ -491,6 +491,24 @@
   [data-content-block-controls] > button {
     flex-shrink: 0;
   }
+
+  @media (pointer: coarse) {
+    /* Keep touch actions with the summary and give paging its own row. */
+    [data-content-block-controls]:has(.ui-table-controls) {
+      display: contents;
+    }
+
+    [data-content-block-caption] > :first-child {
+      padding-inline: 0.25rem 0;
+    }
+
+    @layer components {
+      .ui-table-controls {
+        flex-basis: 100%;
+        order: 1;
+      }
+    }
+  }
 }
 
 

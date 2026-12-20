@@ -32,7 +32,7 @@
 
 @layer components {
   .ui-field {
-    @apply w-full rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border bg-ui-surface pt-1 pb-0.5 pl-2 pr-1 [font-family:inherit] text-sm leading-5 text-ui-foreground shadow-none outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus:border-ui-accent-link focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50;
+    @apply w-full rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border bg-ui-surface pt-1 pb-0.5 pl-2 pr-1 [font-family:inherit] text-sm leading-5 text-ui-foreground shadow-none outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus:border-ui-accent-link enabled:focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50;
   }
 
   .ui-field-subtle {

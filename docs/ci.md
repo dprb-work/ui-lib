@@ -20,7 +20,8 @@ and starts `pnpm run dev` to check that the Storybook dev server listens only
 on loopback and refuses framing by foreign sites, and to print ContentBlock
 documents through headless Chromium's real PDF path.
 
-`pnpm run lint` uses `.oxlintrc.json` and the `oxlint-tsgolint` backend.
+`pnpm run lint` rejects native table markup outside DataTable and the retired
+table class, then runs Oxlint with `.oxlintrc.json` and the `oxlint-tsgolint` backend.
 The configuration preserves the previous lint rules except the two React Compiler
 configuration guards documented beside their exemption. It enforces all 23
 additional type-aware rules from `recommendedTypeChecked` as errors in TypeScript

@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { CartesianChart, DistributionChart } from "../charts";
-import { MatrixDataTable } from "../data-table";
+import { DataTable } from "../data-table";
 import { StatusPanel } from "./StatusPanel";
 
 const meta = {
@@ -14,9 +14,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const tableClasses =
-  "[&_caption]:mb-3 [&_caption]:text-left [&_caption]:text-sm [&_caption]:font-semibold [&_td]:border-b [&_td]:border-ui-border [&_td]:p-2 [&_th]:border-b [&_th]:border-ui-border [&_th]:p-2 [&_th]:text-left";
 
 const packageRows = Array.from({ length: 30 }, (_, index) => [
   `package-${index + 1}`,
@@ -37,7 +34,7 @@ const chartStyle = { "--ui-chart-accent": "var(--color-ui-accent)" } as CSSPrope
 export const StaticTable: Story = {
   args: { title: "Static table" },
   render: () => (
-    <MatrixDataTable
+    <DataTable
       caption="Responsibility summary"
       headers={["Responsibility", "Files", "Risk"]}
       rows={[
@@ -45,8 +42,6 @@ export const StaticTable: Story = {
         ["Configuration", "8", "Medium"],
         ["Documentation", "5", "Low"],
       ]}
-      className="text-ui-foreground"
-      tableClassName={tableClasses}
     />
   ),
 };
@@ -54,24 +49,23 @@ export const StaticTable: Story = {
 export const InteractiveTable: Story = {
   args: { title: "Interactive table" },
   render: () => (
-    <MatrixDataTable
+    <DataTable
       caption="Package measurements"
       headers={["Package", "Bytes", "State"]}
       rows={packageRows}
       interactive
       initialPageSize={10}
-      className="grid gap-4 text-ui-foreground"
-      tableClassName={tableClasses}
     />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(/Showing 1–10 of 30/)).toBeVisible();
+    await expect(canvas.getByText("1–10")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Next" }));
-    await expect(canvas.getByText(/Showing 11–20 of 30/)).toBeVisible();
-    await userEvent.type(canvas.getByRole("searchbox", { name: "Filter rows" }), "package-29");
-    await expect(canvas.getByText("package-29")).toBeVisible();
-    await expect(canvas.queryByText("package-12")).not.toBeInTheDocument();
+    await expect(canvas.getByText("11–20")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /search|filter/i }));
+    await userEvent.type(canvas.getByRole("textbox", { name: "Filter rows" }), "package-29");
+    await expect(canvas.getByRole("cell", { name: "package-29" })).toBeVisible();
+    await expect(canvas.queryByRole("cell", { name: "package-12" })).not.toBeInTheDocument();
   },
 };
 

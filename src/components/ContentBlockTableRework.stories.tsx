@@ -28,9 +28,18 @@ function paints(element: Element): string[] {
 
 export const SortUsesOnlyTheActiveHeaderChevron: Story = {
   play: async ({ canvasElement }) => {
-    const query = within(canvasElement);
-    const header = query.getByRole("columnheader", { name: "Seconds" });
-    const values = () => query.getAllByRole("row").slice(1).map((row) => Number(within(row).getAllByRole("cell")[2].textContent));
+    const canvas = within(canvasElement);
+    const id = canvas.getByRole("columnheader", { name: /^ID\b/ });
+    await expect(id).toHaveAttribute("aria-sort", "ascending");
+    await expect(id.querySelectorAll("svg")).toHaveLength(1);
+    // The catalog's narrow container exposes page size only in the expanded view.
+    await userEvent.click(canvas.getByRole("button", { name: "Expand" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
+    await document.activeViewTransition?.finished;
+    const query = within(dialog);
+    const header = query.getByRole("columnheader", { name: /^Seconds\b/ });
+    const values = () => query.getAllByRole<HTMLTableRowElement>("row").slice(1).map((row) => Number(row.cells[3].textContent));
+    await userEvent.selectOptions(query.getByRole("combobox", { name: "Rows per page" }), "50");
     const original = values();
     await userEvent.click(within(header).getByRole("button", { name: "Seconds" }));
     await expect(header).toHaveAttribute("aria-sort", "ascending");
@@ -41,7 +50,7 @@ export const SortUsesOnlyTheActiveHeaderChevron: Story = {
     await userEvent.click(within(header).getByRole("button", { name: "Seconds" }));
     await expect(header).toHaveAttribute("aria-sort", "descending");
     await expect(values()).toEqual([...original].sort((left, right) => right - left));
-    const status = query.getByRole("columnheader", { name: "Status" });
+    const status = query.getByRole("columnheader", { name: /^Status\b/ });
     await userEvent.click(within(status).getByRole("button", { name: "Status" }));
     await expect(status).toHaveAttribute("aria-sort", "ascending");
     await expect(status.querySelectorAll("svg")).toHaveLength(1);

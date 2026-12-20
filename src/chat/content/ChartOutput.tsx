@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { ChartColumn, ChartLine, ChevronDown, ChevronUp, Table2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChartColumn, ChartLine, Table2 } from "lucide-react";
 import { cn } from "../../cn";
-import { Button } from "../../components/Button";
+import { useDataTable } from "../../components/DataTable";
 import { ChatBlock } from "./ChatBlock";
 
 const LINE_POINT_RADIUS = 1.5;
@@ -22,11 +22,15 @@ export function ChartOutput({
   markers = false,
 }: ChartOutputProps) {
   const [table, setTable] = useState(false);
-  const [sort, setSort] = useState<{ column: "label" | "value"; direction: "ascending" | "descending" } | null>(null);
-  const valid = points.filter((point) => Number.isFinite(point.value));
-  const tablePoints = sort === null ? valid : [...valid].sort((left, right) => {
-    const order = sort.column === "value" ? left.value - right.value : left.label.localeCompare(right.label, undefined, { numeric: true });
-    return sort.direction === "descending" ? -order : order;
+  const valid = useMemo(() => points.filter((point) => Number.isFinite(point.value)), [points]);
+  const rows = useMemo(
+    () => table ? valid.map(({ label, value }) => [label, { text: `${value} ${unit}`, value }]) : [],
+    [table, valid, unit],
+  );
+  const data = useDataTable({
+    caption: `${title} data`,
+    headers: ["Label", "Value"],
+    rows,
   });
   const values = valid.map((point) => point.value);
   const observedMinimum = values.length ? Math.min(...values) : 0;
@@ -58,6 +62,8 @@ export function ChartOutput({
   return (
     <ChatBlock
       title={title}
+      controls={table ? data.controls : null}
+      metadata={table ? data.metadata : undefined}
       icon={chartIcon}
       actions={[
         {
@@ -69,43 +75,14 @@ export function ChartOutput({
       ]}
       expansion={table ? "scroll" : "zoom"}
     >
-      <div className="flex h-[17.5rem] min-h-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
-        {table ? (
-          <div
-            className="flex min-h-0 flex-1 overflow-x-auto"
-            tabIndex={0} // NOSONAR(S6845): native horizontal scrolling must be keyboard-focusable
-          >
-            <table className="ui-content-data-table">
-              <thead>
-                <tr>
-                  {(["label", "value"] as const).map((column) => (
-                    <th key={column} scope="col" aria-sort={sort?.column === column ? sort.direction : "none"}>
-                      <Button variant="ghost" className="h-auto w-full rounded-none border-0 py-2 text-sm text-ui-foreground" onClick={() => setSort({ column, direction: sort?.column === column && sort.direction === "ascending" ? "descending" : "ascending" })}>
-                        {column === "label" ? "Label" : "Value"}
-                        {sort?.column === column && (sort.direction === "descending" ? <ChevronDown className="absolute right-1" aria-hidden="true" /> : <ChevronUp className="absolute right-1" aria-hidden="true" />)}
-                      </Button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody
-                tabIndex={0} // NOSONAR(S6845): the scrollable table body needs native keyboard scrolling
-                aria-label={`${title} data`}
-              >
-                {tablePoints.map((point) => (
-                  <tr key={point.label}>
-                    <td>{point.label}</td>
-                    <td>{point.value} {unit}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : valid.length === 0 ? (
+      <div className="flex h-[calc(17.5rem-var(--table-extra-height,0rem))] min-h-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
+        {table && data.viewport}
+        {!table && valid.length === 0 && (
           <p className="text-sm text-ui-muted-foreground">
             No finite values to chart.
           </p>
-        ) : (
+        )}
+        {!table && valid.length > 0 && (
           <figure className="min-h-0 flex-1">
             <svg
               viewBox="0 0 100 100"

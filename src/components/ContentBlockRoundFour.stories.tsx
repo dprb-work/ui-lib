@@ -2,10 +2,11 @@ import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { Bold, Italic, RefreshCw } from "lucide-react";
 import { Toolbar } from "radix-ui";
 import { useState } from "react";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
+import { inlineTableBlock } from "../test/table-region";
 import { Button } from "./Button";
 import catalogMeta, { Code, Table } from "./ContentBlock.stories";
 import { IconButton } from "./IconButton";
@@ -88,6 +89,9 @@ function horizontalScroller(table: HTMLElement, viewportElement: HTMLElement) {
 // D-20261129-036: content tables reach the right and bottom edges of the ContentBlock viewport with no gap,
 // end at the horizontal scrollbar when one shows, and keep header and body columns aligned.
 async function expectTableReachesEdges(container: HTMLElement, overflowsSideways: boolean) {
+  if (container.getAttribute("role") === "dialog") {
+    await userEvent.selectOptions(within(container).getByRole("combobox", { name: "Rows per page" }), "50");
+  }
   const table = within(container).getByRole("table");
   const viewportElement = table.closest<HTMLElement>("[data-content-block-viewport]");
   await expect(viewportElement, "the table renders inside a ContentBlock viewport").not.toBeNull();
@@ -128,7 +132,7 @@ export const CatalogTableReachesEdges: Story = {
   render: () => <CatalogTable />,
   play: async ({ canvasElement }) => {
     await viewport();
-    await expectTableReachesEdges(within(canvasElement).getByRole("region"), true);
+    await expectTableReachesEdges(inlineTableBlock(canvasElement, "Test runs"), true);
     await expectTableReachesEdges(await expand(canvasElement), false);
   },
 };
@@ -136,7 +140,7 @@ export const CatalogTableReachesEdgesNarrow: Story = {
   render: () => <CatalogTable />,
   play: async ({ canvasElement }) => {
     await viewport(narrow);
-    await expectTableReachesEdges(within(canvasElement).getByRole("region"), true);
+    await expectTableReachesEdges(inlineTableBlock(canvasElement, "Test runs"), true);
     await expectTableReachesEdges(await expand(canvasElement), true);
   },
 };
@@ -146,7 +150,7 @@ export const CallerTableReachesEdges: Story = {
     await viewport();
     const { page } = await browserContext();
     await page.elementLocator(within(canvasElement).getByRole("button", { name: "Show table" })).click();
-    await expectTableReachesEdges(within(canvasElement).getByRole("region"), false);
+    await expectTableReachesEdges(inlineTableBlock(canvasElement, "Latency by service"), false);
     await expectTableReachesEdges(await expand(canvasElement), false);
   },
 };

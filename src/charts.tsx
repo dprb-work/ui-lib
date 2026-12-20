@@ -11,8 +11,7 @@ import {
   type ChartDataset,
   type ScriptableContext,
 } from "chart.js";
-import { ChartColumn, ChartLine, ChevronDown, Table2 } from "lucide-react";
-import { DropdownMenu } from "radix-ui";
+import { ChartColumn, ChartLine, Table2 } from "lucide-react";
 import {
   forwardRef,
   useEffect,
@@ -25,8 +24,9 @@ import {
 } from "react";
 
 import { cn } from "./cn";
-import { Button } from "./components/Button";
 import { ContentBlock } from "./components/ContentBlock";
+import { useDataTable } from "./components/DataTable";
+import { NativeSelect } from "./components/NativeSelect";
 import { tooltipSurfaceClassName } from "./components/tooltipStyles";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -1011,122 +1011,15 @@ function ChartTimeRangeMenu({
   onValueChange: (range: ChartTimeRange) => void;
 }) {
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <Button variant="ghost" aria-label="Time range" className="shrink-0 text-ui-foreground pointer-coarse:h-11">
-          {timeRangeOptions.find((option) => option.value === value)?.shortLabel}
-          <ChevronDown aria-hidden="true" />
-        </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          aria-label="Time range"
-          align="end"
-          sideOffset={4}
-          className="z-50 min-w-24 rounded-md border border-ui-border bg-ui-surface p-1 text-sm text-ui-foreground shadow-sm"
-        >
-          {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
-            <DropdownMenu.Item
-              key={option.value}
-              aria-label={option.label}
-              aria-current={value === option.value ? "true" : undefined}
-              onSelect={() => onValueChange(option.value)}
-              className={cn(
-                "flex min-w-0 items-center gap-ui-icon-text cursor-pointer rounded px-3 py-2 outline-hidden data-highlighted:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
-                value === option.value && "text-ui-accent-link",
-              )}
-            >
-              <span className="min-w-0">{option.shortLabel}</span>
-            </DropdownMenu.Item>
-          ))}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+    <NativeSelect aria-label="Time range" density="compact" value={value}
+      className="h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11"
+      onChange={(event) => onValueChange(timeRangeOptions[event.currentTarget.selectedIndex].value)}>
+      {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
+        <option key={option.value} value={option.value} aria-label={option.label}>{option.shortLabel}</option>
+      ))}
+    </NativeSelect>
   );
 }
-
-function SeriesValuesTable({
-  labels,
-  series,
-  xLabel,
-  caption,
-  format,
-  className,
-}: {
-  labels: readonly string[];
-  series: readonly ChartSeries[];
-  xLabel: string;
-  caption: string;
-  format: (value: number) => string;
-  className?: string;
-}) {
-  return (
-    <section
-      data-ui-chart-values-scroll=""
-      tabIndex={0} // NOSONAR(typescript:S6845): the table scrolls sideways, so its region must be keyboard focusable
-      aria-label={caption}
-      className="overflow-x-auto outline-hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]"
-    >
-      <table
-        data-ui-chart-values-table=""
-        className={cn("w-full border-collapse text-left text-sm text-ui-foreground", className)}
-      >
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr>
-            <th
-              scope="col"
-              className="border-b border-ui-border px-2.5 py-2 text-left align-bottom font-semibold whitespace-nowrap text-ui-foreground sm:px-3"
-            >
-              {xLabel}
-            </th>
-            {series.map((item, index) => (
-              <th
-                key={item.id ?? `${item.label}-${index}`}
-                scope="col"
-                className="min-w-22 border-b border-ui-border px-2 py-2 text-right align-bottom leading-snug font-semibold text-ui-foreground sm:px-3"
-              >
-                <span className="inline-flex items-start justify-end gap-1.5 sm:gap-2">
-                  <span
-                    data-ui-chart-series-swatch=""
-                    aria-hidden="true"
-                    className="mt-1 inline-block size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: seriesCssColor(item, index) }}
-                  />
-                  <span>{item.label}</span>
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {labels.map((label, rowIndex) => (
-            <tr key={`${label}-${rowIndex}`}>
-              <th
-                scope="row"
-                className="border-b border-ui-border px-2.5 py-2 font-medium whitespace-nowrap text-ui-foreground sm:px-3"
-              >
-                {label}
-              </th>
-              {series.map((item, seriesIndex) => {
-                const value = item.values[rowIndex];
-                return (
-                  <td
-                    key={item.id ?? `${item.label}-${seriesIndex}`}
-                    className="border-b border-ui-border px-2.5 py-2 text-right whitespace-nowrap tabular-nums text-ui-foreground sm:px-3"
-                  >
-                    {value == null || !Number.isFinite(value) ? "—" : format(value)}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
 
 const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlotKind }>(
   function SeriesChart(props, ref) {
@@ -1175,7 +1068,6 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
     );
     const shownLabels = timeWindow?.labels ?? labels;
     const shownSeries = timeWindow?.series ?? series;
-    const format = customFormat ?? ((value: number) => formatValue(value, unit));
     const yTitle = unit ? `${yLabel} (${unit})` : yLabel;
     const resolvedTableCaption = tableCaption ?? `${yTitle} exact values`;
     const Plot = kind === "stackedBar" ? StackedBarPlot : MultiSeriesLinePlot;
@@ -1191,16 +1083,34 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
     }
 
     const graphIcon = kind === "stackedBar" ? <ChartColumn aria-hidden="true" /> : <ChartLine aria-hidden="true" />;
-    const copyText = [
-      [xLabel, ...shownSeries.map((item) => item.label)].join("\t"),
-      ...shownLabels.map((label, index) => [
+    const { rows, copyText } = useMemo(() => {
+      const format = customFormat ?? ((value: number) => formatValue(value, unit));
+      const headers = [xLabel, ...shownSeries.map((item) => item.label)];
+      const rows = shownLabels.map((label, index) => [
         label,
         ...shownSeries.map((item) => {
           const value = item.values[index];
-          return value == null || !Number.isFinite(value) ? "—" : format(value);
+          return value == null || !Number.isFinite(value) ? { text: "—" } : { text: format(value), value };
         }),
-      ].join("\t")),
-    ].join("\n");
+      ]);
+      const lines = rows.map((row) => row.map((cell) => typeof cell === "string" ? cell : cell.text).join("\t"));
+      return { rows, copyText: [headers.join("\t"), ...lines].join("\n") };
+    }, [shownLabels, shownSeries, xLabel, customFormat, unit]);
+    const data = useDataTable({
+      caption: resolvedTableCaption,
+      headers: [xLabel, ...shownSeries.map((item, index) => ({
+        text: item.label,
+        content: (
+          <span className="inline-flex items-baseline gap-1.5">
+            <span data-ui-chart-series-swatch="" aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seriesCssColor(item, index) }} />
+            {item.label}
+          </span>
+        ),
+      }))],
+      rows,
+      rowHeaders: true,
+      tableClassName,
+    });
 
     return (
       <ContentBlock
@@ -1210,9 +1120,11 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
         icon={graphIcon}
         className={className}
         expansion={activeView === "graph" ? "zoom" : "scroll"}
-        controls={timeWindow && (
-          <ChartTimeRangeMenu offersAll={timeWindow.offersAll} value={timeWindow.range} onValueChange={setTimeRange} />
-        )}
+        metadata={activeView === "values" ? data.metadata : undefined}
+        controls={(mode) => {
+          const range = timeWindow && <ChartTimeRangeMenu offersAll={timeWindow.offersAll} value={timeWindow.range} onValueChange={setTimeRange} />;
+          return activeView === "values" ? data.controls(mode, range) : range;
+        }}
         actions={[
           {
             kind: "button",
@@ -1224,7 +1136,7 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
         ]}
         data-ui-multi-series-chart=""
       >
-        <div className="flex h-[23rem] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
+        <div className="flex h-[calc(23rem-var(--table-extra-height,0rem))] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
           {(forceMount || activeView === "graph") && (
             <div hidden={activeView !== "graph"} className="relative flex min-h-0 flex-1 flex-col p-3">
               <Plot
@@ -1251,14 +1163,7 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
           )}
           {(forceMount || activeView === "values") && (
             <div hidden={activeView !== "values"} className="flex min-h-0 flex-1 flex-col overflow-auto">
-              <SeriesValuesTable
-                labels={shownLabels}
-                series={shownSeries}
-                xLabel={xLabel}
-                caption={resolvedTableCaption}
-                format={format}
-                className={tableClassName}
-              />
+              {data.viewport}
             </div>
           )}
         </div>

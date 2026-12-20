@@ -21,8 +21,8 @@ their dependencies unless they import those components:
 
 | Entry point | Components | Required peer |
 | --- | --- | --- |
-| `@dprb-work/ui-lib/data-table` | `MatrixDataTable` | `@tanstack/react-table` |
-| `@dprb-work/ui-lib/charts` | `CartesianChart`, `DistributionChart`, `MultiSeriesLineChart`, `MultiSeriesLinePlot`, `StackedBarChart`, `StackedBarPlot` | `chart.js` |
+| `@dprb-work/ui-lib/data-table` | `DataTable` | `@tanstack/react-table@9.1.2` |
+| `@dprb-work/ui-lib/charts` | `CartesianChart`, `DistributionChart`, `MultiSeriesLineChart`, `MultiSeriesLinePlot`, `StackedBarChart`, `StackedBarPlot` | `chart.js`, `@tanstack/react-table@9.1.2` |
 | `@dprb-work/ui-lib/chat` | Composer, transcript, model controls, Markdown, code, diff and tool renderers | See chat dependencies below |
 
 ## Use
@@ -58,8 +58,8 @@ and `text-ui-accent`; no local role mapping is needed.
 Install the matching peer before importing an optional entry point:
 
 ```bash
-corepack pnpm add @tanstack/react-table
-corepack pnpm add chart.js
+corepack pnpm add @tanstack/react-table@9.1.2
+corepack pnpm add chart.js @tanstack/react-table@9.1.2
 ```
 
 Wrap the application once to apply and persist the canonical three-way theme:
@@ -135,9 +135,22 @@ focus somewhere other than the trigger, call `event.preventDefault()` in
 `onCloseAutoFocus` and focus the target. Without cancellation, Dialog returns
 focus to its trigger without opening the trigger's tooltip.
 
-`MatrixDataTable` keeps both its static matrix and opt-in interactive modes.
-Consumers own domain formatting, captions, chart pairing, and surrounding
-workflow.
+Import `DataTable`, `DataTableProps` and `DataTableLabels` from
+`@dprb-work/ui-lib/data-table` without the former `Matrix` prefix. Pass a
+`caption`, column `headers` and formatted string `rows`. The table supplies
+its own ContentBlock and a one-based ID column. Sort by ID to restore input order.
+
+Search, sort and paging start at 10 rows. Set `interactive` to override either
+way. The initial page holds 25 rows. On phones, expand to change the page size.
+Open search in the caption bar. Escape or the search toggle returns to paging
+without clearing the filter; reopen the field and erase its text to restore all
+rows. A dot marks an applied filter even while the field is closed. Drag a header
+boundary or focus it and use the arrow keys to trade width between adjacent
+columns, even on static tables.
+
+When upgrading chat or charts, install the table peer too. Verify the consuming
+app builds from a clean install and open both a Markdown table and chart values
+where applicable. The base entry does not require the table peer.
 
 The stylesheet ships Tailwind Preflight, the current light and dark palette, and
 component utilities. Green is the accent and current success family. Warning
@@ -363,6 +376,10 @@ changes on hover. To make the choice clear without color, compose a check
 with the label and hide it with `visibility: hidden` when off. This reserves
 its space so the button stays the same width. See **Foundations / States**.
 
+`Button` and `IconButton` accept `indicator` for a small status dot. Opt in only
+when the dot adds information beyond `aria-pressed`, such as a filter that remains
+applied after its field closes. Other controls remain dotless.
+
 Fields (`TextInput`, `NumberInput`, `TextareaInput`, `NativeSelect` and the
 `SelectInput` trigger) use 0.875rem text that sits close to the underline and
 starts 8px from the field's left edge (4px in compact density), a 28px
@@ -462,7 +479,7 @@ and revision; the consumer owns navigation. Chat presentation controls wrapping.
 CSS, outside selected and copied text. `startLine` changes the first number
 (default `1`); the `lineNumbers` boolean is
 removed. Chart/data actions retain their inline viewport height and show the
-destination view's icon without a persistent pressed state. Chat chart tables
+destination view's icon without a persistent pressed state. Data tables
 keep their headers above the vertically scrolling body; an outer horizontal
 scroller moves the entire table, including its header. Rows and zebra backgrounds
 span the table width, with an inset scrollbar and right padding on the last
@@ -516,7 +533,7 @@ import "./product.css";
 The chat entry requires these optional peers:
 
 ```bash
-corepack pnpm add @icons-pack/react-simple-icons katex lowlight mdast-util-directive react-markdown rehype-katex remark-directive remark-gfm remark-math strip-ansi unist-util-visit
+corepack pnpm add @tanstack/react-table@9.1.2 @icons-pack/react-simple-icons katex lowlight mdast-util-directive react-markdown rehype-katex remark-directive remark-gfm remark-math strip-ansi unist-util-visit
 ```
 
 `ChatPresentationProvider` accepts a controlled `wrapText` boolean and an optional

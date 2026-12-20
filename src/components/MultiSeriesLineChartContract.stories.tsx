@@ -139,21 +139,22 @@ const meta = {
 
     await userEvent.keyboard("{Enter}");
     const table = chart.getByRole("table");
-    await expect(within(table).getByText(args.dense ? "Dense weekly usage values" : "Weekly usage values")).toBeInTheDocument();
-    await expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Day", ...series.map((item) => item.label)]);
+    await expect(table).toHaveAccessibleName(args.dense ? "Dense weekly usage values" : "Weekly usage values");
+    await expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["ID", "Day", ...series.map((item) => item.label)]);
     await expect(within(table).getAllByRole("rowheader").map((header) => header.textContent)).toEqual(weekdays);
     for (let column = 0; column < count; column++) {
-      const header = within(table).getAllByRole("columnheader")[column + 1];
+      const header = within(table).getAllByRole("columnheader")[column + 2];
       const swatch = header.querySelector<HTMLElement>("[data-ui-chart-series-swatch]")!;
       await expect(normalized(getComputedStyle(swatch).backgroundColor), `${theme} table header color ${tokens[column]}`).toEqual(expectedColors[column]);
-      const cells = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[column].textContent);
+      const cells = within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[column + 1].textContent);
       await expect(cells).toEqual(series[column].values.map((value) => `${value}%`));
       await expect(normalized(getComputedStyle(header).color), `${theme} table header foreground`).toEqual(foreground);
     }
 
     if (args.dense && args.width === 390) {
-      const scroll = scope.querySelector<HTMLElement>("[data-ui-chart-values-scroll]")!;
-      await expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
+      const scroll = Array.from(scope.querySelectorAll<HTMLElement>("*")).find((element) =>
+        element.contains(table) && /auto|scroll/.test(getComputedStyle(element).overflowX) && element.scrollWidth > element.clientWidth);
+      await expect(scroll, "wide values remain horizontally scrollable").toBeDefined();
     }
     await expect(doc.documentElement.scrollWidth, "Scrollable table content stays inside its region").toBeLessThanOrEqual(args.width);
     const showGraph = chart.getByRole("button", { name: "Show graph" });

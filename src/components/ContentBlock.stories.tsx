@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronDown, ChevronUp, FileCode, Image as ImageIcon, LineChart, Table2 } from "lucide-react";
+import { FileCode, Image as ImageIcon, LineChart, Table2 } from "lucide-react";
 import { useState } from "react";
 
 import { CodeText } from "../chat/content/CodeText";
+import { DataTable } from "../data-table";
 import { Button } from "./Button";
+import { useDataTable } from "./DataTable";
 import { ContentBlock } from "./ContentBlock";
 
 const code = Array.from({ length: 30 }, (_, index) => `Record ${index + 1}: a deliberately long line to exercise horizontal and vertical scrolling inside the content viewport.`).join("\n");
@@ -41,10 +43,12 @@ export const Code: Story = {
 
 function ChartContent() {
   const [table, setTable] = useState(false);
-  const [sort, setSort] = useState<{ column: "week" | "value"; direction: "ascending" | "descending" } | null>(null);
   const points = [4, 9, 6, 14, 11, 18, 22];
-  const values = points.map((value, index) => ({ week: index + 1, value }));
-  if (sort) values.sort((left, right) => (left[sort.column] - right[sort.column]) * (sort.direction === "descending" ? -1 : 1));
+  const data = useDataTable({
+    caption: "Weekly runs data",
+    headers: ["Week", "Runs"],
+    rows: points.map((value, index) => [`Week ${index + 1}`, String(value)]),
+  });
   return (
     <ContentBlock
       label="Weekly runs"
@@ -52,30 +56,15 @@ function ChartContent() {
       icon={<LineChart aria-hidden="true" />}
       className="w-full max-w-[32rem]"
       expansion={table ? "scroll" : "zoom"}
+      metadata={table ? data.metadata : undefined}
+      controls={table ? data.controls : null}
       actions={[
         { kind: "button", label: table ? "Show chart" : "Show table", icon: table ? <LineChart aria-hidden="true" /> : <Table2 aria-hidden="true" />, onSelect: () => setTable((current) => !current) },
         { kind: "copy", label: "Copy CSV", text: points.map((value, index) => `${index + 1},${value}`).join("\n") },
       ]}
     >
       <div className="flex h-56 min-h-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
-      {table ? (
-        <div
-          className="flex min-h-0 flex-1 overflow-x-auto"
-          tabIndex={0} // NOSONAR(S6845): native horizontal scrolling must be keyboard-focusable
-        >
-          <table className="ui-content-data-table">
-            <thead><tr>{(["week", "value"] as const).map((column) => (
-              <th key={column} scope="col" aria-sort={sort?.column === column ? sort.direction : "none"}>
-                <Button variant="ghost" className="h-auto w-full rounded-none border-0 py-2 text-sm text-ui-foreground" onClick={() => setSort({ column, direction: sort?.column === column && sort.direction === "ascending" ? "descending" : "ascending" })}>
-                  {column === "week" ? "Week" : "Runs"}
-                  {sort?.column === column && (sort.direction === "descending" ? <ChevronDown className="absolute right-1" aria-hidden="true" /> : <ChevronUp className="absolute right-1" aria-hidden="true" />)}
-                </Button>
-              </th>
-            ))}</tr></thead>
-            <tbody tabIndex={0} aria-label="Weekly runs data">{values.map(({ week, value }) => <tr key={week}><td>Week {week}</td><td>{value}</td></tr>)}</tbody>
-          </table>
-        </div>
-      ) : (
+      {table ? data.viewport : (
         <svg viewBox="0 0 100 60" role="img" aria-label="Weekly runs chart" className="block h-full w-full">
           <polyline fill="none" className="stroke-ui-accent" strokeWidth="1.5" vectorEffect="non-scaling-stroke" points={points.map((value, index) => `${8 + index * 14},${55 - value * 2}`).join(" ")} />
         </svg>
@@ -99,40 +88,21 @@ export const Image: Story = {
   ),
 };
 
-function RunsTable() {
-  const [sort, setSort] = useState<{ column: keyof typeof rows[number]; direction: "ascending" | "descending" } | null>(null);
-  const sortedRows = sort === null ? rows : [...rows].sort((left, right) => {
-    const order = sort.column === "seconds" ? left.seconds - right.seconds : String(left[sort.column]).localeCompare(String(right[sort.column]), undefined, { numeric: true });
-    return sort.direction === "descending" ? -order : order;
-  });
-  return (
-    <div
-      className="flex min-h-0 overflow-x-auto"
-      tabIndex={0} // NOSONAR(S6845): native horizontal scrolling must be keyboard-focusable
-      aria-label="Test runs table"
-    >
-      <table className="ui-content-data-table [--ui-content-table-min-width:34rem] [--ui-content-table-columns:6rem_6rem_6rem_minmax(0,1fr)]">
-        <thead><tr>{runColumns.map(({ key, label }) => (
-          <th key={key} scope="col" aria-sort={sort?.column === key ? sort.direction : "none"}>
-            <Button variant="ghost" className="h-auto w-full rounded-none border-0 py-2 text-sm text-ui-foreground" onClick={() => setSort({ column: key, direction: sort?.column === key && sort.direction === "ascending" ? "descending" : "ascending" })}>
-              {label}
-              {sort?.column === key && (sort.direction === "descending" ? <ChevronDown className="absolute right-1" aria-hidden="true" /> : <ChevronUp className="absolute right-1" aria-hidden="true" />)}
-            </Button>
-          </th>
-        ))}</tr></thead>
-        <tbody tabIndex={0} aria-label="Test run rows">{sortedRows.map((row) => <tr key={row.run}>{runColumns.map(({ key }) => <td key={key}>{row[key]}</td>)}</tr>)}</tbody>
-      </table>
-    </div>
-  );
-}
-
 export const Table: Story = {
-  args: { label: "Test runs", title: "Test runs", metadata: ["40 rows"], children: null },
-  render: (args) => (
-    <ContentBlock {...args} className="w-full max-w-[28rem]" icon={<Table2 aria-hidden="true" />} expansion="scroll">
-      <RunsTable />
-    </ContentBlock>
+  args: { label: "Test runs", children: null },
+  render: () => (
+    <DataTable
+      caption="Test runs"
+      className="w-full max-w-[28rem]"
+      headers={runColumns.map(({ label }) => label)}
+      rows={rows.map((row) => runColumns.map(({ key }) => String(row[key])))}
+    />
   ),
+};
+
+export const PhoneTable: Story = {
+  ...Table,
+  globals: { viewport: { value: "mobile" } },
 };
 
 export const CodeCommandOutputUntitled: Story = {

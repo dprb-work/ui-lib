@@ -60,7 +60,7 @@ export function ModelControls({
           tooltip={tooltip}
           density="compact"
           appearance="subtle"
-          className="h-8 w-12 cursor-pointer justify-end px-1.5 [&>span:first-child]:sr-only"
+          className="h-8 w-12 justify-end px-1.5 [&>span:first-child]:sr-only"
         />
         <Bot
           aria-hidden="true"

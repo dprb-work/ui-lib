@@ -1,4 +1,4 @@
-import { Children, isValidElement, useState, type ReactNode } from "react";
+import { Children, isValidElement, useMemo, useState, type ReactNode } from "react";
 import type { Element, RootContent } from "hast";
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -6,6 +6,7 @@ import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { Tabs } from "../../components/Interactions";
+import { TableBlock } from "../../components/DataTable";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
 import { ChatBlock } from "./ChatBlock";
@@ -216,6 +217,30 @@ function MdcBlock({
   }
 }
 
+function elements(children: ReactNode) {
+  return Children.toArray(children).filter((child) =>
+    isValidElement<{ children?: ReactNode; node?: Element }>(child),
+  );
+}
+
+function cellText(node: RootContent): string {
+  if (node.type !== "element") return nodeText(node);
+  if (node.tagName === "img") return String(node.properties.alt ?? "");
+  return node.children.map(cellText).join("");
+}
+
+function MarkdownTable({ children }: { children?: ReactNode }) {
+  const [headers, ...rows] = elements(children).flatMap((group) =>
+    elements(group.props.children).map((row) =>
+      elements(row.props.children).map(({ props }) => ({
+        text: props.node ? cellText(props.node) : "",
+        content: props.children,
+      })),
+    ),
+  );
+  return <TableBlock caption="Table" headers={headers} rows={rows} />;
+}
+
 const components: Components = {
   div: ({ node, children, ...props }) =>
     node?.properties["data-mdc"] ? (
@@ -309,27 +334,15 @@ const components: Components = {
       {children}
     </blockquote>
   ),
-  table: ({ children }) => (
-    <div className="max-w-full overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
-        {children}
-      </table>
-    </div>
-  ),
-  th: ({ children }) => (
-    <th className="border border-ui-border bg-ui-muted px-3 py-2 font-medium">
-      {children}
-    </th>
-  ),
-  td: ({ children }) => (
-    <td className="border border-ui-border px-3 py-2 align-top">{children}</td>
-  ),
+  table: MarkdownTable,
+  th: ({ children }) => <>{children}</>,
+  td: ({ children }) => <>{children}</>,
   hr: () => <hr className="border-ui-border" />,
 };
 
 export function AssistantMarkdown({ content }: { content: string }) {
-  return (
-    <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
+  // Re-parsing identical content replaces table rows and resets the current page.
+  const body = useMemo(() => (
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}
         rehypePlugins={[[rehypeKatex, katexOptions]]}
@@ -339,6 +352,10 @@ export function AssistantMarkdown({ content }: { content: string }) {
       >
         {normalizeMdc(content)}
       </Markdown>
+  ), [content]);
+  return (
+    <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
+      {body}
     </div>
   );
 }

@@ -1,0 +1,495 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "metric": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "context": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[^,\\s]+(?:\\s*,\\s*[^,\\s]+)*$"
+        },
+        "asOf": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "basis": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "prior": {
+          "type": "number"
+        },
+        "target": {
+          "type": "number"
+        },
+        "delta": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "chart": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "^[^,\\s]+(?:\\s*,\\s*[^,\\s]+)*$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "takeaway": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string",
+              "const": "bar"
+            },
+            "records": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "x",
+            "y",
+            "source",
+            "type",
+            "records"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "^[^,\\s]+(?:\\s*,\\s*[^,\\s]+)*$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "takeaway": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string",
+              "const": "distribution"
+            },
+            "records": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "views": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "histogram",
+                  "box",
+                  "density",
+                  "violin"
+                ]
+              }
+            },
+            "view": {
+              "type": "string",
+              "enum": [
+                "histogram",
+                "box",
+                "density",
+                "violin"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "x",
+            "y",
+            "source",
+            "type",
+            "records",
+            "views"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "^[^,\\s]+(?:\\s*,\\s*[^,\\s]+)*$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "takeaway": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string",
+              "const": "line"
+            },
+            "labels": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "timestamps": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "series": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "values": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "values"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "markers": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "x",
+            "y",
+            "source",
+            "type",
+            "labels",
+            "series"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "title": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "y": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "^[^,\\s]+(?:\\s*,\\s*[^,\\s]+)*$"
+            },
+            "unit": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "takeaway": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string",
+              "const": "stacked-bar"
+            },
+            "labels": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "timestamps": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "series": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "values": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "label",
+                  "values"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "x",
+            "y",
+            "source",
+            "type",
+            "labels",
+            "series"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "tabs": {
+      "type": "object",
+      "properties": {
+        "tabs": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "tabs"
+      ],
+      "additionalProperties": false
+    },
+    "tab": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "body": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "body"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/metric"
+    },
+    {
+      "$ref": "#/$defs/chart"
+    },
+    {
+      "$ref": "#/$defs/tabs"
+    },
+    {
+      "$ref": "#/$defs/tab"
+    }
+  ]
+}

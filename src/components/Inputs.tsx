@@ -219,7 +219,7 @@ export function SelectInput({
     fieldClasses[appearance],
     compact && "h-7 px-2.5 text-xs",
     "min-w-0 items-center justify-between gap-ui-icon-text overflow-hidden whitespace-nowrap text-left",
-    line ? "inline-flex w-auto" : "flex",
+    line ? "inline-flex h-auto min-h-7 w-auto text-[length:inherit] leading-[inherit]" : "flex",
     className,
   );
 
@@ -282,6 +282,7 @@ export function SelectInput({
                   value={option.value}
                   disabled={option.disabled}
                   aria-label={option.ariaLabel}
+                  {...(option.ariaLabel ? { "aria-labelledby": undefined } : {})}
                   textValue={option.ariaLabel ?? option.label}
                   className={cn("ui-option relative", compact && "min-h-7 px-2.5 text-xs", line && "min-h-7 pl-2 pr-3")}
                 >

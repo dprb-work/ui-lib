@@ -29,6 +29,14 @@ function highlightedOption(input: HTMLElement) {
   return option;
 }
 
+function expectValidListboxReference(input: HTMLElement) {
+  const controlledId = input.getAttribute("aria-controls");
+  if (controlledId === null) return;
+  const listbox = document.getElementById(controlledId);
+  expect(listbox).toBeInTheDocument();
+  expect(listbox).toHaveAttribute("role", "listbox");
+}
+
 describe("Combobox consumer selection", () => {
   test("filters labels without committing and moves one highlight per arrow before Enter", async () => {
     // GIVEN a controlled picker with an existing selection
@@ -96,7 +104,10 @@ describe("Combobox consumer selection", () => {
     await user.click(input);
     await user.clear(input);
     await user.type(input, "no such repository");
-    expect(screen.getByText("No matches.")).toBeVisible();
+    const emptyState = screen.getByText("No matches.");
+    expect(emptyState).toBeVisible();
+    expectValidListboxReference(input);
+    expect(emptyState.closest('[role="listbox"]')).toBeNull();
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
     await user.keyboard("{Enter}");
     expect(onChange).not.toHaveBeenCalled();
@@ -108,6 +119,7 @@ describe("Combobox consumer selection", () => {
     expect(input).toHaveAttribute("aria-expanded", "false");
     expect(input).not.toHaveAttribute("aria-activedescendant");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expectValidListboxReference(input);
     expect(onChange).not.toHaveBeenCalled();
     if (dismissal === "blur") expect(screen.getByRole("button", { name: "Continue" })).toHaveFocus();
   });

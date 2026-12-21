@@ -687,7 +687,7 @@ The full name also supports keyboard typeahead.
 
 `Tabs` fills its container. Tabs and `SegmentedControl` divide the track
 equally and slide one neutral pill behind the selection. The label turns
-accent without changing weight. Hover changes only unselected text. Keyboard
+accent without changing weight. Hover tints unselected choices. Keyboard
 focus draws an inside edge. Reduced motion moves the pill immediately.
 
 Keep the equal columns and transparent triggers when customizing these

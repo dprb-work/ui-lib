@@ -50,5 +50,8 @@ The routed pre-push hook is the local gate: it runs `verify`, including the Stor
 ## Evidence
 
 - Unit tests cover behavior and accessibility contracts.
+- Before requesting a preview of an animated or collapsible component, use `verify-motion` on the real browser interaction, not jsdom or settled screenshots alone.
+  - Inspect rendered frames immediately before and after each transition starts and ends, plus intermediate frames and geometry over time. Check the content as well as its container for jumps, clipping, overlap and duplicate content.
+  - Cover opening and closing in light and dark at 390px and 1440px. Run the component's focused Storybook browser checks and link the frame inspection and geometry evidence in the preview packet before sharing it.
 
 @docs/conventions.md

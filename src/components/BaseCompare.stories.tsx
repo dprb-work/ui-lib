@@ -383,7 +383,7 @@ function NextPicker({ theme }: { theme: Theme }) {
       />
       <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ui-muted-foreground" />
       {open && (
-        <div id={listId} role="listbox" aria-label="Projects" className="ui-flyout-next absolute top-full left-0 z-50 mt-1 grid w-72">
+        <div id={listId} role="listbox" aria-label="Projects" className="ui-flyout-next absolute top-full left-0 z-50 mt-1 grid w-72 grid-cols-1">
           {matches.length === 0 ? (
             <p className="m-0 px-3 py-2 text-ui-muted-foreground">No projects match “{query}”.</p>
           ) : (

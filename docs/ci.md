@@ -125,6 +125,12 @@ with the newer [grouped-major policy](https://github.com/dprb-work/coex/issues/4
 It omits `target-branch`, so updates target the default branch, currently `main`,
 matching this repository's CI rather than the template's `release` branch.
 
+`radix-ui` stays outside the minor/patch group so tooltip accessibility changes
+are verified in a standalone update. It is still eligible for updates, not
+ignored. The current 1.6.7 pin preserves a single accessible filter description;
+newer tooltip composition must preserve that contract before adoption.
+Remove the grouping exception after the standalone upgrade proves the contract.
+
 Major groups are for triage, never automatic merging: record each upgrade as a
 card with its migration, or skip it with a reason, then close the bot PR.
 Grouped minor/patch updates may use the shared automatic merge route when green;

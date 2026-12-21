@@ -11,8 +11,8 @@ const repositories = [
   { value: "docs", label: "Documentation" },
 ];
 
-function RepositoryPicker({ onChange }: { onChange: (value: string) => void }) {
-  const [value, setValue] = useState("docs");
+function RepositoryPicker({ onChange, initialValue = "docs" }: { onChange: (value: string) => void; initialValue?: string }) {
+  const [value, setValue] = useState(initialValue);
   return (
     <>
       <Combobox label="Repository" options={repositories} value={value} onValueChange={(next) => { setValue(next); onChange(next); }} />
@@ -42,7 +42,7 @@ describe("Combobox consumer selection", () => {
     // GIVEN a controlled picker with an existing selection
     const onChange = vi.fn();
     const user = userEvent.setup();
-    render(<RepositoryPicker onChange={onChange} />);
+    render(<RepositoryPicker initialValue="api" onChange={onChange} />);
     const input = screen.getByRole("combobox", { name: "Repository" });
     // WHEN a case-insensitive query matches two labels
     await user.click(input);
@@ -67,6 +67,8 @@ describe("Combobox consumer selection", () => {
     const firstIndex = choices.findIndex((choice) => choice === first);
     expect(second).toBe(choices[(firstIndex + 1) % choices.length]);
     await user.keyboard("{ArrowUp}");
+    expect(highlightedOption(input)).toBe(first);
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(highlightedOption(input)).toBe(first);
     await user.keyboard("{ArrowDown}{Enter}");
     // THEN the highlighted option is selected, the popup closes, and focus stays in the field

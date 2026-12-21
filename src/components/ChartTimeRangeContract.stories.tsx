@@ -74,9 +74,14 @@ const meta = {
 
     range.focus();
     await browserUser.keyboard("{Enter}");
-    await waitFor(() => expect(range.getAttribute("aria-expanded") === "true").toBe(true));
-    await expect(within(doc.body).getAllByRole("option").map((item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
-    await browserUser.keyboard("{Home}{ArrowDown}{Enter}");
+    const listbox = await within(doc.body).findByRole("listbox");
+    await expect(within(listbox).getAllByRole("option").map((item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
+    await waitFor(() => expect(within(listbox).getByRole("option", { name: "All" })).toHaveFocus());
+    await browserUser.keyboard("{Home}");
+    await waitFor(() => expect(within(listbox).getByRole("option", { name: "Last month" })).toHaveFocus());
+    await browserUser.keyboard("{ArrowDown}");
+    await waitFor(() => expect(within(listbox).getByRole("option", { name: "Last week" })).toHaveFocus());
+    await browserUser.keyboard("{Enter}");
     await waitFor(() => expect(range).toHaveTextContent("1W"));
     await expect(range).toHaveFocus();
     await expect(range.getBoundingClientRect().width, "switching from All to 1W does not shift the footer").toBeCloseTo(width, 0);
@@ -99,8 +104,15 @@ const meta = {
     await expect(restored).toHaveTextContent("1W");
     restored.focus();
     await browserUser.keyboard(" ");
-    await waitFor(() => expect(restored.getAttribute("aria-expanded") === "true").toBe(true));
-    await browserUser.keyboard("{Home}{ArrowDown}{ArrowDown}{Enter}");
+    const restoredListbox = await within(doc.body).findByRole("listbox");
+    await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last week" })).toHaveFocus());
+    await browserUser.keyboard("{Home}");
+    await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last month" })).toHaveFocus());
+    await browserUser.keyboard("{ArrowDown}");
+    await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last week" })).toHaveFocus());
+    await browserUser.keyboard("{ArrowDown}");
+    await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last 24 hours" })).toHaveFocus());
+    await browserUser.keyboard("{Enter}");
     await expect(restored).toHaveTextContent("1D");
     await expect(restored).toHaveFocus();
   },

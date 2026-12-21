@@ -431,10 +431,13 @@ export const NarrowTableOnDesktop: Story = {
 
 async function searchPaint(button: HTMLElement) {
   await Promise.all(button.getAnimations({ subtree: true }).map((animation) => animation.finished));
-  return [button, ...button.querySelectorAll("*")].map((element) => {
-    const { color, backgroundColor } = getComputedStyle(element);
-    return [color, backgroundColor, getComputedStyle(element, "::after").backgroundColor];
-  });
+  return [button, ...button.querySelectorAll("*")].map((element) =>
+    [null, "::before", "::after"].map((pseudo) => {
+      const style = getComputedStyle(element, pseudo);
+      return [style.color, style.backgroundColor, style.boxShadow, style.outline,
+        style.borderColor, style.borderWidth, style.borderStyle, style.content];
+    }),
+  );
 }
 
 export const TableSearchOverlay: Story = {

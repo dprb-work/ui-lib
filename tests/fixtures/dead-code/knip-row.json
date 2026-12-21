@@ -1,0 +1,12 @@
+{
+  "file": "src/library.ts",
+  "files": [],
+  "exports": [{ "name": "abandoned", "line": 5 }],
+  "types": [],
+  "nsExports": [],
+  "nsTypes": [],
+  "enumMembers": [],
+  "namespaceMembers": [],
+  "dependencies": [],
+  "devDependencies": []
+}

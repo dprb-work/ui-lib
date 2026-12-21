@@ -1,0 +1,6 @@
+{
+  "tool": "knip",
+  "path": "src/library.ts",
+  "kind": "exports",
+  "name": "abandoned"
+}

@@ -78,7 +78,7 @@ export function Tabs({
           value={tab.value}
           forceMount={forceMount || undefined}
           className={cn(
-            "outline-hidden -outline-offset-2 data-[state=inactive]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+            "outline-hidden -outline-offset-2 data-[state=inactive]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)]",
             panelClassName,
           )}
           data-tab-label={typeof tab.label === "string" ? tab.label : undefined}
@@ -302,7 +302,7 @@ export function CopyButton({
       ref={ref}
       type="button"
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:border-ui-accent-link focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       aria-label={accessibleLabel}

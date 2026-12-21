@@ -408,7 +408,8 @@ export const DesktopTableControls: Story = {
       right = rect.right;
     }
     const width = controls[0].getBoundingClientRect().width;
-    await userEvent.selectOptions(controls[0], "100");
+    await userEvent.click(controls[0]);
+    await userEvent.click(within(document.body).getByRole("option", { name: "100", exact: true }));
     await expect(canvas.getByText("1–40")).toBeVisible();
     await expect(canvas.getByRole("combobox").getBoundingClientRect().width, "three digits fit without shifting the pager").toBeCloseTo(width, 0);
   },
@@ -557,7 +558,8 @@ export const PhoneTableControls: Story = {
     await document.activeViewTransition?.finished;
     const expanded = within(dialog);
     const sizes = expanded.getByRole("combobox", { name: "Rows per page" });
-    await userEvent.selectOptions(sizes, "10");
+    await userEvent.click(sizes);
+    await userEvent.click(within(document.body).getByRole("option", { name: "10", exact: true }));
     await expect(expanded.getByText("1–10")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");
@@ -566,7 +568,7 @@ export const PhoneTableControls: Story = {
 
     // THEN
     await expect(expanded.queryByRole("textbox")).not.toBeInTheDocument();
-    await expect(expanded.getByRole("combobox")).toHaveDisplayValue("10");
+    await expect(expanded.getByRole("combobox")).toHaveTextContent("10");
     await expect(expanded.getByRole("cell", { name: "Service 40" })).toBeVisible();
     await expect(expanded.queryByRole("cell", { name: "Service 1" })).not.toBeInTheDocument();
     await expect(expanded.getByRole("button", { name: "Close" })).toBeVisible();

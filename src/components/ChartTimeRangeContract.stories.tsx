@@ -45,10 +45,10 @@ const meta = {
     const chart = within(scope);
 
     await expect(chart.queryAllByRole("tab")).toHaveLength(0);
-    const range = chart.getByRole<HTMLSelectElement>("combobox", { name: "Time range" });
+    const range = chart.getByRole<HTMLButtonElement>("combobox", { name: "Time range" });
     await doc.fonts.ready;
     const width = range.getBoundingClientRect().width;
-    await expect(range).toHaveDisplayValue("All");
+    await expect(range).toHaveTextContent("All");
     await expect(parseFloat(getComputedStyle(range).paddingLeft), "All has an inset in the inline chart").toBeGreaterThan(0);
     const plot = chart.getByRole("img", { name: "Daily model usage per account, stacked" });
     const legend = chart.getByRole("list", { name: "Series" });
@@ -74,10 +74,10 @@ const meta = {
 
     range.focus();
     await browserUser.keyboard("{Enter}");
-    await waitFor(() => expect(range.matches(":open")).toBe(true));
-    await expect(Array.from(range.options, (item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
+    await waitFor(() => expect(range.getAttribute("aria-expanded") === "true").toBe(true));
+    await expect(within(doc.body).getAllByRole("option").map((item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
     await browserUser.keyboard("{Home}{ArrowDown}{Enter}");
-    await waitFor(() => expect(range).toHaveDisplayValue("1W"));
+    await waitFor(() => expect(range).toHaveTextContent("1W"));
     await expect(range).toHaveFocus();
     await expect(range.getBoundingClientRect().width, "switching from All to 1W does not shift the footer").toBeCloseTo(width, 0);
     await waitFor(async () => {
@@ -96,12 +96,12 @@ const meta = {
       await expect(RenderedChart.getChart(visibleCanvas)?.data.labels, "Switching back preserves the plotted range").toEqual(modelUsageLabels.slice(-7));
     });
     const restored = chart.getByRole("combobox", { name: "Time range" });
-    await expect(restored).toHaveDisplayValue("1W");
+    await expect(restored).toHaveTextContent("1W");
     restored.focus();
     await browserUser.keyboard(" ");
-    await waitFor(() => expect(restored.matches(":open")).toBe(true));
+    await waitFor(() => expect(restored.getAttribute("aria-expanded") === "true").toBe(true));
     await browserUser.keyboard("{Home}{ArrowDown}{ArrowDown}{Enter}");
-    await expect(restored).toHaveDisplayValue("1D");
+    await expect(restored).toHaveTextContent("1D");
     await expect(restored).toHaveFocus();
   },
 } satisfies Meta<ContractArgs>;
@@ -140,8 +140,8 @@ export const ValuesFilterCoversBothSelectors: Story = {
 
     // THEN
     await userEvent.keyboard("{Escape}");
-    await expect(chart.getByRole("combobox", { name: "Time range" })).toHaveDisplayValue("All");
-    await expect(chart.getByRole("combobox", { name: "Rows per page" })).toHaveDisplayValue("25");
+    await expect(chart.getByRole("combobox", { name: "Time range" })).toHaveTextContent("All");
+    await expect(chart.getByRole("combobox", { name: "Rows per page" })).toHaveTextContent("25");
   },
 };
 

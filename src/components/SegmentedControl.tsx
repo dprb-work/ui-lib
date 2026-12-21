@@ -22,7 +22,7 @@ export const selectionTrack =
   "relative isolate inline-grid h-8 min-h-min min-w-0 grid-flow-col auto-cols-fr rounded-md border border-ui-border bg-ui-muted";
 
 export const selectionTrigger =
-  "relative z-10 inline-flex min-w-0 items-center justify-center gap-ui-icon-text rounded-[calc(var(--radius-md)-1px)] px-2.5 text-xs leading-tight font-semibold wrap-anywhere text-ui-muted-foreground outline-hidden -outline-offset-2 focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)] disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:text-ui-accent aria-selected:text-ui-accent aria-[pressed=false]:enabled:hover:text-ui-foreground aria-[selected=false]:enabled:hover:text-ui-foreground [&_svg]:size-3.5 [&_svg]:shrink-0";
+  "relative z-10 inline-flex min-w-0 items-center justify-center gap-ui-icon-text rounded-[calc(var(--radius-md)-1px)] px-2.5 text-xs leading-tight font-semibold wrap-anywhere text-ui-muted-foreground outline-hidden [--ui-control-fill:var(--color-ui-muted)] [--ui-feedback-tint:var(--color-ui-foreground)] focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)] disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:text-ui-accent aria-selected:text-ui-accent aria-[pressed=false]:enabled:hover:bg-ui-hover-fill aria-[pressed=false]:enabled:hover:text-ui-foreground aria-[selected=false]:enabled:hover:bg-ui-hover-fill aria-[selected=false]:enabled:hover:text-ui-foreground [&_svg]:size-3.5 [&_svg]:shrink-0";
 
 type SelectionIndicatorProps = {
   options: readonly { value: string }[];

@@ -79,11 +79,11 @@ async function fill(control: HTMLElement, surface: HTMLElement, context: CanvasR
 export const SubtleFeedback: Story = {
   render: () => <section aria-label="Review" className="grid w-72 gap-3 bg-ui-surface p-3">
     <Button variant="ghost">Review</Button>
-    <TextInput appearance="subtle" aria-label="Title" defaultValue="Repairs" />
-    <TextareaInput appearance="subtle" aria-label="Notes" defaultValue="Check the grip" />
-    <NumberInput appearance="subtle" aria-label="Quantity" defaultValue={2} />
-    <SelectInput appearance="subtle" label="Status" options={options} defaultValue="draft" />
-    <SelectInput appearance="subtle" label="Invalid status" options={options} defaultValue="draft" invalid />
+    <TextInput appearance="line" aria-label="Title" defaultValue="Repairs" />
+    <TextareaInput appearance="line" aria-label="Notes" defaultValue="Check the grip" />
+    <NumberInput appearance="line" aria-label="Quantity" defaultValue={2} />
+    <SelectInput appearance="box" label="Status" options={options} defaultValue="draft" />
+    <SelectInput appearance="box" label="Invalid status" options={options} defaultValue="draft" invalid />
   </section>,
   play: async ({ canvasElement }) => {
     // GIVEN

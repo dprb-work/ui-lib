@@ -26,7 +26,7 @@ function InteractiveSelector() {
       <ColorSelector label="Series color" colors={colors} onValueChange={updateColor} />
       <div className="flex items-center gap-1" aria-label="Example selector states">
         <ColorSelector label="Hover example" colors={[initialColors[0]]} onValueChange={() => {}} className="[&>button:hover]:border-ui-foreground" />
-        <ColorSelector label="Focus example" colors={[initialColors[1]]} onValueChange={() => {}} className="[&>button:focus-visible]:ring-2 [&>button:focus-visible]:ring-ui-accent" />
+        <ColorSelector label="Focus example" colors={[initialColors[1]]} onValueChange={() => {}} className="[&>button:focus-visible]:ring-2 [&>button:focus-visible]:ring-ui-focus" />
         <ColorSelector label="Disabled example" colors={[initialColors[2]]} onValueChange={() => {}} disabled />
       </div>
       <p className="text-xs text-ui-muted-foreground">Hover or focus a slot to preview its state; open a slot to edit its color.</p>

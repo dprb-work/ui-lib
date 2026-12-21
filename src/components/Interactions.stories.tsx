@@ -175,3 +175,5 @@ export const ThemeSelection: Story = {
     );
   },
 };
+
+export const TabbedContentDark: Story = { ...TabbedContent, globals: { theme: "dark" } };

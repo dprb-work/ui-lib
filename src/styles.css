@@ -32,38 +32,6 @@
 
 @layer components {
   .ui-field {
-    @apply w-full rounded-t-md rounded-b-none border-x-0 border-t-0 border-b-2 border-ui-border bg-ui-surface pt-1 pb-0.5 pl-2 pr-1 [font-family:inherit] text-sm leading-5 text-ui-foreground shadow-none outline-hidden [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus:border-ui-accent-link enabled:focus:bg-[color-mix(in_srgb,var(--color-ui-accent)_8%,var(--color-ui-surface))] aria-invalid:border-ui-danger aria-invalid:focus:border-ui-danger disabled:cursor-not-allowed disabled:bg-transparent disabled:text-ui-muted-foreground disabled:opacity-50;
-  }
-
-  .ui-field-subtle {
-    @apply bg-transparent;
-  }
-
-  .ui-field:is(button, select):enabled {
-    @apply cursor-pointer;
-  }
-
-  .ui-flyout {
-    @apply rounded-2xl border border-ui-border bg-ui-surface p-1 text-sm text-ui-surface-foreground;
-    box-shadow: 0 3px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
-  }
-
-  .ui-option {
-    @apply flex h-7 cursor-pointer items-center rounded-xl px-2 [font-family:inherit] text-ui-surface-foreground outline-hidden select-none data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[state=checked]:font-medium data-[state=checked]:text-ui-accent-link focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)];
-    --ui-control-fill: var(--color-ui-surface);
-    --ui-feedback-tint: var(--color-ui-foreground);
-    --ui-hover-weight: 8%;
-    --ui-press-weight: 16%;
-  }
-
-  /* The selected option keeps its ink; pointer feedback uses the neutral family. */
-  .ui-option:not([data-disabled]):active {
-    @apply bg-ui-press-fill;
-  }
-
-  /* Next (live design session): two field appearances on one component, "line" (light touch) and "box" (the dropdown box).
-     Replaces .ui-field, .ui-flyout and .ui-option once confirmed. */
-  .ui-field-next {
     @apply w-full bg-transparent px-3 [font-family:inherit] text-sm leading-5 text-ui-foreground outline-hidden placeholder:text-ui-muted-foreground [--ui-control-fill:transparent] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50;
     --ui-field-focus-color: var(--color-ui-focus);
   }
@@ -102,16 +70,16 @@
     box-shadow: inset 0 0 0 1px var(--color-ui-danger);
   }
 
-  .ui-field-next:is(button, select):enabled {
+  .ui-field:is(button, select):enabled {
     @apply cursor-pointer;
   }
 
-  .ui-flyout-next {
+  .ui-flyout {
     @apply rounded-md border border-ui-border bg-ui-surface p-1 text-sm text-ui-surface-foreground;
     box-shadow: 0 3px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
   }
 
-  .ui-option-next {
+  .ui-option {
     @apply flex min-h-9 cursor-pointer items-center rounded-sm px-3 [font-family:inherit] text-sm text-ui-surface-foreground outline-hidden select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[state=checked]:font-semibold data-[state=checked]:text-ui-accent-link;
     --ui-control-fill: var(--color-ui-surface);
     --ui-feedback-tint: var(--color-ui-foreground);
@@ -119,55 +87,10 @@
     --ui-press-weight: 16%;
   }
 
-  .ui-option-next:not([data-disabled]):active {
+  .ui-option:not([data-disabled]):active {
     @apply bg-ui-press-fill;
   }
 
-  [data-ui-native-select] {
-    appearance: none;
-  }
-
-  /* Chromium's customizable select keeps the native element, keyboard and form value
-     while the open list matches SelectInput: inset rounded options with a calm, neutral
-     highlight. Other browsers keep their own picker. */
-  @supports (appearance: base-select) {
-    [data-ui-native-select],
-    [data-ui-native-select]::picker(select) {
-      appearance: base-select;
-    }
-
-    [data-ui-native-select]::picker-icon,
-    [data-ui-native-select] option::checkmark {
-      display: none;
-    }
-
-    [data-ui-native-select]::picker(select) {
-      @apply mt-1 rounded-2xl border border-ui-border bg-ui-surface p-1 text-ui-surface-foreground;
-      box-shadow: 0 3px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
-    }
-
-    [data-ui-native-select] option {
-      @apply flex h-7 items-center gap-2 rounded-xl px-2 text-xs text-ui-surface-foreground outline-hidden [--ui-control-fill:var(--color-ui-surface)] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:8%] [--ui-press-weight:16%];
-    }
-
-    [data-ui-native-select] option:checked {
-      @apply font-medium;
-    }
-
-    [data-ui-native-select] option:hover,
-    [data-ui-native-select] option:focus-visible {
-      @apply bg-ui-hover-fill text-ui-foreground;
-    }
-
-    /* The keyboard target keeps a thin neutral inside edge, so it stays visible while the pointer rests elsewhere. */
-    [data-ui-native-select] option:focus-visible {
-      @apply shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)];
-    }
-
-    [data-ui-native-select] option:active {
-      @apply bg-ui-press-fill;
-    }
-  }
 }
 
 [data-ui-chart] {

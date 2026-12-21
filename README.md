@@ -9,8 +9,8 @@ The library contains reusable controls, feedback and chat presentation. Product 
 The base entry point contains controls and interaction primitives:
 
 - `Button`, `IconButton`, `CopyButton`
-- `Checkbox`, `Switch`, `SegmentedControl`
-- `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `NativeSelect`, `ColorPicker`, `ColorSelector`
+- `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`
+- `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `Combobox`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
 - `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `PortalProvider`
@@ -108,9 +108,23 @@ ordered `{ key, label, href?, onClick?, current? }` items. The final item defaul
 to the noninteractive current page. Set `current: false` when the trail ends at
 an ancestor that must remain navigable rather than the current page.
 
+`RadioGroup` renders plain, mutually exclusive choices. Pass an accessible
+`label` and `options` with `{ value, label, disabled? }`. Use `value` and
+`onValueChange` for controlled selection, or `defaultValue` for an uncontrolled
+group. `disabled` disables the whole group; `name` includes its selection in
+form submission. Arrow keys move and select among enabled options.
+
+`Combobox` is a searchable, single-choice field. Pass an accessible `label`,
+`options` with `{ value, label, detail? }`, controlled `value`, and
+`onValueChange`. It filters option labels as you type. Arrow keys move the
+highlight; Enter or a click selects. Escape or leaving the field discards the
+query without changing the selection. `placeholder` and `emptyText` customize
+the unselected field and empty list. Use `detail` only to distinguish ambiguous
+options. Long labels truncate inside the list.
+
 Tooltip owners are `TooltipProvider`, `Tooltip`, `IconButton`, `CopyButton`,
 `Button`, `Checkbox`, `Switch`, `TextInput`, `TextareaInput`, `NumberInput`,
-`SelectInput`, `NativeSelect`, and `Image`. When a shared interactive component
+`SelectInput`, and `Image`. When a shared interactive component
 gains contextual help, add its `tooltip?: ReactNode | false` prop and compose
 the canonical `Tooltip`; never add a native `title` or a second tooltip
 renderer. Chart tooltips remain chart-owned because Chart.js positions them
@@ -166,13 +180,13 @@ complete treatment through `className`:
 ```tsx
 <Button
   variant="danger"
-  className="bg-ui-danger text-ui-on-danger hover:bg-ui-danger-hover active:bg-[color-mix(in_srgb,var(--color-ui-danger-hover)_88%,black)] focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-danger)]"
+  className="bg-ui-danger text-ui-on-danger hover:bg-ui-danger-hover active:bg-ui-danger-press-fill"
 >
   Confirm deletion
 </Button>
 ```
 
-The inside focus edge uses the filled button's on-danger color; the held-press
+Keyboard focus uses the shared focus color outside the button; the held-press
 fill stays dark enough for its label. Do not copy only the resting fill.
 The adopted anti-crowding rule is in [CONTEXT.md](CONTEXT.md#palette-roles):
 allow at most one primary action per view region, show success with an icon and
@@ -184,13 +198,19 @@ Shared color roles use Tailwind's canonical `--color-ui-*` namespace:
 `--color-ui-surface-foreground`, `--color-ui-muted`, `--color-ui-muted-foreground`,
 `--color-ui-border`, `--color-ui-tooltip`, `--color-ui-tooltip-foreground`,
 `--color-ui-accent`, `--color-ui-accent-hover`, `--color-ui-on-accent`,
-`--color-ui-accent-link`, `--color-ui-success`,
+`--color-ui-accent-link`, `--color-ui-success`, `--color-ui-focus`,
+`--color-ui-primary`, `--color-ui-primary-deep`, `--color-ui-on-primary`,
+`--color-ui-primary-hover`, `--color-ui-primary-press`,
 `--color-ui-danger`, `--color-ui-danger-hover`, and `--color-ui-on-danger`.
 Each status has `--color-ui-<status>-ink` and `--color-ui-<status>-fill`
 for readable text and its tinted background. `--color-ui-success` remains
 the readable success text color. `text-ui-danger` uses danger ink, not the solid
 confirming fill. `text-ui-accent` uses the readable link role; action fills use
 `--color-ui-accent`.
+`--color-ui-focus` is the single colored focus role, Green 750 in both themes.
+Neutral focus edges remain neutral. Primary buttons pair `--color-ui-primary`
+with `--color-ui-on-primary`; hover and press mix toward
+`--color-ui-primary-deep`. Override this group together and check contrast.
 
 **CSS-variable migration:** the old role, palette, series and icon-gap names
 are removed. Existing utility names do not change.
@@ -302,6 +322,21 @@ When a consumer must override appearance, put a comment above the override's
 block stating what changes, why ui-lib cannot carry it, and which ui-lib card
 would remove the exception.
 
+Fields accept `appearance="line" | "box"`:
+
+- **line** is the light-touch choice inside content or dense rows, where a frame
+  would add noise: rename in place, a toolbar filter, or a settings row. It also
+  suits a select inside running text: “Show activity from the [last 30 days ▾]
+  for all projects.”
+- **box** is for fields in forms and any standalone field that opens a list,
+  including `SelectInput` and `Combobox`. Its solid border
+  separates it from its surroundings.
+
+`TextInput`, `TextareaInput`, and `NumberInput` default to `line`;
+`SelectInput` defaults to `box`, and `Combobox` always uses `box`.
+The former `default` and `subtle` appearance values are removed. Choose the
+replacement by context rather than preserving the old value mechanically.
+
 When a button belongs to an input (search, composer send or filter action),
 match its height exactly to the input, using the smaller of the two sizes.
 Keep this sizing in the shared controls rather than independent consumer values.
@@ -360,9 +395,9 @@ appearance-ownership rule. Preserve accessible names, keyboard behavior, focus,
 state semantics and theme contrast. Data-series colors remain distinct from
 action emphasis, even when their hues overlap.
 
-Shared controls own hover, held-press and keyboard-focus presentation. Fields
-use a 2px underline and faint tint; ordinary buttons use a 2px inside edge,
-and unfilled icon-only buttons use a tinted plate. Disabled controls fade.
+Shared controls own hover, held-press and keyboard-focus presentation. Line
+fields mark focus on their underline; box fields mark it on their border.
+Buttons use an outside pseudo-element ring. Disabled controls fade.
 `Button` renders a spinner for `aria-busy={true}` or `aria-busy="true"` without
 implicitly disabling or fading the action; pass `disabled` separately when
 invocation is unavailable. Use `IconButton` for icon-only actions; `Button`
@@ -370,8 +405,8 @@ accepts only `size="small"` or `size="default"`. `IconButton` keeps its content
 mounted in an internal wrapper while busy. Consumer CSS must not assume the
 action SVG is a direct button child.
 
-Use `aria-pressed` for a secondary toggle. When on, it shows accent text on
-the surface color. When off, it has a muted background and only the text
+Use `aria-pressed` for a secondary toggle. When on, it shows neutral foreground
+text on the surface color. When off, it has a muted background and only the text
 changes on hover. To make the choice clear without color, compose a check
 with the label and hide it with `visibility: hidden` when off. This reserves
 its space so the button stays the same width. See **Foundations / States**.
@@ -380,18 +415,17 @@ its space so the button stays the same width. See **Foundations / States**.
 when the dot adds information beyond `aria-pressed`, such as a filter that remains
 applied after its field closes. Other controls remain dotless.
 
-Fields (`TextInput`, `NumberInput`, `TextareaInput`, `NativeSelect` and the
-`SelectInput` trigger) use 0.875rem text that sits close to the underline and
-starts 8px from the field's left edge (4px in compact density), a 28px
-single-line height and rounded top corners at rest and in focus. An
-invalid field colors only its underline; its background and text keep the valid
-field's paint. Pass `error` to show an explanation, or only `aria-invalid`
+Fields use 0.875rem text. Line inputs are 28px tall; box inputs and list triggers
+are 36px tall, or 28px for compact `SelectInput`. Textareas grow with their
+content. Invalid line fields color their underline; invalid box fields color
+their border. Their background and text keep the valid field's paint.
+Pass `error` to show an explanation, or only `aria-invalid`
 (`invalid` on `SelectInput`) when the application shows no message.
 
-Open option lists (`SelectInput`, and `NativeSelect` where the browser supports
-`appearance: base-select`) inset their options by 4px and round them. The
-option under the pointer or keyboard takes a neutral highlight, not the accent;
-keyboard focus adds a thin neutral inside edge.
+Open option lists (`SelectInput` and `Combobox`) inset their options by 4px and
+round them. The option under the pointer or keyboard takes a neutral highlight,
+not the accent. Selection keeps accent text rather than painting a second
+highlight.
 
 In forced-colors mode, `Switch` uses a system-color thumb while its track and
 focus remain system-adjusted. `ColorSelector` preserves authored data-color
@@ -408,17 +442,6 @@ input appearance and accessible error contract. It grows with content where
 the browser supports `field-sizing`; `rows` supplies the native fallback.
 Consumers control maximum height and submission behavior. Manual resizing is
 disabled by default; content-driven growth is unchanged.
-
-`NativeSelect` styles a native HTML select with a decorative chevron. Use native
-`option` children and select props, including `ref`, `name`, `value`,
-`defaultValue`, and `onChange`. The browser owns its picker, keyboard interaction,
-and form submission; in Chromium the open picker takes the shared option-list
-styling through `appearance: base-select`, and other browsers show their own.
-`density` accepts `standard` or `compact`; standard density
-matches the 28px field height and uses 0.875rem selected text near the underline.
-`className` styles the select, and `wrapperClassName` controls its surrounding
-layout. Consumers own labels, options, and selection policy. Use `SelectInput`
-instead when the existing Radix-backed picker and its `onValueChange` API is needed.
 
 `ContentBlock` is the container for charts, images, diagrams, tables, code, logs,
 and embedded pages. It draws a rounded box with the content viewport on top and
@@ -643,11 +666,19 @@ the batch. The command neither compares nor publishes captures.
 
 ### Input, select and tab defaults
 
-`TextInput`, `NativeSelect` and `Tabs` own these defaults; consumers do not need a stylesheet override.
+`TextInput`, `SelectInput` and `Tabs` own these defaults; consumers do not need a stylesheet override.
 
-`TextInput` accepts native input props and forwards its `ref` to the input. Its `type` accepts `"text"` or `"search"`. Search inputs retain native search semantics and show the shared small decorative leading magnifying-glass icon with the underlined appearance, focus, disabled and invalid-input treatment. Consumers own accessible labels, query state, routing and page layout.
+`TextInput` accepts native input props and forwards its `ref` to the input. Its `type` accepts `"text"` or `"search"`. Search inputs retain native search semantics without an added search icon. They share the line or box appearance, focus, disabled and invalid-input treatment. Consumers own accessible labels, query state, routing and page layout.
 
-`NativeSelect` accepts native select props and forwards its `ref` to the select. Its standard appearance is underlined and includes a decorative right-side chevron. Standard density matches the 28px text field, uses 0.875rem selected text, and places it close to the underline. The chevron does not receive pointer events, so the browser retains ownership of the picker, keyboard interaction and form submission. `density`, `className` and `wrapperClassName` retain the contracts described above. `SelectInput` remains the Radix-backed alternative with its own `onValueChange` contract.
+`SelectInput` owns select behavior through Radix: pass an accessible `label`, `options` with `{ value, label, disabled? }`, and controlled `value` with `onValueChange`, or `defaultValue`. It supports `name`, `required`, `disabled`, and `density="standard" | "compact"`. Use `appearance="line"` inside running text or dense rows; it renders an inline wrapper aligned to the text baseline. Use the default `box` in forms and for standalone selects.
+
+`NativeSelect` is removed. Migrate native `option` children to `SelectInput`
+`options` and replace `onChange(event)` with `onValueChange(value)`. Put parent
+layout classes on the parent instead of the former `wrapperClassName`.
+
+Options may supply `ariaLabel` when a short visible label needs a full spoken
+name, such as `label: "1M", ariaLabel: "Last month"` for a chart range.
+The full name also supports keyboard typeahead.
 
 `Tabs` accepts `renderTabList` for consumers that must place the tab list within a composed layout while retaining the component's keyboard navigation and selected-panel semantics.
 

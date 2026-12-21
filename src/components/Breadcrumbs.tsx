@@ -26,13 +26,13 @@ export function Breadcrumbs({ items, "aria-label": ariaLabel, className }: Bread
               {item.label}
             </span>
           ) : item.href ? (
-            <a className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-xs outline-hidden hover:text-ui-foreground focus-visible:ring-2 focus-visible:ring-ui-accent" href={item.href} onClick={item.onClick}>
+            <a className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-xs outline-hidden hover:text-ui-foreground focus-visible:ring-2 focus-visible:ring-ui-focus" href={item.href} onClick={item.onClick}>
               {item.label}
             </a>
           ) : item.onClick ? (
             <button
               type="button"
-              className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-xs outline-hidden hover:text-ui-foreground focus-visible:ring-2 focus-visible:ring-ui-accent"
+              className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-xs outline-hidden hover:text-ui-foreground focus-visible:ring-2 focus-visible:ring-ui-focus"
               onClick={item.onClick}
             >
               {item.label}

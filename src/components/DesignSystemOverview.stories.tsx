@@ -11,17 +11,17 @@ import { ComposerSubmitButton } from "../chat/composer/ComposerSubmitButton";
 import { ModelControls } from "../chat/composer/ModelControls";
 import { ArtifactCard } from "../chat/content/ArtifactCard";
 import { CodeBlock } from "../chat/content/CodeBlock";
-import { QuestionCard, type QuestionAnswer } from "../chat/content/QuestionCard";
 import { Badge } from "./Badge";
 import { Checkbox, Switch } from "./BinaryControls";
 import { Button, type ButtonVariant } from "./Button";
+import { Combobox } from "./Combobox";
 import { ContentBlock } from "./ContentBlock";
 import { IconButton } from "./IconButton";
 import { SelectInput, TextareaInput, TextInput } from "./Inputs";
 import { Dialog, Tabs, Tooltip } from "./Interactions";
-import { NativeSelect } from "./NativeSelect";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { PortalProvider } from "./portal-context";
+import { RadioGroup } from "./Radio";
 import { SegmentedControl } from "./SegmentedControl";
 import { StatusMessage } from "./StatusMessage";
 import { StatusPanel } from "./StatusPanel";
@@ -84,8 +84,12 @@ function ChoiceSample({ state, tabs = false }: { state: State; tabs?: boolean })
 }
 
 function RadioSample({ name, disabled = false }: { name: string; disabled?: boolean }) {
-  const [answer, setAnswer] = useState<QuestionAnswer | undefined>();
-  return <QuestionCard question={name} allowText={false} options={[{ id: "link", label: "Private link" }, { id: "file", label: "Download" }]} state={disabled ? "expired" : answer ? "answered" : "pending"} answer={answer} onSubmit={setAnswer} />;
+  return <RadioGroup label={name} defaultValue="link" disabled={disabled} options={[{ value: "link", label: "Private link" }, { value: "file", label: "Download" }]} />;
+}
+
+function PickerSample() {
+  const [value, setValue] = useState("summary");
+  return <Combobox label="Report section" options={[...choices, { value: "archive", label: "Archive of quarterly finance reviews and supplier contracts", detail: "31 rows" }]} value={value} onValueChange={setValue} />;
 }
 
 function ComposerSample({ disabled = false }: { disabled?: boolean }) {
@@ -151,12 +155,12 @@ function ThemeOverview({ theme }: { theme: Theme }) {
         <Section name="Tabs"><Specimens states={choiceStates}>{(state) => <ChoiceSample state={state} tabs />}</Specimens></Section>
         <Section name="Segmented control"><Specimens states={choiceStates}>{(state) => <ChoiceSample state={state} />}</Specimens></Section>
         <Section name="SelectInput"><Specimens>{(state) => <SelectInput label={`${stateLabels[state]} report section`} options={[...choices, { value: "archive", label: "Archive", disabled: true }]} defaultValue="summary" disabled={state === "disabled"} />}</Specimens><SelectInput label="Invalid report section" options={choices} defaultValue="summary" error="Choose an available section." /></Section>
-        <Section name="NativeSelect"><Specimens>{(state) => <NativeSelect aria-label={`${stateLabels[state]} delivery format`} defaultValue="link" disabled={state === "disabled"}><option value="link">Private link</option><option value="pdf">PDF document</option><option value="archive" disabled>Archive</option></NativeSelect>}</Specimens></Section>
+        <Section name="Combobox"><PickerSample /></Section>
         <Section name="Text input"><Specimens>{(state) => <TextInput aria-label={`${stateLabels[state]} report name`} defaultValue="Weekly report" disabled={state === "disabled"} />}</Specimens><TextInput aria-label="Invalid report name" defaultValue="" error="Enter a report name." /></Section>
         <Section name="Textarea"><Specimens>{(state) => <TextareaInput aria-label={`${stateLabels[state]} report notes`} defaultValue="Review the totals before sharing." disabled={state === "disabled"} rows={2} />}</Specimens></Section>
         <Section name="Search"><Specimens>{(state) => <TextInput type="search" aria-label={`${stateLabels[state]} search reports`} placeholder="Search reports" disabled={state === "disabled"} />}</Specimens></Section>
         <Section name="Checkbox"><Specimens states={choiceStates}>{(state) => <label className="flex items-center gap-2"><Checkbox label={`${stateLabels[state]} include notes`} defaultChecked={state === "selected"} disabled={state === "disabled"} />Include notes</label>}</Specimens><label className="flex items-center gap-2"><Checkbox label="Some sections selected" defaultChecked="indeterminate" />Some sections</label></Section>
-        <Section name="Radio"><p className="text-xs text-ui-muted-foreground">Native radios as shipped inside QuestionCard; no standalone Radio component.</p><Specimens>{(state) => <RadioSample name={`Report delivery · ${theme} · ${stateLabels[state]}`} disabled={state === "disabled"} />}</Specimens></Section>
+        <Section name="Radio"><Specimens>{(state) => <RadioSample name={`Report delivery · ${theme} · ${stateLabels[state]}`} disabled={state === "disabled"} />}</Specimens></Section>
         <Section name="Switch"><Specimens states={choiceStates}>{(state) => <label className="flex items-center gap-2"><Switch label={`${stateLabels[state]} show totals`} defaultChecked={state === "selected"} disabled={state === "disabled"} />Show totals</label>}</Specimens></Section>
         <Section name="Badge / tag"><div className="flex flex-wrap gap-3"><Badge>Draft</Badge><Badge tone="info"><Info size={12} aria-hidden="true" />Running</Badge><Badge tone="success"><CircleCheck size={12} aria-hidden="true" />Passed</Badge><Badge tone="warning"><TriangleAlert size={12} aria-hidden="true" />Watch</Badge><Badge tone="danger"><CircleX size={12} aria-hidden="true" />Failed</Badge></div><p className="text-xs text-ui-muted-foreground">Static badges; hover, focus, selection and disabled do not apply.</p></Section>
         <Section name="Card / panel"><ArtifactCard name={`Weekly report · ${theme}`} kind="PDF" size="128 KB" onOpen={() => setOpenedArtifact(!openedArtifact)} /><p role="status" className="text-xs text-ui-muted-foreground">{openedArtifact ? "Report opened in this example." : "ArtifactCard action is available."}</p><StatusPanel title="No reports yet" description="Create a report to begin the review." /><StatusPanel tone="danger" title="Report unavailable" description="Choose another report before publishing." /></Section>
@@ -177,7 +181,7 @@ function ThemeOverview({ theme }: { theme: Theme }) {
 function Overview({ themes }: { themes: readonly Theme[] }) {
   return (
     <main className="min-h-screen bg-ui-background text-ui-foreground">
-      <header className="mx-auto grid max-w-[90rem] gap-2 px-4 py-6 sm:px-6"><h1 className="text-2xl font-semibold">Design system · shipped components</h1><p className="text-sm text-ui-muted-foreground">Current main, no style changes. Hover, keyboard focus and press specimens use the real CSS states in the capture script; live controls remain interactive. Open disclosures with their triggers.</p></header>
+      <header className="mx-auto grid max-w-[90rem] gap-2 px-4 py-6 sm:px-6"><h1 className="text-2xl font-semibold">Design system · shipped components</h1><p className="text-sm text-ui-muted-foreground">Hover, keyboard focus and press specimens use the real CSS states in the capture script; live controls remain interactive. Open disclosures with their triggers.</p></header>
       <div className={themes.length === 2 ? "mx-auto grid max-w-[90rem] items-start lg:grid-cols-2" : "mx-auto max-w-[90rem]"}>{themes.map((theme) => <ThemeOverview key={theme} theme={theme} />)}</div>
     </main>
   );

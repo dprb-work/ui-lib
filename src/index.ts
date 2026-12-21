@@ -27,6 +27,8 @@ export {
   type SwitchProps,
 } from "./components/BinaryControls";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
+export { RadioGroup, type RadioGroupProps, type RadioOption } from "./components/Radio";
+export { Combobox, type ComboboxProps, type ComboboxOption } from "./components/Combobox";
 export { Image, type ImageProps } from "./components/Image";
 export {
   NumberInput,
@@ -39,7 +41,6 @@ export {
   TextInput,
   type TextInputProps,
 } from "./components/Inputs";
-export { NativeSelect, type NativeSelectProps } from "./components/NativeSelect";
 export { StatusMessage, type StatusMessageProps } from "./components/StatusMessage";
 export { StatusPanel, type StatusPanelProps } from "./components/StatusPanel";
 export {

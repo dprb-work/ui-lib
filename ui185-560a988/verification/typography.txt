@@ -1,0 +1,12 @@
+
+ RUN  v5.1.2 <worktree>
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  18:54:52
+   Duration  3.55s (worker 40%, tests 30%, setup 23%, import 7%)
+
+real 7.78
+user 9.74
+sys 1.29

@@ -1,0 +1,223 @@
+{
+  "head": "560a9882bf0dd78be5352da13cdfe097febb409c",
+  "overview": {
+    "evidence": [
+      {
+        "width": 390,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "width": 390,
+        "theme": "dark",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "theme": "light",
+        "overflow": false
+      },
+      {
+        "width": 1440,
+        "theme": "dark",
+        "overflow": false
+      }
+    ],
+    "errors": []
+  },
+  "combobox": {
+    "evidence": [
+      {
+        "width": 390,
+        "theme": "light",
+        "geometry": {
+          "row": 278,
+          "list": 278,
+          "label": 200,
+          "text": 356,
+          "grid": "278px",
+          "overflow": false
+        },
+        "interactions": "filter, Enter, empty, Escape passed"
+      },
+      {
+        "width": 390,
+        "theme": "dark",
+        "geometry": {
+          "row": 278,
+          "list": 278,
+          "label": 200,
+          "text": 356,
+          "grid": "278px",
+          "overflow": false
+        },
+        "interactions": "filter, Enter, empty, Escape passed"
+      },
+      {
+        "width": 1440,
+        "theme": "light",
+        "geometry": {
+          "row": 278,
+          "list": 278,
+          "label": 200,
+          "text": 356,
+          "grid": "278px",
+          "overflow": false
+        },
+        "interactions": "filter, Enter, empty, Escape passed"
+      },
+      {
+        "width": 1440,
+        "theme": "dark",
+        "geometry": {
+          "row": 278,
+          "list": 278,
+          "label": 200,
+          "text": 356,
+          "grid": "278px",
+          "overflow": false
+        },
+        "interactions": "filter, Enter, empty, Escape passed"
+      }
+    ],
+    "errors": []
+  },
+  "inline": [
+    {
+      "width": 390,
+      "font": "14px",
+      "theme": "light",
+      "lineHeight": "20px",
+      "height": 28,
+      "boxes": [
+        {
+          "top": 38,
+          "bottom": 55
+        },
+        {
+          "top": 38,
+          "bottom": 55
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "font": "14px",
+      "theme": "dark",
+      "lineHeight": "20px",
+      "height": 28,
+      "boxes": [
+        {
+          "top": 98,
+          "bottom": 115
+        },
+        {
+          "top": 98,
+          "bottom": 115
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "font": "16px",
+      "theme": "light",
+      "lineHeight": "24px",
+      "height": 30,
+      "boxes": [
+        {
+          "top": 38,
+          "bottom": 58
+        },
+        {
+          "top": 38,
+          "bottom": 58
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "font": "16px",
+      "theme": "dark",
+      "lineHeight": "24px",
+      "height": 30,
+      "boxes": [
+        {
+          "top": 100,
+          "bottom": 120
+        },
+        {
+          "top": 100,
+          "bottom": 120
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "font": "14px",
+      "theme": "light",
+      "lineHeight": "20px",
+      "height": 28,
+      "boxes": [
+        {
+          "top": 38,
+          "bottom": 55
+        },
+        {
+          "top": 38,
+          "bottom": 55
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "font": "14px",
+      "theme": "dark",
+      "lineHeight": "20px",
+      "height": 28,
+      "boxes": [
+        {
+          "top": 98,
+          "bottom": 115
+        },
+        {
+          "top": 98,
+          "bottom": 115
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "font": "16px",
+      "theme": "light",
+      "lineHeight": "24px",
+      "height": 30,
+      "boxes": [
+        {
+          "top": 38,
+          "bottom": 58
+        },
+        {
+          "top": 38,
+          "bottom": 58
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "font": "16px",
+      "theme": "dark",
+      "lineHeight": "24px",
+      "height": 30,
+      "boxes": [
+        {
+          "top": 100,
+          "bottom": 120
+        },
+        {
+          "top": 100,
+          "bottom": 120
+        }
+      ]
+    }
+  ]
+}

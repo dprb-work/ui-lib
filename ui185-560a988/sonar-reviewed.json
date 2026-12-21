@@ -1,0 +1,112 @@
+[
+  {
+    "path": "src/components/Inputs.tsx",
+    "issues": [],
+    "issueCount": 0,
+    "deprecationNotice": "analyze_code_snippet is deprecated and will be removed in a future release. Connect SonarQube for IDE for analyze_file_list, or enable Vortex analysis for run_advanced_code_analysis, for more accurate, cross-file results."
+  },
+  {
+    "path": "src/components/Combobox.tsx",
+    "issues": [
+      {
+        "ruleKey": "typescript:S6852",
+        "primaryMessage": "Elements with the 'option' interactive role must be focusable.",
+        "severity": "MAJOR",
+        "cleanCodeAttribute": "CONVENTIONAL",
+        "impacts": "{RELIABILITY=MEDIUM, MAINTAINABILITY=LOW}",
+        "hasQuickFixes": false,
+        "textRange": {
+          "startLine": 80,
+          "endLine": 91
+        }
+      },
+      {
+        "ruleKey": "typescript:S1082",
+        "primaryMessage": "Visible, non-interactive elements with click handlers must have at least one keyboard listener.",
+        "severity": "MINOR",
+        "cleanCodeAttribute": "COMPLETE",
+        "impacts": "{RELIABILITY=LOW}",
+        "hasQuickFixes": false,
+        "textRange": {
+          "startLine": 80,
+          "endLine": 91
+        }
+      }
+    ],
+    "issueCount": 2,
+    "deprecationNotice": "analyze_code_snippet is deprecated and will be removed in a future release. Connect SonarQube for IDE for analyze_file_list, or enable Vortex analysis for run_advanced_code_analysis, for more accurate, cross-file results."
+  },
+  {
+    "path": "src/charts.tsx",
+    "issues": [
+      {
+        "ruleKey": "typescript:S3358",
+        "primaryMessage": "Extract this nested ternary operation into an independent statement.",
+        "severity": "MAJOR",
+        "cleanCodeAttribute": "CLEAR",
+        "impacts": "{MAINTAINABILITY=MEDIUM}",
+        "hasQuickFixes": false,
+        "textRange": {
+          "startLine": 320,
+          "endLine": 320
+        }
+      },
+      {
+        "ruleKey": "typescript:S4624",
+        "primaryMessage": "Refactor this code to not use nested template literals.",
+        "severity": "MAJOR",
+        "cleanCodeAttribute": "CLEAR",
+        "impacts": "{MAINTAINABILITY=MEDIUM}",
+        "hasQuickFixes": false,
+        "textRange": {
+          "startLine": 621,
+          "endLine": 621
+        }
+      },
+      {
+        "ruleKey": "typescript:S3358",
+        "primaryMessage": "Extract this nested ternary operation into an independent statement.",
+        "severity": "MAJOR",
+        "cleanCodeAttribute": "CLEAR",
+        "impacts": "{MAINTAINABILITY=MEDIUM}",
+        "hasQuickFixes": false,
+        "textRange": {
+          "startLine": 675,
+          "endLine": 675
+        }
+      },
+      {
+        "ruleKey": "typescript:S3358",
+        "primaryMessage": "Extract this nested ternary operation into an independent statement.",
+        "severity": "MAJOR",
+        "cleanCodeAttribute": "CLEAR",
+        "impacts": "{MAINTAINABILITY=MEDIUM}",
+        "hasQuickFixes": false,
+        "textRange": {
+          "startLine": 675,
+          "endLine": 675
+        }
+      }
+    ],
+    "issueCount": 4,
+    "deprecationNotice": "analyze_code_snippet is deprecated and will be removed in a future release. Connect SonarQube for IDE for analyze_file_list, or enable Vortex analysis for run_advanced_code_analysis, for more accurate, cross-file results."
+  },
+  {
+    "path": "src/styles.css",
+    "issues": [],
+    "issueCount": 0,
+    "deprecationNotice": "analyze_code_snippet is deprecated and will be removed in a future release. Connect SonarQube for IDE for analyze_file_list, or enable Vortex analysis for run_advanced_code_analysis, for more accurate, cross-file results."
+  },
+  {
+    "path": "src/components/DesignCutover.test.tsx",
+    "issues": [],
+    "issueCount": 0,
+    "deprecationNotice": "analyze_code_snippet is deprecated and will be removed in a future release. Connect SonarQube for IDE for analyze_file_list, or enable Vortex analysis for run_advanced_code_analysis, for more accurate, cross-file results."
+  },
+  {
+    "path": "src/components/SelectTypographyContract.stories.tsx",
+    "issues": [],
+    "issueCount": 0,
+    "deprecationNotice": "analyze_code_snippet is deprecated and will be removed in a future release. Connect SonarQube for IDE for analyze_file_list, or enable Vortex analysis for run_advanced_code_analysis, for more accurate, cross-file results."
+  }
+]

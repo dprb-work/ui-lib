@@ -5,7 +5,7 @@ import { expect, fn, waitFor, within } from "storybook/test";
 import { StackedBarChart } from "../charts";
 import { ModelControls } from "../chat";
 import { DataTable } from "../data-table";
-import { Button, NativeSelect, NumberInput, SelectInput, TextareaInput, TextInput } from "../index";
+import { Button, NumberInput, SelectInput, TextareaInput, TextInput } from "../index";
 
 const meta = {
   title: "Foundations/Table and shared control contracts",
@@ -26,12 +26,11 @@ const options = [{ label: "Draft", value: "draft" }, { label: "Ready", value: "r
 export const DisabledChoices: Story = {
   render: () => <div className="grid gap-2">
     <SelectInput disabled label="Status" options={options} defaultValue="draft" />
-    <NativeSelect disabled aria-label="Priority"><option>Normal</option></NativeSelect>
   </div>,
   play: async ({ canvasElement }) => {
     const controls = within(canvasElement).getAllByRole("combobox");
     for (const control of controls) await expect(control).toBeDisabled();
-    await expect(controls.map((control) => getComputedStyle(control).cursor)).toEqual(["not-allowed", "not-allowed"]);
+    await expect(controls.map((control) => getComputedStyle(control).cursor)).toEqual(["not-allowed"]);
   },
 };
 

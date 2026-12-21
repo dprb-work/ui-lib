@@ -24,6 +24,7 @@ export function Combobox({ label, options, value, onValueChange, placeholder, em
   const needle = query.trim().toLowerCase();
   const matches = options.filter((option) => option.label.toLowerCase().includes(needle));
   const active = matches[highlighted];
+  const expanded = open && matches.length > 0;
   const close = () => {
     setOpen(false);
     setQuery("");
@@ -55,10 +56,10 @@ export function Combobox({ label, options, value, onValueChange, placeholder, em
       <input
         role="combobox"
         aria-label={label}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
+        aria-expanded={expanded}
+        aria-controls={expanded ? listId : undefined}
         aria-autocomplete="list"
-        aria-activedescendant={open && active ? `${listId}-${highlighted}` : undefined}
+        aria-activedescendant={expanded && active ? `${listId}-${highlighted}` : undefined}
         placeholder={placeholder ?? current?.label}
         value={open ? query : (current?.label ?? "")}
         onFocus={() => setOpen(true)}
@@ -70,26 +71,30 @@ export function Combobox({ label, options, value, onValueChange, placeholder, em
       />
       <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ui-muted-foreground" />
       {open && (
-        <div id={listId} role="listbox" aria-label={label} className="ui-flyout absolute top-full left-0 z-50 mt-1 grid w-72 max-w-[calc(100vw-2rem)] min-w-full grid-cols-1">
+        <div className="ui-flyout absolute top-full left-0 z-50 mt-1 grid w-72 max-w-[calc(100vw-2rem)] min-w-full grid-cols-1">
           {matches.length === 0 ? (
             <output className="m-0 px-3 py-2 text-ui-muted-foreground">{emptyText}</output>
-          ) : matches.map((option, index) => (
-            <div
-              key={option.value}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={option.value === value}
-              data-highlighted={index === highlighted ? "" : undefined}
-              data-state={option.value === value ? "checked" : "unchecked"}
-              onPointerMove={() => setHighlighted(index)}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={() => choose(option.value)}
-              className="ui-option justify-between gap-3"
-            >
-              <span className="min-w-0 truncate">{option.label}</span>
-              {option.detail && <span className="shrink-0 text-xs font-normal text-ui-muted-foreground">{option.detail}</span>}
+          ) : (
+            <div id={listId} role="listbox" aria-label={label} className="grid grid-cols-1">
+              {matches.map((option, index) => (
+                <div
+                  key={option.value}
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={option.value === value}
+                  data-highlighted={index === highlighted ? "" : undefined}
+                  data-state={option.value === value ? "checked" : "unchecked"}
+                  onPointerMove={() => setHighlighted(index)}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => choose(option.value)}
+                  className="ui-option justify-between gap-3"
+                >
+                  <span className="min-w-0 truncate">{option.label}</span>
+                  {option.detail && <span className="shrink-0 text-xs font-normal text-ui-muted-foreground">{option.detail}</span>}
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>

@@ -10,7 +10,7 @@ type InputAppearance = "line" | "box";
 
 export type TextInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "title"> & {
   /**
-   * Use line inside content, dense rows (rename, toolbar filter, settings row), or running text.
+   * Use line for light-touch fields inside content or dense rows (rename, toolbar filter, settings row).
    * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
    */
   appearance?: InputAppearance;
@@ -21,7 +21,7 @@ export type TextInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "titl
 
 export type NumberInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "title"> & {
   /**
-   * Use line inside content, dense rows (rename, toolbar filter, settings row), or running text.
+   * Use line for light-touch fields inside content or dense rows (rename, toolbar filter, settings row).
    * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
    */
   appearance?: InputAppearance;
@@ -31,7 +31,7 @@ export type NumberInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "ti
 
 export type TextareaInputProps = Omit<ComponentPropsWithRef<"textarea">, "title"> & {
   /**
-   * Use line inside content, dense rows (rename, toolbar filter, settings row), or running text.
+   * Use line for light-touch fields inside content or dense rows (rename, toolbar filter, settings row).
    * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
    */
   appearance?: InputAppearance;
@@ -53,9 +53,11 @@ export type SelectInputProps = {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** Compact uses text-xs in either appearance; standard line inherits surrounding typography. */
   density?: "compact" | "standard";
   /**
-   * Use line inside content, dense rows (rename, toolbar filter, settings row), or running text.
+   * Use line inside content, dense rows, or running text.
+   * Standard line inherits surrounding typography; compact explicitly keeps text-xs.
    * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
    */
   appearance?: InputAppearance;
@@ -108,19 +110,17 @@ export function TextInput({
   const description = [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(" ");
   return (
     <div className="grid gap-1">
-      <div className="relative">
-        <Tooltip label={tooltip}>
-          <input
-            {...inputProps}
-            ref={ref}
-            id={id}
-            aria-describedby={description || undefined}
-            aria-invalid={error ? true : ariaInvalid}
-            className={inputClassName(appearance, className)}
-            type={type}
-          />
-        </Tooltip>
-      </div>
+      <Tooltip label={tooltip}>
+        <input
+          {...inputProps}
+          ref={ref}
+          id={id}
+          aria-describedby={description || undefined}
+          aria-invalid={error ? true : ariaInvalid}
+          className={inputClassName(appearance, className)}
+          type={type}
+        />
+      </Tooltip>
       {error && <InputError id={errorId}>{error}</InputError>}
     </div>
   );
@@ -217,9 +217,10 @@ export function SelectInput({
   const line = appearance === "line";
   const triggerClasses = cn(
     fieldClasses[appearance],
-    compact && "h-7 px-2.5 text-xs",
     "min-w-0 items-center justify-between gap-ui-icon-text overflow-hidden whitespace-nowrap text-left",
-    line ? "inline-flex h-auto min-h-7 w-auto text-[length:inherit] leading-[inherit]" : "flex",
+    line ? "inline-flex w-auto" : "flex",
+    line && !compact && "h-auto min-h-7 text-[length:inherit] leading-[inherit]",
+    compact && "h-7 px-2.5 text-xs",
     className,
   );
 

@@ -415,12 +415,13 @@ its space so the button stays the same width. See **Foundations / States**.
 when the dot adds information beyond `aria-pressed`, such as a filter that remains
 applied after its field closes. Other controls remain dotless.
 
-Fields use 0.875rem text, except inline line selects, which inherit the
+Fields use 0.875rem text, except standard line selects, which inherit the
 surrounding font size and line height. Line inputs are 28px tall; box inputs
-and list triggers are 36px tall, or 28px for compact `SelectInput`. A line
-select grows with its inherited line box and padding, with a 28px minimum.
-Textareas grow with their
-content. Invalid line fields color their underline; invalid box fields color
+and list triggers are 36px tall, or 28px for compact `SelectInput`. A standard
+line select grows with its inherited line box and padding, with a 28px minimum.
+Compact selects keep text-xs (0.75rem) in both appearances; compact is an
+explicit typography exception. Textareas grow with their content.
+Invalid line fields color their underline; invalid box fields color
 their border. Their background and text keep the valid field's paint.
 Pass `error` to show an explanation, or only `aria-invalid`
 (`invalid` on `SelectInput`) when the application shows no message.

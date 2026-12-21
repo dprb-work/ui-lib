@@ -61,6 +61,68 @@
     @apply bg-ui-press-fill;
   }
 
+  /* Next (live design session): two field appearances on one component, "line" (light touch) and "box" (the dropdown box).
+     Replaces .ui-field, .ui-flyout and .ui-option once confirmed. */
+  .ui-field-next {
+    @apply w-full bg-transparent px-3 [font-family:inherit] text-sm leading-5 text-ui-foreground outline-hidden placeholder:text-ui-muted-foreground [--ui-control-fill:transparent] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:6%] [--ui-press-weight:12%] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50;
+    --ui-field-focus-color: var(--color-ui-focus);
+  }
+
+  /* The underline is a painted strip inset by the corner radius, so it stays straight where the corners round. */
+  .ui-field-line {
+    @apply rounded-sm pt-1 pr-1 pb-0.5 pl-2;
+    --ui-field-line-color: var(--color-ui-border);
+    --ui-field-line-width: 1px;
+    background-image: linear-gradient(var(--ui-field-line-color), var(--ui-field-line-color));
+    background-repeat: no-repeat;
+    background-position: var(--radius-sm) calc(100% - 1px);
+    background-size: calc(100% - 2 * var(--radius-sm)) var(--ui-field-line-width);
+  }
+
+  .ui-field-line:focus {
+    --ui-field-line-color: var(--ui-field-focus-color);
+  }
+
+  .ui-field-line[aria-invalid="true"] {
+    --ui-field-line-color: var(--color-ui-danger);
+    --ui-field-line-width: 2px;
+  }
+
+  .ui-field-box {
+    @apply rounded-sm border border-ui-border;
+  }
+
+  .ui-field-box:focus {
+    border-color: var(--ui-field-focus-color);
+    box-shadow: inset 0 0 0 1px var(--ui-field-focus-color);
+  }
+
+  .ui-field-box[aria-invalid="true"] {
+    @apply border-ui-danger;
+    box-shadow: inset 0 0 0 1px var(--color-ui-danger);
+  }
+
+  .ui-field-next:is(button, select):enabled {
+    @apply cursor-pointer;
+  }
+
+  .ui-flyout-next {
+    @apply rounded-md border border-ui-border bg-ui-surface p-1 text-sm text-ui-surface-foreground;
+    box-shadow: 0 3px 6px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 14%);
+  }
+
+  .ui-option-next {
+    @apply flex min-h-9 cursor-pointer items-center rounded-sm px-3 [font-family:inherit] text-sm text-ui-surface-foreground outline-hidden select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[highlighted]:bg-ui-hover-fill data-[state=checked]:font-semibold data-[state=checked]:text-ui-accent-link;
+    --ui-control-fill: var(--color-ui-surface);
+    --ui-feedback-tint: var(--color-ui-foreground);
+    --ui-hover-weight: 8%;
+    --ui-press-weight: 16%;
+  }
+
+  .ui-option-next:not([data-disabled]):active {
+    @apply bg-ui-press-fill;
+  }
+
   [data-ui-native-select] {
     appearance: none;
   }

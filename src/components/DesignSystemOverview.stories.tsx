@@ -3,7 +3,7 @@ import { CircleCheck, CircleX, Info, Pin, TriangleAlert, X } from "lucide-react"
 import { type ReactNode, useId, useState } from "react";
 
 import { MultiSeriesLineChart } from "../charts";
-import { MatrixDataTable } from "../data-table";
+import { DataTable } from "../data-table";
 import { ChatMessageContent } from "../chat/composer/ChatMessageContent";
 import { ComposerFrame } from "../chat/composer/ComposerFrame";
 import { ComposerInput } from "../chat/composer/ComposerInput";
@@ -41,7 +41,6 @@ const stateLabels: Record<State, string> = {
 };
 const choices = [{ value: "summary", label: "Summary" }, { value: "details", label: "Details" }];
 const models = [{ value: "luna", label: "Luna" }, { value: "terra", label: "Terra" }, { value: "astra", label: "Astra", disabled: true }];
-const tableClasses = "[&_caption]:mb-3 [&_caption]:text-left [&_caption]:text-sm [&_caption]:font-semibold [&_td]:border-b [&_td]:border-ui-border [&_td]:p-2 [&_th]:border-b [&_th]:border-ui-border [&_th]:p-2 [&_th]:text-left";
 
 function Section({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -165,7 +164,7 @@ function ThemeOverview({ theme }: { theme: Theme }) {
         <Section name="Menu"><p className="text-xs text-ui-muted-foreground">The shipped time-range menu in MultiSeriesLineChart, not a new menu primitive.</p><MultiSeriesLineChart labels={["Oct 1", "Nov 1", "Dec 1"]} timestamps={[1790812800000, 1793491200000, 1796083200000]} series={[{ id: "reports", label: "Reports", values: [12, 18, 24] }]} xLabel="Month" yLabel="Reports" ariaLabel={`Report count · ${theme}`} className="min-w-0" plotClassName="h-40" /></Section>
         <Disclosures />
         <Section name="Toast"><p className="text-xs text-ui-muted-foreground">Not shipped: no toast component or toast styling exists on main. StatusMessage below is inline feedback, not a toast.</p><StatusMessage role="status" icon={<CircleCheck size={16} />}>Report saved.</StatusMessage></Section>
-        <Section name="Table"><MatrixDataTable caption="Report sections" headers={["Section", "Rows", "State"]} rows={[["Summary", "12", "Ready"], ["Details", "28", "Draft"], ["Notes", "4", "Ready"]]} interactive initialPageSize={2} pageSizes={[2, 5]} labels={{ pages: `Report pages · ${theme}` }} tableClassName={tableClasses} className="grid min-w-0 gap-3" /></Section>
+        <Section name="Table"><DataTable caption="Report sections" headers={["Section", "Rows", "State"]} rows={[["Summary", "12", "Ready"], ["Details", "28", "Draft"], ["Notes", "4", "Ready"]]} interactive initialPageSize={2} pageSizes={[2, 5]} labels={{ pages: `Report pages · ${theme}` }} className="min-w-0" /></Section>
         <Section name="Code block"><CodeBlock code={'const report = await loadReport();\nawait publish(report);'} language="typescript" filename={`publish-${theme}.ts`} /></Section>
         <Section name="ContentBlock"><ContentBlock label={`Report preview · ${theme}`} title="Weekly report" expansion="scroll"><p className="p-4">Three report sections are ready for review.</p></ContentBlock></Section>
         <Section name="Chat composer / model picker"><ComposerSample /><p className="text-xs text-ui-muted-foreground">Disabled composer</p><ComposerSample disabled /></Section>

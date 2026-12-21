@@ -9,6 +9,7 @@ import tempfile
 from collections import Counter
 from dataclasses import asdict, dataclass
 from enum import StrEnum
+from itertools import chain
 from pathlib import Path
 
 import vulture
@@ -213,20 +214,21 @@ def analyze_knip(root: Path, config: Configuration) -> list[Finding]:
             stderr=result.stderr,
         )
     raw = json.loads(result.stdout)
-    if not isinstance(raw, dict) or set(raw) != {"issues"}:
+    if not isinstance(raw, dict) or set(raw) not in ({"issues"}, {"issues", "suppressed"}):
         raise ValueError("Invalid Knip JSON report")
-    if not isinstance(raw["issues"], list):
-        raise ValueError("Knip issues must be an array")
+    if any(not isinstance(rows, list) for rows in raw.values()):
+        raise ValueError("Knip findings must be arrays")
     findings = []
-    for row in raw["issues"]:
-        if not isinstance(row, dict) or not isinstance(row["file"], str):
+    # Native suppressions still pass through this check's baseline and changed-file policy.
+    for row in chain.from_iterable(raw.values()):
+        if not isinstance(row, dict) or not isinstance(row.get("file"), str):
             raise ValueError("Invalid Knip issue file")
         for kind in KnipKind:
-            items = row[kind]
+            items = row.get(kind)
             if not isinstance(items, list):
                 raise ValueError("Invalid Knip finding list")
             for item in items:
-                if not isinstance(item, dict) or not isinstance(item["name"], str):
+                if not isinstance(item, dict) or not isinstance(item.get("name"), str):
                     raise ValueError("Invalid Knip finding name")
                 name = "" if kind is KnipKind.FILES else item["name"]
                 findings.append(Finding(Tool.KNIP, row["file"], kind.value, name))

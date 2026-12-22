@@ -139,10 +139,11 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
   const newTokens = useMemo(() => highlightSide(lines, "newLine", language), [lines, language]);
   const digits = lines.reduce((width, line) => Math.max(width, String(line.oldLine ?? "").length, String(line.newLine ?? "").length), 3);
   const viewport = useRef<HTMLDivElement>(null);
-  useEdgeFade(viewport, "x", [patch, split, wrapText]);
+  useEdgeFade(viewport, "x", `${split} ${wrapText} ${patch}`);
   const renderLine = (line: DiffLine | undefined, side?: "oldLine" | "newLine") => {
+    // A hunk heading keeps an empty gutter, so its text lines up with the code below it.
     if (line?.kind === "hunk")
-      return <CodeLine tokens={[{ text: line.text, className: "" }]} digits={digits} className={lineClasses.hunk} />;
+      return <CodeLine tokens={[{ text: line.text, className: "" }]} numbers={[undefined, undefined]} digits={digits} className={lineClasses.hunk} />;
     const tokenMap = side === "newLine" || line?.kind === "add" ? newTokens : oldTokens;
     return (
       <CodeLine
@@ -202,7 +203,7 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
           <code className={cn("grid", wrapText ? "min-w-0" : "w-max min-w-[max(40rem,100%)]")} aria-label="Side-by-side diff">
             {splitPatchLines(lines).map((row) => {
               if (row.heading?.kind === "meta") return null;
-              if (row.heading) return <CodeLine tokens={[{ text: row.heading.text, className: "" }]} digits={digits} className={lineClasses.hunk} key={row.index} />;
+              if (row.heading) return <CodeLine tokens={[{ text: row.heading.text, className: "" }]} numbers={[undefined]} digits={digits} className={lineClasses.hunk} key={row.index} />;
               return <CodeLinePair key={row.index} left={renderLine(row.left, "oldLine")} right={renderLine(row.right, "newLine")} />;
             })}
           </code>

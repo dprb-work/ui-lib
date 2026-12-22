@@ -56,7 +56,7 @@ export const PopoverContent = forwardRef<
       <RadixPopover.Content
         ref={ref}
         className={cn(
-          "z-50 max-w-80 rounded-lg border border-ui-border bg-ui-surface p-3 text-sm text-ui-surface-foreground shadow-xl outline-hidden focus-visible:ring-2 focus-visible:ring-ui-accent",
+          "z-50 max-w-80 rounded-lg border border-ui-border bg-ui-surface p-3 text-sm text-ui-surface-foreground shadow-xl outline-hidden focus-visible:ring-2 focus-visible:ring-ui-focus",
           className,
         )}
         collisionPadding={collisionPadding}

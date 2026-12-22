@@ -16,7 +16,7 @@ export type ChatBlockProps = Omit<ContentBlockProps, "label" | "title" | "icon">
   icon?: ReactNode;
 };
 const titleLinkClassName =
-  "cursor-pointer text-left underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ui-accent";
+  "cursor-pointer text-left underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-ui-focus";
 export function ChatBlock({
   title,
   label = title,

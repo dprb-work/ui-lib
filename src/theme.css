@@ -57,6 +57,12 @@
   --color-ui-accent: var(--color-ui-palette-green-650);
   --color-ui-accent-hover: var(--color-ui-palette-green-600);
   --color-ui-accent-link: var(--color-ui-palette-green-750);
+  /* Focus marks drawn in color (field lines and borders, checkbox ring, selected radio); neutral focus stays on its own control. */
+  --color-ui-focus: var(--color-ui-palette-green-750);
+  /* Primary action fill: a dark accent step with light ink; hover and press deepen toward primary-deep. */
+  --color-ui-primary: var(--color-ui-palette-green-750);
+  --color-ui-primary-deep: var(--color-ui-palette-green-950);
+  --color-ui-on-primary: var(--color-ui-palette-green-50);
   --color-ui-on-accent: rgb(15 23 42);
   --spacing-ui-icon-text: 0.375rem;
   --color-ui-success: var(--color-ui-success-ink);
@@ -109,6 +115,8 @@
   --color-ui-accent: var(--color-ui-palette-green-650);
   --color-ui-accent-hover: var(--color-ui-palette-green-600);
   --color-ui-accent-link: var(--color-ui-palette-green-600);
+  /* Darkest green step that keeps 3:1 against the dark background (3.6:1). */
+  --color-ui-focus: var(--color-ui-palette-green-750);
   --color-ui-on-accent: rgb(15 23 42);
   --color-ui-success: var(--color-ui-success-ink);
   --color-ui-success-ink: var(--color-ui-palette-green-600);
@@ -132,6 +140,8 @@
   --color-ui-hover-fill: color-mix(in srgb, var(--ui-feedback-tint, var(--color-ui-accent)) var(--ui-hover-weight, 8%), var(--ui-control-fill, var(--color-ui-surface)));
   --color-ui-press-fill: color-mix(in srgb, var(--ui-feedback-tint, var(--color-ui-accent)) var(--ui-press-weight, 16%), var(--ui-control-fill, var(--color-ui-surface)));
   --color-ui-accent-press-fill: color-mix(in srgb, var(--color-ui-accent-hover) 88%, white);
+  --color-ui-primary-hover: color-mix(in oklab, var(--color-ui-primary) 85%, var(--color-ui-primary-deep));
+  --color-ui-primary-press: color-mix(in oklab, var(--color-ui-primary) 68%, var(--color-ui-primary-deep));
   /* Toward the foreground moves away from the background in both themes: darker in light, lighter in dark. */
   --color-ui-danger-press-fill: color-mix(in srgb, var(--color-ui-danger-hover) 88%, var(--color-ui-foreground));
 }

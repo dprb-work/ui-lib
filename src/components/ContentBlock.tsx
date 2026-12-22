@@ -169,7 +169,7 @@ function ExpandedBody({ expansion, aspectRatio, onClose, children, ...caption }:
           data-content-block-viewport="expanded"
           tabIndex={0} // NOSONAR(S6845): the expanded scroll area must be keyboard-focusable to scroll without a pointer
           style={size}
-          className="flex min-h-0 flex-auto flex-col overflow-auto bg-ui-background outline-hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]"
+          className="flex min-h-0 flex-auto flex-col overflow-auto bg-ui-background outline-hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)]"
         >
           {children}
         </div>

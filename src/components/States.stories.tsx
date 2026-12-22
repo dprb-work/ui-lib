@@ -7,7 +7,6 @@ import { Checkbox, Switch } from "./BinaryControls";
 import { ColorSelector } from "./ColorSelector";
 import { IconButton } from "./IconButton";
 import { CopyButton, Tabs } from "./Interactions";
-import { NativeSelect } from "./NativeSelect";
 import { NumberInput, SelectInput, TextareaInput, TextInput } from "./Inputs";
 import { PortalProvider } from "./portal-context";
 import { SegmentedControl } from "./SegmentedControl";
@@ -85,7 +84,6 @@ function StateExample({ theme }: { theme: Theme }) {
         <label className="grid gap-1">Name<TextInput defaultValue="Sample" /></label>
         <label className="grid gap-1">Count<NumberInput defaultValue={2} /></label>
         <label className="grid gap-1">Notes<TextareaInput defaultValue="A draft stays editable during focus." rows={2} /></label>
-        <label className="grid gap-1">Native choice<NativeSelect defaultValue="one">{choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</NativeSelect></label>
         <div className="grid gap-1"><span>Shared choice</span><SelectInput label="Shared choice" defaultValue="one" options={choices} /></div>
         <label className="grid gap-1">Required name<TextInput error="Enter a name before saving." /></label>
         <label className="grid gap-1">Order number<TextInput defaultValue="12-AB" aria-invalid /></label>

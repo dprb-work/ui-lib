@@ -26,7 +26,7 @@ import {
 import { cn } from "./cn";
 import { ContentBlock } from "./components/ContentBlock";
 import { useDataTable } from "./components/DataTable";
-import { NativeSelect } from "./components/NativeSelect";
+import { SelectInput } from "./components/Inputs";
 import { tooltipSurfaceClassName } from "./components/tooltipStyles";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -1011,13 +1011,10 @@ function ChartTimeRangeMenu({
   onValueChange: (range: ChartTimeRange) => void;
 }) {
   return (
-    <NativeSelect aria-label="Time range" density="compact" value={value}
+    <SelectInput label="Time range" density="compact" appearance="line" value={value}
       className="h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11"
-      onChange={(event) => onValueChange(timeRangeOptions[event.currentTarget.selectedIndex].value)}>
-      {timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => (
-        <option key={option.value} value={option.value} aria-label={option.label}>{option.shortLabel}</option>
-      ))}
-    </NativeSelect>
+      onValueChange={(next) => onValueChange(timeRangeOptions[timeRangeOptions.findIndex((option) => option.value === next)].value)}
+      options={timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => ({ value: option.value, label: option.shortLabel, ariaLabel: option.label }))} />
   );
 }
 

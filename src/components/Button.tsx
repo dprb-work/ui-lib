@@ -18,8 +18,10 @@ type ButtonControlProps = Omit<ButtonProps, "size"> & {
   size?: ButtonSize | "icon";
 };
 
+// The ring is a pseudo-element border rather than an outline: an outline at a 2px offset rounds to device pixels on its own
+// and can land a pixel off the button under fractional display scaling, while the pseudo-element rounds with the button.
 const baseClasses =
-  "relative inline-flex items-center justify-center gap-ui-icon-text rounded-md border [font-family:inherit] font-semibold outline-hidden transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0";
+  "relative inline-flex items-center justify-center gap-ui-icon-text rounded-md border [font-family:inherit] font-semibold outline-hidden [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] [--ui-focus-ring:color-mix(in_oklab,var(--color-ui-muted-foreground)_55%,var(--color-ui-foreground))] [--ui-focus-width:2px] [--ui-button-border:1px] transition-colors focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-[calc(-1*(var(--ui-focus-width)+2px+var(--ui-button-border)))] focus-visible:after:rounded-[calc(var(--radius-md)+2px+var(--ui-focus-width))] focus-visible:after:border-solid focus-visible:after:border-[length:var(--ui-focus-width)] focus-visible:after:border-(--ui-focus-ring) disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0";
 
 const sizeClasses: Record<ButtonSize | "icon", string> = {
   small: "h-7 px-2.5 text-xs [&_svg]:size-3.5",
@@ -29,18 +31,18 @@ const sizeClasses: Record<ButtonSize | "icon", string> = {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "border-ui-accent bg-ui-accent text-ui-on-accent hover:bg-ui-accent-hover active:bg-ui-accent-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-accent)]",
+    "border-ui-primary bg-ui-primary text-ui-on-primary hover:border-ui-primary-hover hover:bg-ui-primary-hover active:border-ui-primary-press active:bg-ui-primary-press [--ui-focus-ring:var(--color-ui-focus)] dark:[--ui-focus-width:1px]",
   secondary:
-    "border-ui-border bg-ui-surface text-ui-surface-foreground hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+    "border-ui-border bg-ui-surface text-ui-surface-foreground hover:bg-ui-hover-fill active:bg-ui-press-fill",
   ghost:
-    "border-transparent bg-transparent text-ui-muted-foreground hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
-  // Outlined at rest; hover and press fill with solid danger and switch to on-danger ink.
+    "border-transparent bg-transparent text-ui-muted-foreground hover:bg-ui-hover-fill active:bg-ui-press-fill",
+  // Outlined at rest with a 2px border; hover and press fill with solid danger and switch to on-danger ink.
   danger:
-    "border-ui-danger-ink bg-transparent text-ui-danger hover:border-ui-danger-hover hover:bg-ui-danger-hover hover:text-ui-on-danger active:border-ui-danger-press-fill active:bg-ui-danger-press-fill active:text-ui-on-danger focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-danger-ink)] hover:focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-danger)] active:focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-danger)]",
+    "border-2 border-ui-danger-ink bg-transparent text-ui-danger hover:border-ui-danger-hover hover:bg-ui-danger-hover hover:text-ui-on-danger active:border-ui-danger-press-fill active:bg-ui-danger-press-fill active:text-ui-on-danger [--ui-focus-ring:var(--color-ui-focus)] [--ui-button-border:2px] dark:border-ui-danger-hover dark:[--ui-focus-width:1px]",
 };
 
 const toggleClasses =
-  "border-ui-border bg-ui-muted text-ui-muted-foreground transition-none aria-[pressed=false]:enabled:hover:text-ui-foreground aria-pressed:bg-ui-surface aria-pressed:text-ui-accent focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]";
+  "border-ui-border bg-ui-muted text-ui-muted-foreground transition-none aria-[pressed=false]:enabled:hover:text-ui-foreground aria-pressed:bg-ui-surface aria-pressed:text-ui-foreground";
 
 export function Button(props: ButtonProps) {
   return <ButtonControl {...props} />;
@@ -72,9 +74,6 @@ export function ButtonControl({
         baseClasses,
         sizeClasses[size],
         toggle ? toggleClasses : variantClasses[variant],
-        iconOnly && variant !== "primary" && "focus-visible:border-ui-accent-link focus-visible:bg-ui-press-fill focus-visible:shadow-none",
-        // The icon plate must not replace the solid red that carries on-danger ink.
-        iconOnly && variant === "danger" && "hover:focus-visible:border-ui-on-danger hover:focus-visible:bg-ui-danger-hover active:focus-visible:border-ui-on-danger active:focus-visible:bg-ui-danger-press-fill",
         selected && (variant === "ghost" || (iconOnly && variant !== "primary")) && "text-ui-accent",
         className,
       )}
@@ -94,7 +93,7 @@ export function ButtonControl({
       ) : children}
       {indicator && <span aria-hidden="true" className={cn(
         "pointer-events-none absolute top-1 right-1 size-1 rounded-full bg-ui-accent",
-        variant === "primary" && "bg-ui-on-accent",
+        variant === "primary" && "bg-ui-on-primary",
         variant === "danger" && "bg-current",
       )} />}
     </button>

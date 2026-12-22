@@ -107,22 +107,21 @@ _Avoid_: Invalid as a synonym for an operation failure.
 The shared controls implement this confirmed direction. Compare the interactive
 light and dark examples in the catalog's **Foundations / States** story.
 
-- **Color says what it is:** selected or on uses the accent; status uses its role color.
-- **Fill says what the pointer is doing:** ordinary actions get a faint tint on hover and a stronger tint on press. Outlined danger buttons fill with solid danger. Open option lists highlight the active option with a neutral tint and mark keyboard focus with a thin neutral inside edge.
-- **Shape says where the keyboard is:** focus has no floating offset ring. Fields get a 2px accent underline and faint tint. Buttons get a 2px border inside the edge, using the on-accent color on filled buttons. Icon-only buttons get a small tinted plate behind the icon, leaving the icon's color free to mean on.
-- **Disabled is faded. Busy has a spinner, not fading. Invalid colors only the field's underline, in danger.** Whether an explanation appears below it is the application's choice.
+- **Color says what it is:** selected choices use the accent, while secondary toggle buttons keep neutral text; status uses its role color.
+- **Fill says what the pointer is doing:** ordinary actions get a faint tint on hover and a stronger tint on press. Outlined danger buttons fill with solid danger. Open option lists highlight the active option with a neutral tint.
+- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings. Colored focus uses the shared focus role; neutral button and tab focus stays neutral.
+- **Disabled is faded. Busy has a spinner, not fading. Invalid colors the field's underline or box border, in danger.** Whether an explanation appears below it is the application's choice.
 
 Tabs and segments share equal widths and one label weight. A single neutral
 pill slides behind the selected label, which uses readable accent text.
-Secondary toggles use the same colors. Hover changes only unselected text;
+Secondary toggles use neutral selected text. Hover tints unselected choices;
 press feedback never paints a second pill. Keyboard focus stays distinct
 from selection.
 
-Focus uses the existing readable accent role where contrast requires it, not
-a new palette stop. Filled controls use their on-color edge; unchecked switches
-use the foreground edge against their neutral track. A data-color swatch keeps
-its chosen paint and uses a contrasting inside edge. Native color-editor controls
-keep attached native focus geometry.
+Colored focus uses `--color-ui-focus`, Green 750 in both themes. Unchecked
+switches use the foreground edge against their neutral track. A data-color
+swatch keeps its chosen paint and uses a contrasting inside edge. Native
+color-editor controls keep attached native focus geometry.
 
 ### Interactions
 
@@ -186,7 +185,7 @@ _Avoid_: One animation duration for every behavior.
 - Use sentence case, preserving names and acronyms. Keep labels readable instead of using tiny, widely spaced uppercase text for emphasis.
 - Give primary actions one emphasis color; keep status tones and data categories separate.
 - Keep secondary text quieter without using color as the only hierarchy signal.
-- Use underlined fields; keep their labels and actionable error descriptions attached.
+- Use line fields inside content, dense rows, and running text. Use box fields in forms and for standalone controls that open a list; keep labels and actionable error descriptions attached.
 - Let dense technical grids remain local; keep phone-facing targets usable.
 - Give buttons, panels, cards and pills the radii their roles already require.
 - Use borders to show structure. Shadows mean actual elevation, as in a dialog or popover; static content does not gain a shadow by default.

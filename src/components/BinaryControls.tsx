@@ -53,7 +53,7 @@ export function Checkbox({ label, className, tooltip, ref, ...checkboxProps }: C
       ref={ref}
       aria-label={label}
       className={cn(
-        "grid size-4 shrink-0 place-items-center rounded-xs border border-ui-border bg-ui-surface text-ui-on-accent outline-hidden -outline-offset-2 transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)] data-[state=checked]:border-ui-accent data-[state=checked]:bg-ui-accent data-[state=checked]:hover:bg-ui-accent-hover data-[state=checked]:active:bg-ui-accent-press-fill data-[state=checked]:focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-accent)] disabled:cursor-not-allowed disabled:opacity-50",
+        "relative grid size-4 shrink-0 place-items-center rounded-sm border border-ui-muted-foreground bg-ui-surface text-ui-on-accent outline-hidden [--ui-feedback-tint:var(--color-ui-foreground)] transition-colors enabled:hover:border-ui-accent enabled:hover:bg-ui-hover-fill enabled:active:border-ui-accent enabled:active:bg-ui-press-fill focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:-inset-1 focus-visible:after:rounded-[7px] focus-visible:after:border-2 focus-visible:after:border-ui-focus data-[state=checked]:border-ui-accent data-[state=checked]:bg-ui-accent data-[state=checked]:hover:bg-ui-accent-hover data-[state=checked]:active:bg-ui-accent-press-fill disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
     >

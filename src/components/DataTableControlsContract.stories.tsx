@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { CDPSession } from "@vitest/browser/context";
 import type {} from "@vitest/browser-playwright";
 import { expect, fn, waitFor, within } from "storybook/test";
 
@@ -51,10 +52,7 @@ export const DisabledModelChoices: Story = {
 };
 
 // CDP uses the outer viewport, not the scaled story iframe.
-function pressPoint(control: HTMLElement) {
-  const rect = control.getBoundingClientRect();
-  let x = rect.left + rect.width / 2;
-  let y = rect.top + rect.height / 2;
+function topLevel(x: number, y: number) {
   let current: Window = window;
   while (current.frameElement instanceof HTMLElement) {
     const frame = current.frameElement;
@@ -64,6 +62,23 @@ function pressPoint(control: HTMLElement) {
     current = current.parent;
   }
   return { x, y };
+}
+
+// Fields mark focus on their edge (line underline or box border), so read the rendered bottom rows at the field's center.
+async function edge(session: CDPSession, control: HTMLElement) {
+  const rect = control.getBoundingClientRect();
+  const topLeft = topLevel(rect.left, rect.top);
+  const bottomRight = topLevel(rect.right, rect.bottom);
+  const clip = { x: Math.floor(topLeft.x), y: Math.floor(topLeft.y), width: Math.ceil(bottomRight.x) - Math.floor(topLeft.x), height: Math.ceil(bottomRight.y) - Math.floor(topLeft.y), scale: 1 };
+  const { data } = await session.send("Page.captureScreenshot", { format: "png", clip });
+  const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Cannot decode field edge paint");
+  context.drawImage(bitmap, 0, 0);
+  return Array.from(context.getImageData(Math.floor(bitmap.width / 2), bitmap.height - 4, 1, 4).data);
 }
 
 async function fill(control: HTMLElement, surface: HTMLElement, context: CanvasRenderingContext2D) {
@@ -100,15 +115,18 @@ export const SubtleFeedback: Story = {
       const field = canvas.getByLabelText(name);
       const rest = await fill(field, surface, context);
       const change = (paint: Uint8ClampedArray) => Math.hypot(...Array.from(paint, (value, index) => value - rest[index]));
+      const restEdge = await edge(session, field);
+      const edgeChange = (paint: number[]) => Math.max(...[0, 4, 8, 12].map((row) => Math.hypot(...paint.slice(row, row + 4).map((value, index) => value - restEdge[row + index]))));
       // WHEN
       await userEvent.tab();
       await expect(field).toHaveFocus();
-      if (change(await fill(field, surface, context)) <= 2) missing.push(`${name}: keyboard focus`);
+      if (Math.max(change(await fill(field, surface, context)), edgeChange(await edge(session, field))) <= 2) missing.push(`${name}: keyboard focus`);
       field.blur();
       await userEvent.hover(field);
       const hover = change(await fill(field, surface, context));
       if (hover <= 2) missing.push(`${name}: hover`);
-      const point = pressPoint(field);
+      const bounds = field.getBoundingClientRect();
+      const point = topLevel(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
       await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
       try {
         await expect(field.matches(":active"), `${name}: native pointer down`).toBe(true);

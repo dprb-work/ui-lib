@@ -657,7 +657,7 @@ export const ConsumerOverrides: Story = {
         await userEvent.hover(control);
         await expect(control.matches(":hover"), "Consumer hover assertion must use native hover").toBe(true);
         await settled(control);
-        await expect(paint(control), "Ordinary caller hover:bg-ui-muted must replace the default fill").toBe(await role(control, "muted"));
+        await expect(paint(control), `Ordinary caller hover:bg-ui-muted must replace the default fill on ${control.getAttribute("aria-label") ?? control.textContent}`).toBe(await role(control, "muted"));
         const point = topLevelPoint(control);
         await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
         try {
@@ -678,13 +678,6 @@ export const ConsumerOverridesDark: Story = {
   ...ConsumerOverrides,
   args: { theme: "dark" },
 };
-
-function expectTint(element: HTMLElement, scope: HTMLElement, percentage: number, base: number[]) {
-  const accent = rgba(getComputedStyle(scope).getPropertyValue("--color-ui-accent"));
-  const expected = base.slice(0, 3).map((channel, index) => Math.round(channel * (1 - percentage / 100) + accent[index] * percentage / 100)).concat(255);
-  // At most one 8-bit rounding step per channel; compare paint, not color-mix spelling.
-  return expect(distance(paintedBackground(element, scope), expected), `${percentage}% accent tint over its actual base`).toBeLessThanOrEqual(2);
-}
 
 export const SubtleTextareaGrowth: Story = {
   render: () => <BothThemes kind="textarea" />,
@@ -1083,13 +1076,12 @@ export const PublicComposerField: Story = {
       const scope = within(canvasElement).getByRole("region", { name: `${theme} public composer` });
       const canvas = within(scope);
       const input = canvas.getByRole("textbox", { name: "Composer message" });
-      const surface = rgba(getComputedStyle(scope).getPropertyValue("--color-ui-surface"));
       await userEvent.hover(canvas.getByTestId("composer-parking"));
       await keyboardFocus(input);
-      await expect(getComputedStyle(input).borderBottomWidth).toBe("2px");
+      // The composer is a line field: keyboard focus recolors its painted underline to the focus role, without a ring or accent fill.
+      await expectFieldMark(session, input, [await role(input, "focus")]);
       await expectNoOutsideRing(input);
-      await expectTint(input, scope, 8, surface);
-      await expect(contrast(rgba(getComputedStyle(input).borderBottomColor), paintedBackground(input, scope))).toBeGreaterThanOrEqual(3);
+      await expect(contrast((await role(input, "focus")).split(",").map(Number), paintedBackground(input, scope)), "Focus underline reaches 3:1 against the composer fill").toBeGreaterThanOrEqual(3);
       await expect(input).toHaveValue("Draft message");
       input.blur();
       await settled(input);
@@ -1097,14 +1089,14 @@ export const PublicComposerField: Story = {
       await userEvent.hover(input);
       await settled(input);
       const hovered = paintedBackground(input, scope);
-      await expectTint(input, scope, 6, surface);
+      await expect(Math.abs(greenLean(hovered) - greenLean(rest)), "Composer hover is neutral").toBeLessThanOrEqual(2);
       await expect(distance(hovered, rest)).toBeGreaterThan(2);
       const point = topLevelPoint(input);
       await session.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point, button: "left", buttons: 1, clickCount: 1 });
       try {
         await expect(input.matches(":active")).toBe(true);
         await settled(input);
-        await expectTint(input, scope, 12, surface);
+        await expect(Math.abs(greenLean(paintedBackground(input, scope)) - greenLean(rest)), "Composer press is neutral").toBeLessThanOrEqual(2);
         await expect(distance(paintedBackground(input, scope), rest)).toBeGreaterThan(distance(hovered, rest) + 1);
       } finally {
         await session.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point, button: "left", buttons: 0, clickCount: 1 });
@@ -1885,7 +1877,8 @@ function InvalidComparisonProbe({ theme }: { theme: Theme }) {
 export const InvalidFieldStateComparison: Story = {
   render: () => <>{themes.map((theme) => <InvalidComparisonProbe key={theme} theme={theme} />)}</>,
   play: async ({ canvasElement }) => {
-    const { userEvent } = await browser();
+    const { cdp, userEvent } = await browser();
+    const session = cdp();
     for (const theme of themes) {
       const scope = within(canvasElement).getByRole("region", { name: `${theme} invalid comparison` });
       const canvas = within(scope);
@@ -1897,7 +1890,8 @@ export const InvalidFieldStateComparison: Story = {
         const expectMatchingState = async (state: string, validBackground: number[], invalidBackground: number[]) => {
           await expect(distance(invalidBackground, validBackground), `${name} ${state} background remains unchanged when invalid`).toBeLessThanOrEqual(2);
           await expect(paint(invalid, "color"), `${name} ${state} text keeps normal ink`).toBe(paint(valid, "color"));
-          await expect([await role(invalid, "danger"), await role(invalid, "danger-ink")], `${name} ${state} underline uses danger`).toContain(paint(invalid, "borderBottomColor"));
+          // Line fields paint their underline as a strip and box fields use their border; read the rendered pixels for both.
+          await expectFieldMark(session, invalid, [await role(invalid, "danger"), await role(invalid, "danger-ink")]);
         };
         await expectMatchingState("rest", rgba(getComputedStyle(valid).backgroundColor), rgba(getComputedStyle(invalid).backgroundColor));
         await userEvent.hover(valid);
@@ -1906,6 +1900,8 @@ export const InvalidFieldStateComparison: Story = {
         await userEvent.hover(invalid);
         await settled(invalid);
         await expectMatchingState("hover", validHover, rgba(getComputedStyle(invalid).backgroundColor));
+        // Focus no longer replaces the hover fill, so park the pointer to compare focus alone.
+        await userEvent.hover(canvas.getByTestId("pointer-parking"));
         await keyboardFocus(valid);
         const validFocus = rgba(getComputedStyle(valid).backgroundColor);
         await keyboardFocus(invalid);

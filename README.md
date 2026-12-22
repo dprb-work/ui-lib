@@ -544,8 +544,8 @@ Set `Dialog`'s `unstyled` prop when a consumer supplies its complete overlay,
 content, and title treatment through plain CSS.
 
 `OverlayLayer` renders its children followed by a fixed, viewport-sized layer
-that `Dialog`, `Tooltip`, `PopoverContent` and select menus portal into. Opening
-one never changes the page's layout, and the one opened last stacks on top.
+that `Dialog`, `Tooltip`, `PopoverContent` and select menus portal into. Their
+content never joins the page's own layout, and the one opened last stacks on top.
 `PortalProvider` redirects those portals to its required `HTMLElement` or
 `DocumentFragment` container instead. Put it around a rendered subtree that must
 stay inside a shadow root or another host boundary. For one `PopoverContent`,

@@ -1,0 +1,9 @@
+--- a/src/report.ts
++++ b/src/report.ts
+@@ -12,4 +20,5 @@ function report() {
+   const owned = 1;
+-  const total = 2;
++  const total = 3;
++  const extra = 4;
+   return total;
+ };

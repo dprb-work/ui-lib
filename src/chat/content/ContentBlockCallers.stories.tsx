@@ -96,7 +96,7 @@ export const ExpandedChartTableScrolls: Story = {
     await expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "Rows per page" }));
-    await userEvent.click(within(document.body).getByRole("option", { name: "50", exact: true }));
+    await userEvent.click(within(document.body).getByRole("option", { name: "50" }));
     const rows = within(table).getAllByRole("row");
     const lastRow = rows[rows.length - 1];
     await expect(lastRow).toHaveTextContent(chartPoints[chartPoints.length - 1].label);

@@ -409,7 +409,7 @@ export const DesktopTableControls: Story = {
     }
     const width = controls[0].getBoundingClientRect().width;
     await userEvent.click(controls[0]);
-    await userEvent.click(within(document.body).getByRole("option", { name: "100", exact: true }));
+    await userEvent.click(within(document.body).getByRole("option", { name: "100" }));
     await expect(canvas.getByText("1–40")).toBeVisible();
     await expect(canvas.getByRole("combobox").getBoundingClientRect().width, "three digits fit without shifting the pager").toBeCloseTo(width, 0);
   },
@@ -562,7 +562,7 @@ export const PhoneTableControls: Story = {
     const expanded = within(dialog);
     const sizes = expanded.getByRole("combobox", { name: "Rows per page" });
     await userEvent.click(sizes);
-    await userEvent.click(within(document.body).getByRole("option", { name: "10", exact: true }));
+    await userEvent.click(within(document.body).getByRole("option", { name: "10" }));
     await expect(expanded.getByText("1–10")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");

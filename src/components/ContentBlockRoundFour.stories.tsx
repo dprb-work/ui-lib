@@ -91,7 +91,7 @@ function horizontalScroller(table: HTMLElement, viewportElement: HTMLElement) {
 async function expectTableReachesEdges(container: HTMLElement, overflowsSideways: boolean) {
   if (container.getAttribute("role") === "dialog") {
     await userEvent.click(within(container).getByRole("combobox", { name: "Rows per page" }));
-    await userEvent.click(within(document.body).getByRole("option", { name: "50", exact: true }));
+    await userEvent.click(within(document.body).getByRole("option", { name: "50" }));
   }
   const table = within(container).getByRole("table");
   const viewportElement = table.closest<HTMLElement>("[data-content-block-viewport]");

@@ -102,7 +102,7 @@ function valueRows(): string[][] {
 async function showAllPoints(user: UserEvent) {
   screen.getByRole("combobox", { name: "Rows per page" }).focus();
   await user.keyboard("{Enter}");
-  await user.click(screen.getByRole("option", { name: "50", exact: true }));
+  await user.click(screen.getByRole("option", { name: "50" }));
 }
 
 

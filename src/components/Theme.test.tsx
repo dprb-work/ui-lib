@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ThemeProvider, ThemeSwitch } from "./Theme";
@@ -58,11 +58,11 @@ function ThemeState() {
 }
 
 function ThemeDuringLayout() {
-  const [theme, setTheme] = useState<string>();
+  const output = useRef<HTMLOutputElement>(null);
   useLayoutEffect(() => {
-    setTheme(document.documentElement.dataset.theme);
+    if (output.current) output.current.value = document.documentElement.dataset.theme ?? "";
   }, []);
-  return <output aria-label="Theme during layout">{theme}</output>;
+  return <output ref={output} aria-label="Theme during layout" />;
 }
 
 function renderSystemTheme() {

@@ -70,6 +70,11 @@
     box-shadow: inset 0 0 0 1px var(--color-ui-danger);
   }
 
+  /* Invalid keeps its danger edge on focus; the inset grows by one pixel, as the valid box's does, so focus stays visible. */
+  .ui-field-box[aria-invalid="true"]:focus {
+    box-shadow: inset 0 0 0 2px var(--color-ui-danger);
+  }
+
   button.ui-field:enabled {
     @apply cursor-pointer;
   }

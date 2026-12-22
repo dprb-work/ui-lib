@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
+import { type ReactNode, useEffect, useInsertionEffect, useState } from "react";
 
 import type { ResolvedThemeMode } from "../src/components/theme-context";
 import { resolveSystemTheme, subscribeSystemTheme } from "../src/components/theme-system";
@@ -33,7 +33,8 @@ export function StorybookThemeSync({
     initializeStorybookThemeState(defaultTheme);
   }, [defaultTheme, userTheme]);
 
-  useLayoutEffect(() => {
+  // Before any layout effect: a story that measures on mount must not compute styles in the previous theme, or its colors fade in.
+  useInsertionEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", activeTheme === "dark");
     root.style.colorScheme = activeTheme;

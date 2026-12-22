@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import "../src/styles.css";
 import "../src/chat/composer/styles.css";
 import "../src/chat/content/styles.css";
+import { OverlayLayer } from "../src/components/portal-context";
 import { StorybookThemeSync } from "./StorybookThemeSync";
 import { initializeStorybookThemeState, isResolvedTheme } from "./storybook-theme-state";
 
@@ -25,7 +26,9 @@ const withSystemTheme: Decorator = (Story, context) => {
       storyTheme={storyTheme}
       userTheme={userTheme}
     >
-      <Story />
+      <OverlayLayer>
+        <Story />
+      </OverlayLayer>
     </StorybookThemeSync>
   );
 };

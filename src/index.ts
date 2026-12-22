@@ -65,7 +65,7 @@ export {
   type PopoverProps,
   type PopoverTriggerProps,
 } from "./components/Popover";
-export { PortalProvider } from "./components/portal-context";
+export { OverlayLayer, PortalProvider } from "./components/portal-context";
 export {
   SegmentedControl,
   type SegmentedControlOption,

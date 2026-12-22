@@ -13,7 +13,7 @@ The base entry point contains controls and interaction primitives:
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `Combobox`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
 - `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
-- `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `PortalProvider`
+- `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
 Heavy components use separate entry points so consumers do not install or bundle
@@ -62,14 +62,18 @@ corepack pnpm add @tanstack/react-table@9.1.2
 corepack pnpm add chart.js @tanstack/react-table@9.1.2
 ```
 
-Wrap the application once to apply and persist the canonical three-way theme:
+Wrap the application once to apply and persist the canonical three-way theme,
+and to give every popup, menu, tooltip and dialog one viewport-sized layer on
+top of the page:
 
 ```tsx
-import { ThemeProvider, ThemeSwitch } from "@dprb-work/ui-lib";
+import { OverlayLayer, ThemeProvider, ThemeSwitch } from "@dprb-work/ui-lib";
 
 createRoot(root).render(
   <ThemeProvider storageKey="my-product-theme">
-    <App />
+    <OverlayLayer>
+      <App />
+    </OverlayLayer>
   </ThemeProvider>,
 );
 
@@ -539,11 +543,13 @@ keep the painted colors consistent with the controlled hex values.
 Set `Dialog`'s `unstyled` prop when a consumer supplies its complete overlay,
 content, and title treatment through plain CSS.
 
-`PortalProvider` redirects `Dialog`, `Tooltip`, and `PopoverContent` portals to
-its required `HTMLElement` or `DocumentFragment` container. Put it around a
-rendered subtree that must stay inside a shadow root or another host boundary.
-For one `PopoverContent`, its `portalContainer` prop takes precedence over the
-provider container.
+`OverlayLayer` renders its children followed by a fixed, viewport-sized layer
+that `Dialog`, `Tooltip`, `PopoverContent` and select menus portal into. Opening
+one never changes the page's layout, and the one opened last stacks on top.
+`PortalProvider` redirects those portals to its required `HTMLElement` or
+`DocumentFragment` container instead. Put it around a rendered subtree that must
+stay inside a shadow root or another host boundary. For one `PopoverContent`,
+its `portalContainer` prop takes precedence over either container.
 
 ### Chat presentation
 

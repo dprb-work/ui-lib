@@ -1,8 +1,9 @@
 import { common, createLowlight } from "lowlight";
 import type { RootContent } from "hast";
-import { useMemo, type ComponentPropsWithRef } from "react";
+import { useImperativeHandle, useMemo, useRef, type ComponentPropsWithRef, type CSSProperties } from "react";
 
 import { cn } from "../../cn";
+import { useEdgeFade } from "../../components/useEdgeFade";
 
 const lowlight = createLowlight(common);
 const tokenClasses: Record<string, string> = {
@@ -53,32 +54,39 @@ export function CodeText({
   streaming = false,
   wrap = false,
   className,
+  ref,
   ...props
 }: CodeTextProps) {
   const lines = useMemo(
     () => highlightedLines(code, language),
     [code, language],
   );
+  const pre = useRef<HTMLPreElement>(null);
+  // The edge fade needs the element too, so the caller's ref is served from this one.
+  useImperativeHandle<HTMLPreElement | null, HTMLPreElement | null>(ref, () => pre.current, []);
+  useEdgeFade(pre, "x");
   // The gutter holds the widest line number plus its right padding and divider.
   const digits = Math.max(3, String(startLine).length, String(startLine + lines.length - 1).length);
-  const rowStyle = {
-    gridTemplateColumns: `calc(${digits}ch + 0.5rem + 1px) minmax(0,1fr)`,
-  };
+  const gutter = `calc(${digits}ch + 0.5rem + 1px)`;
+  const rowStyle = { gridTemplateColumns: `${gutter} minmax(0,1fr)` };
   return (
     <div className="min-w-0">
       <pre
+        ref={pre}
         tabIndex={0}
         {...props}
+        style={{ "--ui-edge-fade-inset": gutter, ...props.style } as CSSProperties}
         className={cn(
-          "m-0 max-h-[calc(10lh+0.5rem)] overflow-auto scroll-smooth py-1 font-mono text-xs leading-5 text-ui-foreground [scrollbar-width:thin] motion-reduce:scroll-auto in-data-[content-block-viewport=expanded]:max-h-none",
+          "ui-edge-fade-x m-0 max-h-[calc(10lh+0.5rem)] overflow-auto scroll-smooth py-1 font-mono text-xs leading-5 text-ui-foreground [scrollbar-width:thin] motion-reduce:scroll-auto in-data-[content-block-viewport=expanded]:max-h-none",
           wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre [overflow-wrap:normal]",
           className,
         )}
       >
-        <code className="grid">
+        {/* Rows span the longest line, so the pinned gutter stays put across the whole horizontal scroll. */}
+        <code className={cn("grid", !wrap && "w-max min-w-full")}>
           {lines.map((tokens, index) => (
             <span
-              className="grid min-w-0 gap-2 before:select-none before:border-r before:border-ui-border before:pr-2 before:text-right before:text-ui-muted-foreground/70 before:content-[attr(data-line-number)_/_'']"
+              className="grid min-w-0 gap-2 before:sticky before:left-0 before:select-none before:border-r before:border-ui-border before:bg-ui-background before:pr-2 before:text-right before:text-ui-muted-foreground/70 before:content-[attr(data-line-number)_/_'']"
               style={rowStyle}
               data-line-number={startLine + index}
               key={index}

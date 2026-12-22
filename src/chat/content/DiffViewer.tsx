@@ -151,7 +151,7 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
         className="max-h-128 overflow-auto font-mono text-xs leading-5 in-data-[content-block-viewport=expanded]:max-h-none"
       >
           {split ? (
-            <div className="min-w-[40rem]" aria-label="Side-by-side diff">
+            <div className={wrapText ? "min-w-[40rem]" : "w-max min-w-[max(40rem,100%)]"} aria-label="Side-by-side diff">
               {splitPatchLines(lines).map((row) => {
                 if (row.heading?.kind === "meta") return null;
                 if (row.heading)
@@ -189,7 +189,8 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
               })}
             </div>
           ) : (
-            lines.map((line, index) =>
+            <div className={wrapText ? undefined : "w-max min-w-full"}>
+            {lines.map((line, index) =>
               line.kind === "meta" ? null : line.kind === "hunk" ? (
                 <div
                   key={index}
@@ -218,7 +219,8 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
                   </code>
                 </div>
               ),
-            )
+            )}
+            </div>
           )}
         </div>
     </ChatBlock>

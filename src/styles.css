@@ -56,6 +56,11 @@
     --ui-field-line-width: 2px;
   }
 
+  /* Invalid keeps its danger underline on focus; the underline thickens so focus stays visible. */
+  .ui-field-line[aria-invalid="true"]:focus {
+    --ui-field-line-width: 3px;
+  }
+
   .ui-field-box {
     @apply rounded-sm border border-ui-border;
   }

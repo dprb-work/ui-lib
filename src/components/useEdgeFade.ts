@@ -24,7 +24,6 @@ export function useEdgeFade(ref: RefObject<HTMLElement | null>, axis: EdgeFadeAx
     observer.observe(element);
     for (const child of element.children) observer.observe(child);
     element.addEventListener("scroll", scroll, { passive: true });
-    resize();
     return () => {
       observer.disconnect();
       element.removeEventListener("scroll", scroll);

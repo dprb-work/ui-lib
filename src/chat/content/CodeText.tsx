@@ -15,24 +15,23 @@ export function CodeLine({
   newline = false,
 }: {
   tokens: Token[];
-  numbers?: (number | undefined)[];
+  numbers: (number | undefined)[];
   digits: number;
   mark?: string;
   className?: string;
   streaming?: boolean;
   newline?: boolean;
 }) {
-  const number = numbers?.length === 1
+  const number = numbers.length === 1
     ? numbers[0]
-    : numbers?.map((value) => String(value ?? "").padStart(digits)).join(" ");
+    : numbers.map((value) => String(value ?? "").padStart(digits)).join(" ");
   return (
     <span
       className={cn(
-        "grid min-w-0",
-        numbers && "gap-2 before:sticky before:left-0 before:select-none before:border-r before:border-ui-border before:bg-ui-background before:pr-2 before:text-right before:text-ui-muted-foreground/70 before:content-[attr(data-line-number)_/_'']",
+        "grid min-w-0 gap-2 before:sticky before:left-0 before:select-none before:border-r before:border-ui-border before:bg-ui-background before:pr-2 before:text-right before:text-ui-muted-foreground/70 before:content-[attr(data-line-number)_/_'']",
         className,
       )}
-      style={numbers ? { gridTemplateColumns: `${codeGutterWidth(digits, numbers.length)} minmax(0,1fr)` } : undefined}
+      style={{ gridTemplateColumns: `${codeGutterWidth(digits, numbers.length)} minmax(0,1fr)` }}
       data-line-number={number}
     >
       <span className="min-w-0">

@@ -139,7 +139,9 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
   const newTokens = useMemo(() => highlightSide(lines, "newLine", language), [lines, language]);
   const digits = lines.reduce((width, line) => Math.max(width, String(line.oldLine ?? "").length, String(line.newLine ?? "").length), 3);
   const viewport = useRef<HTMLDivElement>(null);
-  useEdgeFade(viewport, "x", `${split} ${wrapText} ${patch}`);
+  // The parsed lines change identity only with the patch, so this re-measures without comparing the patch text.
+  const layout = useMemo(() => ({ split, wrapText, lines }), [split, wrapText, lines]);
+  useEdgeFade(viewport, "x", layout);
   const renderLine = (line: DiffLine | undefined, side?: "oldLine" | "newLine") => {
     // A hunk heading keeps an empty gutter, so its text lines up with the code below it.
     if (line?.kind === "hunk")
@@ -200,13 +202,14 @@ export function DiffViewer({ patch, path, href, onNavigate }: DiffViewerProps) {
         )}
       >
         {split ? (
-          <code className={cn("grid", wrapText ? "min-w-0" : "w-max min-w-[max(40rem,100%)]")} aria-label="Side-by-side diff">
+          <div role="group" className={cn("grid", wrapText ? "min-w-0" : "w-max min-w-[max(40rem,100%)]")} aria-label="Side-by-side diff">
             {splitPatchLines(lines).map((row) => {
               if (row.heading?.kind === "meta") return null;
-              if (row.heading) return <CodeLine tokens={[{ text: row.heading.text, className: "" }]} numbers={[undefined]} digits={digits} className={lineClasses.hunk} key={row.index} />;
+              // A bare @@ heading has no text; the space keeps its row one line tall, as in the unified view.
+              if (row.heading) return <CodeLine tokens={[{ text: row.heading.text || " ", className: "" }]} numbers={[undefined]} digits={digits} className={lineClasses.hunk} key={row.index} />;
               return <CodeLinePair key={row.index} left={renderLine(row.left, "oldLine")} right={renderLine(row.right, "newLine")} />;
             })}
-          </code>
+          </div>
         ) : (
           <code className={cn("grid", !wrapText && "w-max min-w-full")}>
             {lines.map((line, index) => line.kind !== "meta" && (

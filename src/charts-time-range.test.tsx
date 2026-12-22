@@ -118,7 +118,9 @@ afterEach(() => {
   if (!hadScrollIntoView) Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
 
-describe("chart time-range presets", () => {
+// Each flow drives the Radix comboboxes through several open/select rounds in jsdom: about 1.2 s alone,
+// but past the 5 s default under the gate's parallel workers at host load 9-22. The budget covers that load.
+describe("chart time-range presets", { timeout: 20_000 }, () => {
   test("renders no time-range control and lists every label when timestamps are absent", async () => {
     const user = userEvent.setup();
     const labels = ["Mon", "Tue", "Wed"];

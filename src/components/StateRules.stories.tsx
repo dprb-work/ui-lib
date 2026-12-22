@@ -21,6 +21,9 @@ import { PortalProvider } from "./portal-context";
 import statesMeta, { SharedControls as sharedControlsStory } from "./States.stories";
 import { SegmentedControl } from "./SegmentedControl";
 
+// The portaled listbox can mount after the 1 s default under the gate's parallel browser workers (load ~12).
+const listboxWait = { timeout: 10_000 };
+
 const themes = ["light", "dark"] as const;
 type Theme = (typeof themes)[number];
 const options = [{ value: "one", label: "One" }, { value: "two", label: "Two" }];
@@ -1380,7 +1383,7 @@ async function expectCalmHighlight(fill: number[], surface: number[], label: str
 
 async function openCustomList(userEvent: UserEvent, trigger: HTMLElement, scope: HTMLElement): Promise<HTMLElement> {
   await userEvent.click(trigger);
-  return within(scope).findByRole("listbox");
+  return within(scope).findByRole("listbox", undefined, listboxWait);
 }
 
 async function closeCustomList(userEvent: UserEvent, scope: HTMLElement) {
@@ -1859,7 +1862,7 @@ export const PortaledSelectThemes: Story = {
       const scope = within(canvasElement).getByRole("region", { name: `${theme} shared control states` });
       const select = within(scope).getByRole("combobox", { name: "Shared choice" });
       await userEvent.click(select);
-      const listbox = await within(document.body).findByRole("listbox");
+      const listbox = await within(document.body).findByRole("listbox", undefined, listboxWait);
       await expect(paint(listbox)).toBe(await role(scope, "surface"));
       await expect(paint(listbox, "color")).toBe(await role(scope, "surface-foreground"));
       await userEvent.keyboard("{Escape}");
@@ -2013,7 +2016,7 @@ export const SelectOptionKeyboardCue: Story = {
       // GIVEN One is selected and the pointer stays outside the list.
       await keyboardFocus(trigger);
       await userEvent.keyboard("{ArrowDown}");
-      const listbox = await within(scope).findByRole("listbox");
+      const listbox = await within(scope).findByRole("listbox", undefined, listboxWait);
       const two = within(listbox).getByRole("option", { name: "Two" });
       // WHEN the keyboard moves focus to Two.
       for (let step = 0; step < pickerOptions.length && document.activeElement !== two; step += 1) await userEvent.keyboard("{ArrowDown}");

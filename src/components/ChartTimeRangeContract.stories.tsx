@@ -7,6 +7,9 @@ import { StackedBarChart } from "../charts";
 import { modelUsageLabels, modelUsageSeries, modelUsageTimestamps } from "../test/fixtures/model-usage";
 import { openTableFilter } from "../test/table-region";
 
+// The combobox's portaled listbox can mount after the 1 s default under the gate's parallel browser workers (load ~12).
+const listboxWait = { timeout: 10_000 };
+
 type ContractArgs = { width: 390 | 1440 };
 
 const seriesTokens = modelUsageSeries.map((_, index) => `--color-ui-series-${index + 1}`);
@@ -74,9 +77,9 @@ const meta = {
 
     range.focus();
     await browserUser.keyboard("{Enter}");
-    const listbox = await within(doc.body).findByRole("listbox");
+    const listbox = await within(doc.body).findByRole("listbox", undefined, listboxWait);
     await expect(within(listbox).getAllByRole("option").map((item) => item.textContent)).toEqual(["1M", "1W", "1D", "All"]);
-    await waitFor(() => expect(within(listbox).getByRole("option", { name: "All" })).toHaveFocus());
+    await waitFor(() => expect(within(listbox).getByRole("option", { name: "All" })).toHaveFocus(), listboxWait);
     await browserUser.keyboard("{Home}");
     await waitFor(() => expect(within(listbox).getByRole("option", { name: "Last month" })).toHaveFocus());
     await browserUser.keyboard("{ArrowDown}");
@@ -104,8 +107,8 @@ const meta = {
     await expect(restored).toHaveTextContent("1W");
     restored.focus();
     await browserUser.keyboard(" ");
-    const restoredListbox = await within(doc.body).findByRole("listbox");
-    await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last week" })).toHaveFocus());
+    const restoredListbox = await within(doc.body).findByRole("listbox", undefined, listboxWait);
+    await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last week" })).toHaveFocus(), listboxWait);
     await browserUser.keyboard("{Home}");
     await waitFor(() => expect(within(restoredListbox).getByRole("option", { name: "Last month" })).toHaveFocus());
     await browserUser.keyboard("{ArrowDown}");

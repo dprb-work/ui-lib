@@ -8,6 +8,9 @@ import { DataTable } from "../data-table";
 import { openTableFilter } from "../test/table-region";
 import { ContentBlock } from "./ContentBlock";
 
+// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const meta = {
   title: "Components/ContentBlock/Behavior",
   tags: ["!autodocs"],
@@ -409,7 +412,7 @@ export const DesktopTableControls: Story = {
     }
     const width = controls[0].getBoundingClientRect().width;
     await userEvent.click(controls[0]);
-    await userEvent.click(within(document.body).getByRole("option", { name: "100" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "100" }, listboxWait));
     await expect(canvas.getByText("1–40")).toBeVisible();
     await expect(canvas.getByRole("combobox").getBoundingClientRect().width, "three digits fit without shifting the pager").toBeCloseTo(width, 0);
   },
@@ -562,7 +565,7 @@ export const PhoneTableControls: Story = {
     const expanded = within(dialog);
     const sizes = expanded.getByRole("combobox", { name: "Rows per page" });
     await userEvent.click(sizes);
-    await userEvent.click(within(document.body).getByRole("option", { name: "10" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "10" }, listboxWait));
     await expect(expanded.getByText("1–10")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");

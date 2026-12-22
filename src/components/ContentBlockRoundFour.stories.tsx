@@ -12,6 +12,9 @@ import catalogMeta, { Code, Table } from "./ContentBlock.stories";
 import { IconButton } from "./IconButton";
 import { Dialog } from "./Interactions";
 
+// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const CatalogCode = composeStory(Code, catalogMeta);
 const CatalogTable = composeStory(Table, catalogMeta);
 const desktop = { width: 1440, height: 900 };
@@ -91,7 +94,7 @@ function horizontalScroller(table: HTMLElement, viewportElement: HTMLElement) {
 async function expectTableReachesEdges(container: HTMLElement, overflowsSideways: boolean) {
   if (container.getAttribute("role") === "dialog") {
     await userEvent.click(within(container).getByRole("combobox", { name: "Rows per page" }));
-    await userEvent.click(within(document.body).getByRole("option", { name: "50" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "50" }, listboxWait));
   }
   const table = within(container).getByRole("table");
   const viewportElement = table.closest<HTMLElement>("[data-content-block-viewport]");

@@ -332,7 +332,7 @@ export const FieldFocus: Story = {
       const select = field(scope, "Select");
       await keyboardFocus(select);
       await userEvent.keyboard("{ArrowDown}");
-      await waitFor(() => expect(within(document.body).getByRole("listbox")).toBeVisible());
+      await waitFor(() => expect(within(document.body).getByRole("listbox")).toBeVisible(), listboxWait);
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(select).toHaveFocus());
       await expect(within(document.body).queryByRole("listbox")).not.toBeInTheDocument();
@@ -1489,7 +1489,7 @@ function formatChooser(group: HTMLElement, label: string) {
 
 async function chooseFormat(userEvent: UserEvent, chooser: HTMLElement, format: string) {
   await userEvent.click(chooser);
-  await userEvent.click(within(document.body).getByRole("option", { name: new RegExp(`^${format}$`, "i") }));
+  await userEvent.click(await within(document.body).findByRole("option", { name: new RegExp(`^${format}$`, "i") }, listboxWait));
 }
 
 function valueField(group: HTMLElement, label: string, format: ColorFormat) {

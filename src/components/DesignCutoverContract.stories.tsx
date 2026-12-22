@@ -4,6 +4,9 @@ import { expect, within } from "storybook/test";
 
 import * as controls from "../index";
 
+// The portaled combobox list can mount after its click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const meta = {
   title: "Foundations/Design cutover contract",
   tags: ["!dev", "!autodocs"],
@@ -95,7 +98,7 @@ export const LongComboboxLabels: Story = {
       const input = within(scope).getByRole("combobox", { name: "Repository" });
       // WHEN the list opens
       await userEvent.click(input);
-      const option = within(document.body).getByRole("option", { name: /Repository with a very long descriptive name/ });
+      const option = await within(document.body).findByRole("option", { name: /Repository with a very long descriptive name/ }, listboxWait);
       const label = within(option).getByText(longLabel.trim());
       // THEN the full accessible label survives while its visual text truncates inside the picker
       await expect(input.getBoundingClientRect().width).toBeLessThanOrEqual(scope.getBoundingClientRect().width + 1);

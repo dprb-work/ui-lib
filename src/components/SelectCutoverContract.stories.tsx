@@ -3,6 +3,9 @@ import { expect, within } from "storybook/test";
 
 import { SelectInput } from "../index";
 
+// The portaled select menu can mount after its click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const meta = { title: "Foundations/Inline select contract", tags: ["!dev", "!autodocs"], parameters: { layout: "padded" } } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -58,7 +61,7 @@ export const LightweightLineMenu: Story = {
       const trigger = within(scope).getByRole("combobox", { name: "Time range" });
       // WHEN its menu opens
       await userEvent.click(trigger);
-      const menu = within(document.body).getByRole("listbox");
+      const menu = await within(document.body).findByRole("listbox", undefined, listboxWait);
       // THEN it covers the trigger without inheriting the box field's 8rem minimum
       await expect(menu.getBoundingClientRect().width).toBeGreaterThanOrEqual(trigger.getBoundingClientRect().width);
       await expect(menu.getBoundingClientRect().width).toBeLessThan(8 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize));

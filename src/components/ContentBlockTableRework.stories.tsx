@@ -3,6 +3,9 @@ import { expect, userEvent, within } from "storybook/test";
 
 import catalogMeta, { Table } from "./ContentBlock.stories";
 
+// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const CatalogTable = composeStory(Table, catalogMeta);
 const meta = {
   title: "Components/ContentBlock/Table rework contract",
@@ -40,7 +43,7 @@ export const SortUsesOnlyTheActiveHeaderChevron: Story = {
     const header = query.getByRole("columnheader", { name: /^Seconds\b/ });
     const values = () => query.getAllByRole<HTMLTableRowElement>("row").slice(1).map((row) => Number(row.cells[3].textContent));
     await userEvent.click(query.getByRole("combobox", { name: "Rows per page" }));
-    await userEvent.click(within(document.body).getByRole("option", { name: "50" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "50" }, listboxWait));
     const original = values();
     await userEvent.click(within(header).getByRole("button", { name: "Seconds" }));
     await expect(header).toHaveAttribute("aria-sort", "ascending");

@@ -98,11 +98,11 @@ export const DiffNumbersMarksAndSyntax: Story = {
     const toggle = canvas.getByRole("button", { name: "Show side-by-side diff" });
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
 
-    // WHEN switching to side-by-side and back.
+    // WHEN switching to side-by-side.
     await userEvent.click(toggle);
     // THEN each side shows its own line number and the toggle announces its state.
     await expect(canvas.getByRole("button", { name: "Show unified diff" })).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByLabelText("Side-by-side diff")).toBeVisible();
+    await expect(canvas.getByRole("group", { name: "Side-by-side diff" })).toBeVisible();
     await expect(rows().map(numbers)).toEqual([["12"], ["20"], ["13"], ["21"], ["22"], ["14"], ["23"], ["15"], ["24"]]);
     for (const original of [removed, added]) {
       const change = rows().find((row) => row.textContent === original.textContent);
@@ -110,9 +110,7 @@ export const DiffNumbersMarksAndSyntax: Story = {
       const keyword = within(change).getByText("const", { exact: true });
       await expect(getComputedStyle(keyword).color).not.toBe(getComputedStyle(change).color);
     }
-    await userEvent.click(canvas.getByRole("button", { name: "Show unified diff" }));
-    await expect(canvas.getByRole("button", { name: "Show side-by-side diff" })).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.queryByLabelText("Side-by-side diff")).not.toBeInTheDocument();
+    // Leave the split DOM mounted for Storybook's post-play accessibility audit.
   },
 };
 

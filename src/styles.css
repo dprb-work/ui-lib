@@ -326,6 +326,18 @@
   }
 }
 
+@property --ui-edge-fade-start {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ui-edge-fade-end {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer components {
   .ui-overlay-layer {
     position: fixed;
@@ -338,6 +350,40 @@
 
   .ui-overlay-layer > :not(.ui-overlay-layer) {
     pointer-events: auto;
+  }
+
+  /* Content scrolled out of view fades into whatever sits behind it, at each edge it left by. useEdgeFade sets which
+     edges and the scrollbar sizes; the scrollbars stay unmasked. --ui-edge-fade-inset keeps a pinned start column clear. */
+  .ui-edge-fade-x,
+  .ui-edge-fade-y {
+    --ui-edge-fade-size: 0.5rem;
+    mask:
+      linear-gradient(var(--ui-edge-fade-direction),
+        #000 var(--ui-edge-fade-inset, 0px),
+        rgb(0 0 0 / calc(1 - var(--ui-edge-fade-start))) var(--ui-edge-fade-inset, 0px),
+        #000 calc(var(--ui-edge-fade-inset, 0px) + var(--ui-edge-fade-size)),
+        #000 calc(var(--ui-edge-fade-stop) - var(--ui-edge-fade-size)),
+        rgb(0 0 0 / calc(1 - var(--ui-edge-fade-end))) var(--ui-edge-fade-stop),
+        #000 var(--ui-edge-fade-stop)),
+      linear-gradient(#000 0 0) var(--ui-edge-fade-scrollbar-strip);
+    transition: --ui-edge-fade-start 120ms ease-out, --ui-edge-fade-end 120ms ease-out;
+  }
+
+  .ui-edge-fade-x {
+    --ui-edge-fade-direction: to right;
+    --ui-edge-fade-stop: calc(100% - var(--ui-edge-fade-scrollbar-inline, 0px));
+    --ui-edge-fade-scrollbar-strip: bottom / 100% var(--ui-edge-fade-scrollbar-block, 0px) no-repeat;
+  }
+
+  .ui-edge-fade-y {
+    --ui-edge-fade-direction: to bottom;
+    --ui-edge-fade-stop: calc(100% - var(--ui-edge-fade-scrollbar-block, 0px));
+    --ui-edge-fade-scrollbar-strip: right / var(--ui-edge-fade-scrollbar-inline, 0px) 100% no-repeat;
+  }
+
+  /* The mask clips anything painted outside the box, so the focus ring moves inside. */
+  :is(.ui-edge-fade-x, .ui-edge-fade-y):focus-visible {
+    outline-offset: -2px;
   }
 
   .ui-data-table {

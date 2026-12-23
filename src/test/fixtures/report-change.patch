@@ -1,0 +1,11 @@
+--- a/src/report.ts
++++ b/src/report.ts
+@@ -12,7 +12,8 @@ export function weeklyReport(rows: Row[]) {
+   const owned = rows.filter((row) => row.owner);
+   const total = owned.reduce((sum, row) => sum + row.amount, 0);
++  const unowned = rows.length - owned.length;
+   return {
+-    total,
++    total,
++    unowned,
+   };

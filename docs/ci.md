@@ -71,7 +71,7 @@ TMPDIR="$PWD/.scratch/tmp" \
 ## Dead-code checks
 
 `pnpm run check:dead-code` runs the CLI regression checks, locked Vulture 2.16
-and Knip 6.56.2. The checker was adopted from project-template#38, revision
+and Knip 6.57.0. The checker was adopted from project-template#38, revision
 `8668acb30bf90b11cbb647072c76705c9b107090`, with the Knip 6.56 report repair
 from project-template#205, revision `af56bc0c8ce3980f784bf2e9f38507655a3bd3c5`.
 Its default comparison branch is `origin/main` rather than `origin/release`.

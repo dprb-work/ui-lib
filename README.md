@@ -63,7 +63,7 @@ corepack pnpm add chart.js @tanstack/react-table@9.1.2
 ```
 
 Wrap the application once to apply and persist the canonical three-way theme,
-and to give every popup, menu, tooltip and dialog one viewport-sized layer on
+and to give every popover, menu, tooltip and dialog one viewport-sized layer on
 top of the page:
 
 ```tsx

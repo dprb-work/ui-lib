@@ -47,8 +47,8 @@ function markEdges(element: HTMLElement, axis: EdgeFadeAxis) {
 
 function markScrollbars(element: HTMLElement) {
   const style = getComputedStyle(element);
-  const inline = element.offsetWidth - element.clientWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
-  const block = element.offsetHeight - element.clientHeight - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+  const inline = element.offsetWidth - element.clientWidth - Number.parseFloat(style.borderLeftWidth) - Number.parseFloat(style.borderRightWidth);
+  const block = element.offsetHeight - element.clientHeight - Number.parseFloat(style.borderTopWidth) - Number.parseFloat(style.borderBottomWidth);
   const scrollsY = element.scrollHeight > element.clientHeight;
   const scrollsX = element.scrollWidth > element.clientWidth;
   element.style.setProperty("--ui-edge-fade-scrollbar-inline", `${scrollsY ? Math.max(inline, overlayScrollbarPx) : 0}px`);

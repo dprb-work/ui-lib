@@ -21,8 +21,8 @@ their dependencies unless they import those components:
 
 | Entry point | Components | Required peer |
 | --- | --- | --- |
-| `@dprb-work/ui-lib/data-table` | `DataTable` | `@tanstack/react-table@9.1.2` |
-| `@dprb-work/ui-lib/charts` | `CartesianChart`, `DistributionChart`, `MultiSeriesLineChart`, `MultiSeriesLinePlot`, `StackedBarChart`, `StackedBarPlot` | `chart.js`, `@tanstack/react-table@9.1.2` |
+| `@dprb-work/ui-lib/data-table` | `DataTable` | `@tanstack/react-table` 9.1.2 or 9.3.1 |
+| `@dprb-work/ui-lib/charts` | `CartesianChart`, `DistributionChart`, `MultiSeriesLineChart`, `MultiSeriesLinePlot`, `StackedBarChart`, `StackedBarPlot` | `chart.js`, `@tanstack/react-table` 9.1.2 or 9.3.1 |
 | `@dprb-work/ui-lib/chat` | Composer, transcript, model controls, Markdown, code, diff and tool renderers | See chat dependencies below |
 
 ## Use
@@ -58,8 +58,8 @@ and `text-ui-accent`; no local role mapping is needed.
 Install the matching peer before importing an optional entry point:
 
 ```bash
-corepack pnpm add @tanstack/react-table@9.1.2
-corepack pnpm add chart.js @tanstack/react-table@9.1.2
+corepack pnpm add @tanstack/react-table@9.3.1
+corepack pnpm add chart.js @tanstack/react-table@9.3.1
 ```
 
 Wrap the application once to apply and persist the canonical three-way theme,
@@ -566,7 +566,7 @@ import "./product.css";
 The chat entry requires these optional peers:
 
 ```bash
-corepack pnpm add @tanstack/react-table@9.1.2 @icons-pack/react-simple-icons katex lowlight mdast-util-directive react-markdown rehype-katex remark-directive remark-gfm remark-math strip-ansi unist-util-visit
+corepack pnpm add @tanstack/react-table@9.3.1 @icons-pack/react-simple-icons katex lowlight mdast-util-directive react-markdown rehype-katex remark-directive remark-gfm remark-math strip-ansi unist-util-visit
 ```
 
 `ChatPresentationProvider` accepts a controlled `wrapText` boolean and an optional

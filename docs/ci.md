@@ -70,10 +70,11 @@ TMPDIR="$PWD/.scratch/tmp" \
 
 ## Dead-code checks
 
-`pnpm run check:dead-code` runs locked Vulture 2.16 and Knip 6.48.0 through
-the checker adopted from project-template#38, revision
-`8668acb30bf90b11cbb647072c76705c9b107090`. The only checker adaptation is the
-default comparison branch, `origin/main` rather than `origin/release`.
+`pnpm run check:dead-code` runs the CLI regression checks, locked Vulture 2.16
+and Knip 6.56.2. The checker was adopted from project-template#38, revision
+`8668acb30bf90b11cbb647072c76705c9b107090`, with the Knip 6.56 report repair
+from project-template#205, revision `af56bc0c8ce3980f784bf2e9f38507655a3bd3c5`.
+Its default comparison branch is `origin/main` rather than `origin/release`.
 The existing `verify:fast` owns this check for local pushes and hosted checks;
 there is no separate workflow or hook.
 
@@ -93,6 +94,11 @@ line-number movement does not create new debt. Both analyzers scan the full
 configured project before selecting new findings in changed files. Baseline
 findings remain visible in inventory, but only new findings in changed files
 fail. Referenced optional peers are not unused code and are excluded.
+
+The decoder accepts older reports and the optional `suppressed` array added in
+Knip 6.56. Suppressed findings use the same baseline counts and changed-file
+selection as ordinary findings; Knip's suppressions file alone cannot hide new
+dead code. Both report sections must be well-formed.
 
 ```bash
 corepack pnpm run check:dead-code
@@ -118,6 +124,12 @@ and one major group. The configuration adapts the
 with the newer [grouped-major policy](https://github.com/dprb-work/coex/issues/492).
 It omits `target-branch`, so updates target the default branch, currently `main`,
 matching this repository's CI rather than the template's `release` branch.
+
+`radix-ui` stays outside the minor/patch group so tooltip accessibility changes
+are verified in a standalone update. It is still eligible for updates, not
+ignored. The current 1.6.7 pin preserves a single accessible filter description;
+newer tooltip composition must preserve that contract before adoption.
+Remove the grouping exception after the standalone upgrade proves the contract.
 
 Major groups are for triage, never automatic merging: record each upgrade as a
 card with its migration, or skip it with a reason, then close the bot PR.

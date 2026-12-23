@@ -1,0 +1,4 @@
+{
+  "vulture": { "paths": ["scan.py"] },
+  "knip": { "entry": ["src/library.ts"] }
+}

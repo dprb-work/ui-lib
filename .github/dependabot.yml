@@ -13,6 +13,8 @@ updates:
       npm-minor-patch:
         applies-to: version-updates
         patterns: ["*"]
+        # Verify the tooltip description regression independently of other updates.
+        exclude-patterns: [radix-ui]
         update-types: [minor, patch]
       npm-majors:
         applies-to: version-updates

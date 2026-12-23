@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLayoutEffect, useRef } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ThemeProvider, ThemeSwitch } from "./Theme";
@@ -54,6 +55,14 @@ function installMatchMedia(preference: SystemPreference) {
 function ThemeState() {
   const { mode, resolvedMode } = useTheme();
   return <output>{mode}:{resolvedMode}</output>;
+}
+
+function ThemeDuringLayout() {
+  const output = useRef<HTMLOutputElement>(null);
+  useLayoutEffect(() => {
+    if (output.current) output.current.value = document.documentElement.dataset.theme ?? "";
+  }, []);
+  return <output ref={output} aria-label="Theme during layout" />;
 }
 
 function renderSystemTheme() {
@@ -145,6 +154,22 @@ describe("ThemeProvider and ThemeSwitch", () => {
 
     expect(screen.getByText("light:light")).toBeVisible();
     expectDocumentTheme("light", "light");
+  });
+
+  test("a child's first layout effect sees the persisted theme", () => {
+    // GIVEN
+    installMatchMedia("light");
+    localStorage.setItem("theme-test", "dark");
+
+    // WHEN
+    render(
+      <ThemeProvider storageKey="theme-test">
+        <ThemeDuringLayout />
+      </ThemeProvider>,
+    );
+
+    // THEN
+    expect(screen.getByLabelText("Theme during layout")).toHaveTextContent("dark");
   });
 });
 

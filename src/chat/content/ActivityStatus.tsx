@@ -20,7 +20,7 @@ export function ActivityStatus({ state }: { state: OperationState }) {
     <Tooltip label={label}>
       <span
         role="status"
-        className={`grid place-items-center ${state === "error" ? "text-ui-danger" : "text-ui-muted-foreground"}`}
+        className={`inline-grid place-items-center align-middle ${state === "error" ? "text-ui-danger" : "text-ui-muted-foreground"}`}
       >
         {state === "running" ? (
           <LoaderCircle

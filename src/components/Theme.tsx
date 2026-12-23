@@ -3,7 +3,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
-  useLayoutEffect,
+  useInsertionEffect,
   useMemo,
   useState,
 } from "react";
@@ -84,7 +84,8 @@ export function ThemeProvider({
 
   useEffect(() => subscribeSystemTheme(setSystemTheme), []);
 
-  useLayoutEffect(() => {
+  // An insertion effect runs before every layout effect, so children that measure on mount (the composer's autosize) never see the previous theme and start a color transition.
+  useInsertionEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
     const previousTheme = root.dataset.theme;

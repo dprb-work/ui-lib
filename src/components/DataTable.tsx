@@ -11,8 +11,7 @@ import type { DataTableLabels, DataTableProps } from "../data-table";
 import { Button } from "./Button";
 import { ContentBlock } from "./ContentBlock";
 import { IconButton } from "./IconButton";
-import { TextInput } from "./Inputs";
-import { NativeSelect } from "./NativeSelect";
+import { SelectInput, TextInput } from "./Inputs";
 
 const interactiveThreshold = 10;
 const idWidthRem = 4;
@@ -106,7 +105,7 @@ function Boundary({ index, label, tracks, resize }: {
       aria-valuemin={0}
       aria-valuemax={100}
       tabIndex={0} // NOSONAR(S6845): keyboard users resize adjacent columns with the arrow keys
-      className="absolute inset-y-0 right-0 z-10 w-3 cursor-col-resize touch-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-accent-link"
+      className="absolute inset-y-0 right-0 z-10 w-3 cursor-col-resize touch-none select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-focus"
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -180,12 +179,12 @@ export function useDataTable(props: TableProps) {
           {/* Preserve every covered control's footprint while the query is visible. */}
           <div className={cn("flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
             {leading}
-            <NativeSelect density="compact" aria-label={labels.rowsPerPage} value={pageSize}
-              wrapperClassName="ui-table-page-size"
-              className={cn("h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11", props.pageSizeClassName)}
-              onChange={(event) => table.setPageSize(Number(event.currentTarget.value))}>
-              {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
-            </NativeSelect>
+            <span className="ui-table-page-size">
+              <SelectInput density="compact" appearance="line" label={labels.rowsPerPage} value={String(pageSize)}
+                className={cn("h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11", props.pageSizeClassName)}
+                onValueChange={(value) => table.setPageSize(Number(value))}
+                options={pageSizes.map((size) => ({ value: String(size), label: String(size) }))} />
+            </span>
             <nav aria-label={labels.pages} className={cn("flex items-center tabular-nums", props.paginationClassName)}>
               <IconButton label={labels.previous} className="pointer-coarse:size-11" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}><ChevronLeft /></IconButton>
               <span className="min-w-10 text-center whitespace-nowrap">{start}–{end}</span>

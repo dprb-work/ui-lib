@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { DistributionChart } from "./charts";
 import { ChartOutput } from "./chat/content/ChartOutput";
@@ -20,6 +20,16 @@ function visibleItems() {
     .getAllByRole<HTMLTableRowElement>("row").slice(1)
     .map((row) => Array.from(row.cells, (cell) => cell.textContent));
 }
+
+const hadScrollIntoView = Object.hasOwn(Element.prototype, "scrollIntoView");
+beforeEach(() => {
+  // jsdom lacks the scrolling API used by Radix's focused options.
+  if (!hadScrollIntoView) Element.prototype.scrollIntoView = vi.fn();
+});
+
+afterEach(() => {
+  if (!hadScrollIntoView) Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+});
 
 describe("optional components", () => {
   test.each([
@@ -46,8 +56,11 @@ describe("optional components", () => {
     const id = screen.getByRole("button", { name: "ID" });
     expect(id.closest("th")).toHaveAttribute("aria-sort", "ascending");
     const sizes = screen.getByRole("combobox", { name: "Rows per page" });
-    expect(within(sizes).getAllByRole("option").map((option) => option.textContent)).toEqual(["10", "25", "50", "100"]);
-    expect(sizes).toHaveDisplayValue("25");
+    expect(sizes).toHaveTextContent("25");
+    sizes.focus();
+    await user.keyboard("{Enter}");
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)).toEqual(["10", "25", "50", "100"]);
+    await user.keyboard("{Escape}");
     expect(screen.getByText("1–25")).toBeVisible();
     expect(visibleItems()).toHaveLength(25);
     expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
@@ -91,7 +104,7 @@ describe("optional components", () => {
     expect(search()).toHaveFocus();
     expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
     expect(next()).toBeDisabled();
-    expect(screen.getByRole("combobox")).toHaveDisplayValue("4");
+    expect(screen.getByRole("combobox")).toHaveTextContent("4");
     expect.soft(search()).toHaveAttribute("aria-expanded", "false");
     expect.soft(search()).not.toHaveAttribute("aria-pressed");
     expect.soft(search()).toHaveAccessibleDescription("neeDLe");

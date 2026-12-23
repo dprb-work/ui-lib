@@ -82,7 +82,8 @@ export const SharedRenderedIconTextGap: Story = {
         for (const panelHeading of probe.querySelectorAll("h1")) await expectRenderedGap(panelHeading, expectedGap);
         await expectRenderedGap(scoped.getByTestId(`status-message-gap-${theme}`), expectedGap);
         for (const message of ["Enter a display name before saving.", "Enter a count.", "Enter notes.", "Choose a mode."]) {
-          await expectRenderedGap(scoped.getByText(message).closest("p")!, expectedGap);
+          // Field errors render as a span (valid inside inline line selects); measure the described error row that holds the icon.
+          await expectRenderedGap(scoped.getByText(message).closest<HTMLElement>("[id]")!, expectedGap);
         }
       }
     } finally {

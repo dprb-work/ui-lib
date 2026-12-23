@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
-import { TextareaInput, TextInput } from "./Inputs";
+import { SelectInput, TextareaInput, TextInput } from "./Inputs";
 
 const meta = {
   title: "Components/Inputs",
@@ -75,7 +75,7 @@ export const TextareaStates: Story = {
       </label>
       <label className="grid gap-1">
         Additional notes
-        <TextareaInput appearance="subtle" defaultValue="Keep keyboard access." />
+        <TextareaInput appearance="box" defaultValue="Keep keyboard access." />
       </label>
     </div>
   ),
@@ -99,3 +99,15 @@ export const TextareaStatesDark: Story = {
   ...TextareaStates,
   globals: { theme: "dark" },
 };
+
+export const InlineSelect: Story = {
+  render: () => (
+    <p className="max-w-lg text-sm">
+      Show activity from the{" "}
+      <SelectInput appearance="line" label="Activity time range" defaultValue="month" options={[{ value: "week", label: "last 7 days" }, { value: "month", label: "last 30 days" }]} />{" "}
+      for all projects.
+    </p>
+  ),
+};
+
+export const InlineSelectDark: Story = { ...InlineSelect, globals: { theme: "dark" } };

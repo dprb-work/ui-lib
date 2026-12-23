@@ -8,6 +8,9 @@ import { DataTable } from "../data-table";
 import { openTableFilter } from "../test/table-region";
 import { ContentBlock } from "./ContentBlock";
 
+// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const meta = {
   title: "Components/ContentBlock/Behavior",
   tags: ["!autodocs"],
@@ -408,7 +411,8 @@ export const DesktopTableControls: Story = {
       right = rect.right;
     }
     const width = controls[0].getBoundingClientRect().width;
-    await userEvent.selectOptions(controls[0], "100");
+    await userEvent.click(controls[0]);
+    await userEvent.click(await within(document.body).findByRole("option", { name: "100" }, listboxWait));
     await expect(canvas.getByText("1–40")).toBeVisible();
     await expect(canvas.getByRole("combobox").getBoundingClientRect().width, "three digits fit without shifting the pager").toBeCloseTo(width, 0);
   },
@@ -430,10 +434,13 @@ export const NarrowTableOnDesktop: Story = {
 
 async function searchPaint(button: HTMLElement) {
   await Promise.all(button.getAnimations({ subtree: true }).map((animation) => animation.finished));
-  return [button, ...button.querySelectorAll("*")].map((element) => {
-    const { color, backgroundColor } = getComputedStyle(element);
-    return [color, backgroundColor, getComputedStyle(element, "::after").backgroundColor];
-  });
+  return [button, ...button.querySelectorAll("*")].map((element) =>
+    [null, "::before", "::after"].map((pseudo) => {
+      const style = getComputedStyle(element, pseudo);
+      return [style.color, style.backgroundColor, style.boxShadow, style.outline,
+        style.borderColor, style.borderWidth, style.borderStyle, style.content];
+    }),
+  );
 }
 
 export const TableSearchOverlay: Story = {
@@ -557,7 +564,8 @@ export const PhoneTableControls: Story = {
     await document.activeViewTransition?.finished;
     const expanded = within(dialog);
     const sizes = expanded.getByRole("combobox", { name: "Rows per page" });
-    await userEvent.selectOptions(sizes, "10");
+    await userEvent.click(sizes);
+    await userEvent.click(await within(document.body).findByRole("option", { name: "10" }, listboxWait));
     await expect(expanded.getByText("1–10")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");
@@ -566,7 +574,7 @@ export const PhoneTableControls: Story = {
 
     // THEN
     await expect(expanded.queryByRole("textbox")).not.toBeInTheDocument();
-    await expect(expanded.getByRole("combobox")).toHaveDisplayValue("10");
+    await expect(expanded.getByRole("combobox")).toHaveTextContent("10");
     await expect(expanded.getByRole("cell", { name: "Service 40" })).toBeVisible();
     await expect(expanded.queryByRole("cell", { name: "Service 1" })).not.toBeInTheDocument();
     await expect(expanded.getByRole("button", { name: "Close" })).toBeVisible();

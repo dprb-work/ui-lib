@@ -7,6 +7,9 @@ import { CodeBlock } from "../chat/content/CodeBlock";
 import { inlineTableBlock } from "../test/table-region";
 import catalogMeta, { Chart, Code, CodeCommandOutputUntitled, Table } from "./ContentBlock.stories";
 
+// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const CatalogChart = composeStory(Chart, catalogMeta);
 const CatalogCode = composeStory(Code, catalogMeta);
 const CatalogTable = composeStory(Table, catalogMeta);
@@ -337,7 +340,8 @@ function textBox(element: Element) {
 
 async function expectTableScrollLayout(container: HTMLElement) {
   if (container.getAttribute("role") === "dialog") {
-    await userEvent.selectOptions(within(container).getByRole("combobox", { name: "Rows per page" }), "50");
+    await userEvent.click(within(container).getByRole("combobox", { name: "Rows per page" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "50" }, listboxWait));
   }
   const headers = within(container).getAllByRole("columnheader");
   for (const header of headers) {

@@ -59,7 +59,7 @@ export function ModelControls({
           disabled={modelDisabled}
           tooltip={tooltip}
           density="compact"
-          appearance="subtle"
+          appearance="box"
           className="h-8 w-12 justify-end px-1.5 [&>span:first-child]:sr-only"
         />
         <Bot

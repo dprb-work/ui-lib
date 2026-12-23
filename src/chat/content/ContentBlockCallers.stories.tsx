@@ -6,6 +6,9 @@ import { ChartOutput } from "./ChartOutput";
 import { ChatPresentationProvider } from "./ChatPresentation";
 import { CodeBlock } from "./CodeBlock";
 
+// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
+const listboxWait = { timeout: 10_000 };
+
 const meta = {
   title: "Chat/Content/ContentBlockCallers/Behavior",
   tags: ["!autodocs"],
@@ -95,7 +98,8 @@ export const ExpandedChartTableScrolls: Story = {
     // Tables are not zoomed (D-053): no zoom section while the table is showing.
     await expect(within(dialog).queryByRole("button", { name: "Zoom in" })).not.toBeInTheDocument();
 
-    await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: "Rows per page" }), "50");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Rows per page" }));
+    await userEvent.click(await within(document.body).findByRole("option", { name: "50" }, listboxWait));
     const rows = within(table).getAllByRole("row");
     const lastRow = rows[rows.length - 1];
     await expect(lastRow).toHaveTextContent(chartPoints[chartPoints.length - 1].label);

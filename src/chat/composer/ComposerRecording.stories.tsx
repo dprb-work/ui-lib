@@ -13,6 +13,9 @@ import {
   ModelControls,
 } from "../composer";
 
+// The portaled model listbox can mount after the 1 s default under the gate's parallel browser workers (load ~12).
+const listboxWait = { timeout: 10_000 };
+
 type StoryArgs = { width: 390 | 1440 };
 const edgeTolerance = 1;
 const retainedDraft = "Review the composer controls in ui-lib before the next release.\nKeep the existing draft while adding the voice review notes.";
@@ -189,8 +192,8 @@ const meta = {
     const model = canvas.getByRole("combobox", { name: "Model" });
     await expect(model).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    const models = await within(document.body).findByRole("listbox");
-    await expect(await within(models).findByRole("option", { name: "Terra", selected: true })).toBeVisible();
+    const models = await within(document.body).findByRole("listbox", undefined, listboxWait);
+    await expect(await within(models).findByRole("option", { name: "Terra", selected: true }, listboxWait)).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(model).toHaveFocus());
     await userEvent.tab();

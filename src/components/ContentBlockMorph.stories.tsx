@@ -195,7 +195,7 @@ function observeMotion(): MotionObservation {
   const samples: PageState[] = [];
   let stopped = false;
   let request = 0;
-  const collect = () => {
+  const capture = () => {
     for (const animation of document.getAnimations()) {
       const duration = Number(animation.effect?.getComputedTiming().activeDuration);
       if (!previous.has(animation) && duration > 0 && Number.isFinite(duration)) {
@@ -203,10 +203,21 @@ function observeMotion(): MotionObservation {
         animations.add(animation);
       }
     }
+  };
+  const collect = () => {
+    capture();
     samples.push(pageState());
     if (!stopped) request = requestAnimationFrame(collect);
   };
   request = requestAnimationFrame(collect);
+  // Under parallel browser load, animation frames can stall long enough for a whole morph to finish
+  // between two polls. Pause a view transition's animations the moment the browser creates them.
+  const startViewTransition = document.startViewTransition.bind(document);
+  document.startViewTransition = (...args: Parameters<Document["startViewTransition"]>) => {
+    const transition = startViewTransition(...args);
+    void transition.ready.then(capture, () => {});
+    return transition;
+  };
   return {
     samples,
     seek,
@@ -235,6 +246,7 @@ function observeMotion(): MotionObservation {
     async stop() {
       stopped = true;
       cancelAnimationFrame(request);
+      Reflect.deleteProperty(document, "startViewTransition");
       for (const animation of animations) animation.play();
       await Promise.all(Array.from(animations, (animation) => animation.finished.catch(() => {})));
       await frame();

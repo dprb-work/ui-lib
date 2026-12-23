@@ -74,7 +74,7 @@ function QuestionForm({
           {options.map((option) => (
             <label
               key={option.id}
-              className="flex cursor-pointer items-start gap-2 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ui-accent"
+              className="flex cursor-pointer items-start gap-2 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ui-focus"
             >
               <input
                 type={multiple ? "checkbox" : "radio"}

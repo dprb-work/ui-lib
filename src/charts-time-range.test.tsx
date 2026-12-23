@@ -63,18 +63,23 @@ function timeRangeTrigger(): HTMLElement {
 
 async function selectRange(user: UserEvent, shortLabel: string) {
   const range = timeRangeTrigger();
-  await user.selectOptions(range, within(range).getByText(shortLabel));
+  range.focus();
+  await user.keyboard("{Enter}");
+  await user.click(within(screen.getByRole("listbox")).getByText(shortLabel, { exact: true }));
 }
 
-function expectRangeOptions(names: readonly string[]) {
-  const choices = within(timeRangeTrigger()).getAllByRole("option");
+async function expectRangeOptions(user: UserEvent, names: readonly string[]) {
+  timeRangeTrigger().focus();
+  await user.keyboard("{Enter}");
+  const choices = within(screen.getByRole("listbox")).getAllByRole("option");
   expect(choices.map((item) => item.textContent)).toEqual(names);
   const labels = ["Last month", "Last week", "Last 24 hours", "All"];
   choices.forEach((choice, index) => expect(choice).toHaveAccessibleName(labels[index]));
+  await user.keyboard("{Escape}");
 }
 
 function expectSelectedRange(name: string) {
-  expect(timeRangeTrigger()).toHaveDisplayValue(name);
+  expect(timeRangeTrigger()).toHaveTextContent(name);
 }
 
 function valueRowLabels(): string[] {
@@ -95,18 +100,27 @@ function valueRows(): string[][] {
 }
 
 async function showAllPoints(user: UserEvent) {
-  await user.selectOptions(screen.getByRole("combobox", { name: "Rows per page" }), "50");
+  screen.getByRole("combobox", { name: "Rows per page" }).focus();
+  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("option", { name: "50" }));
 }
 
+
+const hadScrollIntoView = Object.hasOwn(Element.prototype, "scrollIntoView");
 beforeEach(() => {
+  // jsdom lacks the scrolling API used by Radix's focused options.
+  if (!hadScrollIntoView) Element.prototype.scrollIntoView = vi.fn();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  if (!hadScrollIntoView) Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
 
-describe("chart time-range presets", () => {
+// Each flow drives the Radix comboboxes through several open/select rounds in jsdom: about 1.2 s alone,
+// but past the 5 s default under the gate's parallel workers at host load 9-22. The budget covers that load.
+describe("chart time-range presets", { timeout: 20_000 }, () => {
   test("renders no time-range control and lists every label when timestamps are absent", async () => {
     const user = userEvent.setup();
     const labels = ["Mon", "Tue", "Wed"];
@@ -163,7 +177,7 @@ describe("chart time-range presets", () => {
     renderDailyUsage();
 
     expect(screen.getAllByRole("combobox", { name: "Time range" })).toHaveLength(1);
-    expectRangeOptions(["1M", "1W", "1D", "All"]);
+    await expectRangeOptions(user, ["1M", "1W", "1D", "All"]);
     expectSelectedRange("All");
 
     await user.click(screen.getByRole("button", { name: "Show values" }));
@@ -195,7 +209,7 @@ describe("chart time-range presets", () => {
     const { unmount } = render(
       <MultiSeriesLineChart labels={labels} series={series} timestamps={october} xLabel="Day" yLabel="Tokens" />,
     );
-    expectRangeOptions(["1M", "1W", "1D", "All"]);
+    await expectRangeOptions(user, ["1M", "1W", "1D", "All"]);
     expectSelectedRange("All");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     await showAllPoints(user);
@@ -208,7 +222,7 @@ describe("chart time-range presets", () => {
     // One minute less than 30 days between the first and last point: "Last month" already keeps every point.
     const shortened = [october[0] + MINUTE_MS, ...october.slice(1)];
     render(<MultiSeriesLineChart labels={labels} series={series} timestamps={shortened} xLabel="Day" yLabel="Tokens" />);
-    expectRangeOptions(["1M", "1W", "1D"]);
+    await expectRangeOptions(user, ["1M", "1W", "1D"]);
     expectSelectedRange("1M");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     await showAllPoints(user);
@@ -232,7 +246,7 @@ describe("chart time-range presets", () => {
     const fallback = render(
       <MultiSeriesLineChart labels={tenLabels} series={tenSeries} timestamps={tenDays} xLabel="Day" yLabel="Tokens" />,
     );
-    expectRangeOptions(["1M", "1W", "1D"]);
+    await expectRangeOptions(user, ["1M", "1W", "1D"]);
     expectSelectedRange("1M");
     await user.click(screen.getByRole("button", { name: "Show values" }));
     expect(valueRowLabels()).toEqual(tenLabels);
@@ -275,11 +289,13 @@ describe("chart time-range presets", () => {
     await selectRange(user, "1W");
     await user.click(screen.getByRole("button", { name: "Expand" }));
     let fullscreen = screen.getByRole("dialog", { name: "Usage by account" });
-    expect(within(fullscreen).getByRole("combobox", { name: "Time range" })).toHaveDisplayValue("1W");
+    expect(within(fullscreen).getByRole("combobox", { name: "Time range" })).toHaveTextContent("1W");
     await user.click(within(fullscreen).getByRole("button", { name: "Show values" }));
     expect(valueRows()).toEqual(lastDailyRows(7));
     const range = within(fullscreen).getByRole("combobox", { name: "Time range" });
-    await user.selectOptions(range, within(range).getByRole("option", { name: "Last 24 hours" }));
+    range.focus();
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("option", { name: "Last 24 hours" }));
     expect(valueRows()).toEqual(lastDailyRows(1));
     await user.click(within(fullscreen).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -289,7 +305,7 @@ describe("chart time-range presets", () => {
     await user.click(screen.getByRole("button", { name: "Expand" }));
     fullscreen = screen.getByRole("dialog", { name: "Usage by account" });
     expect(within(fullscreen).getByRole("img", { name: "Usage by account" })).toBeVisible();
-    expect(within(fullscreen).getByRole("combobox", { name: "Time range" })).toHaveDisplayValue("1D");
+    expect(within(fullscreen).getByRole("combobox", { name: "Time range" })).toHaveTextContent("1D");
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });

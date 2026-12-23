@@ -2,8 +2,7 @@ import { type ChangeEvent, useId, useState } from "react";
 
 import { cn } from "../cn";
 import { type ColorFormat, type RgbColor, colorFormats, hexColorFormat, toHexColor } from "./color-formats";
-import { InputError, TextInput } from "./Inputs";
-import { NativeSelect } from "./NativeSelect";
+import { InputError, SelectInput, TextInput } from "./Inputs";
 
 export type ColorPickerProps = {
   value: string;
@@ -48,7 +47,7 @@ function ColorChannel({
         value={value}
         disabled={disabled}
         onChange={(event) => onValueChange(Number(event.target.value))}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ui-muted accent-ui-accent outline-hidden focus-visible:ring-2 focus-visible:ring-ui-accent disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ui-muted accent-ui-accent outline-hidden focus-visible:ring-2 focus-visible:ring-ui-focus disabled:cursor-not-allowed disabled:opacity-50"
       />
       <output htmlFor={id} className="text-right tabular-nums text-ui-muted-foreground">
         {value}
@@ -90,8 +89,8 @@ export function ColorPicker({
     if (next !== value) onValueChange(next);
   };
 
-  const handleFormatChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    const next = colorFormats.find((entry) => entry.id === event.target.value) ?? hexColorFormat;
+  const handleFormatChange = (value: string) => {
+    const next = colorFormats.find((entry) => entry.id === value) ?? hexColorFormat;
     setFormat(next);
     setDraft(next.format(color));
     setEmittedValue(null);
@@ -109,17 +108,16 @@ export function ColorPicker({
       <div className="grid gap-1">
         <div className="flex items-center gap-2">
           <span id={nameId} className="min-w-0 flex-1 text-sm font-medium">{label}</span>
-          <NativeSelect
-            aria-label={`${label} format`}
+          <SelectInput
+            label={`${label} format`}
             density="compact"
+            appearance="line"
             value={format.id}
             disabled={disabled}
-            onChange={handleFormatChange}
-            wrapperClassName="shrink-0"
+            onValueChange={handleFormatChange}
+            options={colorFormats.map((entry) => ({ value: entry.id, label: entry.label }))}
             className="w-auto"
-          >
-            {colorFormats.map((entry) => <option key={entry.id} value={entry.id}>{entry.label}</option>)}
-          </NativeSelect>
+          />
           <TextInput
             aria-label={`${label} ${format.id} value`}
             aria-describedby={draftIsValid ? undefined : errorId}
@@ -142,7 +140,7 @@ export function ColorPicker({
         value={toHexColor(color)}
         disabled={disabled}
         onChange={(event) => onValueChange(event.target.value.toLowerCase())}
-        className="h-10 w-full cursor-pointer rounded-md border border-ui-border bg-transparent p-0 outline-hidden focus-visible:ring-2 focus-visible:ring-ui-accent disabled:cursor-not-allowed disabled:opacity-50 [&::-moz-color-swatch]:rounded-[5px] [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-[5px] [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
+        className="h-10 w-full cursor-pointer rounded-md border border-ui-border bg-transparent p-0 outline-hidden focus-visible:ring-2 focus-visible:ring-ui-focus disabled:cursor-not-allowed disabled:opacity-50 [&::-moz-color-swatch]:rounded-[5px] [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-[5px] [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
       />
       <div className="grid gap-2">
         {colorChannels.map(({ channel, label: channelLabel }) => (

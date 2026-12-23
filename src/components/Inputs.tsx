@@ -1,4 +1,4 @@
-import { ChevronDown, CircleX, Search } from "lucide-react";
+import { ChevronDown, CircleX } from "lucide-react";
 import { Select } from "radix-ui";
 import { type ComponentPropsWithRef, type ReactNode, useId } from "react";
 
@@ -6,9 +6,13 @@ import { cn } from "../cn";
 import { Tooltip } from "./Interactions";
 import { usePortalContainer } from "./portal-context";
 
-type InputAppearance = "default" | "subtle";
+type InputAppearance = "line" | "box";
 
 export type TextInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "title"> & {
+  /**
+   * Use line for light-touch fields inside content or dense rows (rename, toolbar filter, settings row).
+   * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
+   */
   appearance?: InputAppearance;
   error?: ReactNode;
   type?: "text" | "search";
@@ -16,12 +20,20 @@ export type TextInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "titl
 };
 
 export type NumberInputProps = Omit<ComponentPropsWithRef<"input">, "type" | "title"> & {
+  /**
+   * Use line for light-touch fields inside content or dense rows (rename, toolbar filter, settings row).
+   * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
+   */
   appearance?: InputAppearance;
   error?: ReactNode;
   tooltip?: ReactNode | false;
 };
 
 export type TextareaInputProps = Omit<ComponentPropsWithRef<"textarea">, "title"> & {
+  /**
+   * Use line for light-touch fields inside content or dense rows (rename, toolbar filter, settings row).
+   * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
+   */
   appearance?: InputAppearance;
   error?: ReactNode;
   tooltip?: ReactNode | false;
@@ -29,6 +41,8 @@ export type TextareaInputProps = Omit<ComponentPropsWithRef<"textarea">, "title"
 
 export type SelectOption = Readonly<{
   label: string;
+  /** Full spoken name when the visible label is abbreviated. */
+  ariaLabel?: string;
   value: string;
   disabled?: boolean;
 }>;
@@ -39,7 +53,13 @@ export type SelectInputProps = {
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** Compact uses text-xs in either appearance; standard line inherits surrounding typography. */
   density?: "compact" | "standard";
+  /**
+   * Use line inside content, dense rows, or running text.
+   * Standard line inherits surrounding typography; compact explicitly keeps text-xs.
+   * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
+   */
   appearance?: InputAppearance;
   invalid?: boolean;
   error?: ReactNode;
@@ -50,27 +70,31 @@ export type SelectInputProps = {
   tooltip?: ReactNode | false;
 };
 
-const defaultClasses = "ui-field h-7";
-const subtleClasses = "ui-field ui-field-subtle h-7 text-ui-muted-foreground";
-const textareaDefaultClasses = "ui-field min-h-16 resize-none [field-sizing:content]";
-const textareaSubtleClasses = "ui-field ui-field-subtle min-h-16 resize-none text-ui-muted-foreground [field-sizing:content]";
+const fieldClasses: Record<InputAppearance, string> = {
+  line: "ui-field ui-field-line h-7",
+  box: "ui-field ui-field-box h-9",
+};
+const textareaClasses: Record<InputAppearance, string> = {
+  line: "ui-field ui-field-line min-h-16 resize-none [field-sizing:content]",
+  box: "ui-field ui-field-box min-h-18 resize-none py-2 [field-sizing:content]",
+};
 
 function inputClassName(appearance: InputAppearance, className: string | undefined) {
-  return cn(appearance === "subtle" ? subtleClasses : defaultClasses, className);
+  return cn(fieldClasses[appearance], className);
 }
 
 
 export function InputError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} aria-hidden="true" className="m-0 flex min-w-0 items-start gap-ui-icon-text text-xs leading-4 text-ui-danger">
+    <span id={id} aria-hidden="true" className="m-0 flex min-w-0 items-start gap-ui-icon-text text-xs leading-4 text-ui-danger">
       <CircleX aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <span className="min-w-0">{children}</span>
-    </p>
+    </span>
   );
 }
 
 export function TextInput({
-  appearance = "default",
+  appearance = "line",
   error,
   id,
   className,
@@ -86,27 +110,24 @@ export function TextInput({
   const description = [ariaDescribedBy, error ? errorId : undefined].filter(Boolean).join(" ");
   return (
     <div className="grid gap-1">
-      <div className="relative">
-        {type === "search" && <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-ui-muted-foreground" />}
-        <Tooltip label={tooltip}>
-          <input
-            {...inputProps}
-            ref={ref}
-            id={id}
-            aria-describedby={description || undefined}
-            aria-invalid={error ? true : ariaInvalid}
-            className={inputClassName(appearance, cn(type === "search" && "pl-7", className))}
-            type={type}
-          />
-        </Tooltip>
-      </div>
+      <Tooltip label={tooltip}>
+        <input
+          {...inputProps}
+          ref={ref}
+          id={id}
+          aria-describedby={description || undefined}
+          aria-invalid={error ? true : ariaInvalid}
+          className={inputClassName(appearance, className)}
+          type={type}
+        />
+      </Tooltip>
       {error && <InputError id={errorId}>{error}</InputError>}
     </div>
   );
 }
 
 export function TextareaInput({
-  appearance = "default",
+  appearance = "line",
   error,
   id,
   className,
@@ -129,7 +150,7 @@ export function TextareaInput({
           aria-describedby={description || undefined}
           aria-invalid={error ? true : ariaInvalid}
           className={cn(
-            appearance === "subtle" ? textareaSubtleClasses : textareaDefaultClasses,
+            textareaClasses[appearance],
             className,
           )}
         />
@@ -140,7 +161,7 @@ export function TextareaInput({
 }
 
 export function NumberInput({
-  appearance = "default",
+  appearance = "line",
   error,
   id,
   className,
@@ -179,7 +200,7 @@ export function SelectInput({
   defaultValue,
   onValueChange,
   density = "standard",
-  appearance = "default",
+  appearance = "box",
   invalid = false,
   error,
   disabled = false,
@@ -193,15 +214,19 @@ export function SelectInput({
   const errorId = `${generatedId}-error`;
   const isInvalid = invalid || Boolean(error);
   const compact = density === "compact";
+  const line = appearance === "line";
   const triggerClasses = cn(
-    appearance === "subtle" ? subtleClasses : defaultClasses,
-    compact && "h-5 py-0 pl-1 text-xs",
-    "flex min-w-0 items-center justify-between gap-1 overflow-hidden whitespace-nowrap text-left",
+    fieldClasses[appearance],
+    "min-w-0 items-center justify-between gap-ui-icon-text overflow-hidden whitespace-nowrap text-left",
+    line ? "inline-flex w-auto" : "flex",
+    line && !compact && "h-auto min-h-7 text-[length:inherit] leading-[inherit]",
+    compact && "h-7 px-2.5 text-xs",
     className,
   );
 
+  const Wrapper = line ? "span" : "div";
   return (
-    <div className="grid gap-1">
+    <Wrapper className={line ? "inline-grid max-w-full gap-1 align-baseline" : "grid gap-1"}>
       <Select.Root
         value={value}
         defaultValue={defaultValue}
@@ -247,9 +272,9 @@ export function SelectInput({
         )}
         <Select.Portal container={portalContainer}>
           <Select.Content
-            className="ui-flyout z-50 min-w-[max(8rem,var(--radix-select-trigger-width))] overflow-hidden"
+            className={cn("ui-flyout z-50 overflow-hidden", line ? "min-w-(--radix-select-trigger-width) p-0.5 shadow-[0_2px_8px_rgb(0_0_0/8%)]" : "min-w-[max(8rem,var(--radix-select-trigger-width))]")}
             position="popper"
-            sideOffset={4}
+            sideOffset={line ? 2 : 4}
           >
             <Select.Viewport className="min-w-0">
               {options.map((option) => (
@@ -257,7 +282,10 @@ export function SelectInput({
                   key={option.value}
                   value={option.value}
                   disabled={option.disabled}
-                  className="ui-option relative text-xs"
+                  aria-label={option.ariaLabel}
+                  {...(option.ariaLabel ? { "aria-labelledby": undefined } : {})}
+                  textValue={option.ariaLabel ?? option.label}
+                  className={cn("ui-option relative", compact && "min-h-7 px-2.5 text-xs", line && "min-h-7 pl-2 pr-3")}
                 >
                   <Select.ItemText>{option.label}</Select.ItemText>
                 </Select.Item>
@@ -267,6 +295,6 @@ export function SelectInput({
         </Select.Portal>
       </Select.Root>
       {error && <InputError id={errorId}>{error}</InputError>}
-    </div>
+    </Wrapper>
   );
 }

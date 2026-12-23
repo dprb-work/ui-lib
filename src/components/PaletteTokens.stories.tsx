@@ -214,10 +214,13 @@ export const ComputedBrowserTokens: Story = {
       await expect(await colorValue(style, "--color-ui-danger")).toBe(await sampledColor(theme === "light" ? "#b2403d" : "#c04c48"));
 
       const primary = withinRoot.getByRole("button", { name: "Primary action" });
-      await expect(await sampledColor(getComputedStyle(primary).backgroundColor)).toBe(await colorValue(style, "--color-ui-accent"));
+      // The settled design moves the primary action off accent onto the darker primary role with on-primary ink.
+      await expect(await sampledColor(getComputedStyle(primary).backgroundColor)).toBe(await colorValue(style, "--color-ui-primary"));
+      await expect(await sampledColor(getComputedStyle(primary).color)).toBe(await colorValue(style, "--color-ui-on-primary"));
       const dangerStyle = getComputedStyle(withinRoot.getByRole("button", { name: "Delete" }));
       await expect(["transparent", "rgba(0, 0, 0, 0)", surface]).toContain(dangerStyle.backgroundColor);
-      await expect(await sampledColor(dangerStyle.borderColor)).toBe(await colorValue(style, "--color-ui-danger-ink"));
+      // The settled outline keeps danger ink in light; dark draws the deeper danger-hover edge around danger-ink text.
+      await expect(await sampledColor(dangerStyle.borderColor)).toBe(await colorValue(style, theme === "light" ? "--color-ui-danger-ink" : "--color-ui-danger-hover"));
       await expect(await sampledColor(dangerStyle.color)).toBe(await colorValue(style, "--color-ui-danger-ink"));
       await expect(withinRoot.getByRole("button", { name: "Delete disabled" })).toBeDisabled();
       await expect(await sampledColor(getComputedStyle(withinRoot.getByTestId("accent-text")).color)).toBe(await colorValue(style, "--color-ui-accent-link"));

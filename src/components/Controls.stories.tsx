@@ -280,3 +280,8 @@ export const CopyToClipboard: Story = {
     </Frame>
   ),
 };
+
+export const ButtonsDark: Story = { ...Buttons, globals: { theme: "dark" } };
+export const InputsDark: Story = { ...Inputs, globals: { theme: "dark" } };
+export const BinaryControlsDark: Story = { ...BinaryControls, globals: { theme: "dark" } };
+export const SegmentedControlsDark: Story = { ...SegmentedControls, globals: { theme: "dark" } };

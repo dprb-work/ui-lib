@@ -48,7 +48,8 @@ export default defineConfig({
               : "assets/[name]-[hash][extname]",
       },
       external: [
-        "@icons-pack/react-simple-icons",
+        // Chat imports per-icon subpaths; a bare name would inline them.
+        /^@icons-pack\/react-simple-icons(?:\/|$)/,
         "katex",
         "lowlight",
         "mdast-util-directive",

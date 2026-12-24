@@ -62,6 +62,36 @@ corepack pnpm add @tanstack/react-table@9.3.1
 corepack pnpm add chart.js @tanstack/react-table@9.3.1
 ```
 
+An application that shows an optional entry only on some screens can keep it
+out of its first download with `React.lazy`. The entries export named
+components, so map the one you need to `default`:
+
+```tsx
+import { lazy, Suspense } from "react";
+
+const MultiSeriesLineChart = lazy(() =>
+  import("@dprb-work/ui-lib/charts").then((entry) => ({ default: entry.MultiSeriesLineChart })),
+);
+
+<Suspense fallback={null}>
+  <MultiSeriesLineChart {...chartProps} />
+</Suspense>;
+```
+
+What each entry adds to a bundle, measured as the whole entry with its peers,
+minified and gzipped, React excluded (24 Dec 2026). Importing fewer components
+costs less; the entries share the base controls, so their costs overlap:
+
+| Entry point | Whole entry with peers | Main contributors | Loaded on demand inside the entry |
+| --- | --- | --- | --- |
+| `@dprb-work/ui-lib` | about 66 KB | `radix-ui`, `lucide-react` | Nothing |
+| `@dprb-work/ui-lib/data-table` | about 69 KB | `@tanstack/react-table` (33 KB) | Nothing |
+| `@dprb-work/ui-lib/charts` | about 134 KB | `chart.js` (74 KB), `@tanstack/react-table` | Nothing |
+| `@dprb-work/ui-lib/chat` | about 200 KB before math | Markdown parsing (57 KB), `lowlight` (52 KB), `@tanstack/react-table` | KaTeX and `rehype-katex` (about 80 KB), on the first message that contains `$` or a `math` code block, or the first `MathOutput` |
+
+KaTeX's fonts load only when a formula uses them. Until KaTeX arrives, the TeX
+source shows as plain, selectable text in the formula's place.
+
 Wrap the application once to apply and persist the canonical three-way theme,
 and to give every popover, menu, tooltip and dialog one viewport-sized layer on
 top of the page:

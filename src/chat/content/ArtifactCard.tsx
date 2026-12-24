@@ -1,7 +1,8 @@
 import { Button } from "../../components/Button";
+import { isSameOrigin, linkTarget, NewTabHint } from "../../components/Link";
 import { Download, ExternalLink, FileText } from "lucide-react";
 import { ChatBlock } from "./ChatBlock";
-import { isSameOriginHref, safeHref } from "./chat-links";
+import { safeHref } from "./chat-links";
 export type ArtifactCardProps = {
   name: string;
   kind?: string;
@@ -28,7 +29,9 @@ export function ArtifactCard({
 }: ArtifactCardProps) {
   const openHref = safeHref(href);
   const safeDownload = safeHref(downloadHref);
-  const localDownload = safeDownload && isSameOriginHref(safeDownload) ? safeDownload : undefined;
+  const localDownload = safeDownload && isSameOrigin(safeDownload) ? safeDownload : undefined;
+  const openTarget = openHref ? linkTarget(openHref) : undefined;
+  const downloadTarget = safeDownload ? linkTarget(safeDownload) : undefined;
   const unavailable = Boolean(unavailableReason) || (!openHref && !onOpen && !safeDownload && !onDownload);
   return (
     <ChatBlock
@@ -48,14 +51,10 @@ export function ArtifactCard({
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
             {openHref ? (
-              <a
-                href={openHref}
-                target="_blank"
-                rel="noreferrer"
-                className={linkClassName}
-              >
+              <a href={openHref} {...openTarget} className={linkClassName}>
                 <ExternalLink size={14} />
                 Open
+                {openTarget && <NewTabHint />}
               </a>
             ) : (
               onOpen && (
@@ -71,9 +70,10 @@ export function ArtifactCard({
                 Download
               </a>
             ) : safeDownload ? (
-              <a href={safeDownload} target="_blank" rel="noopener noreferrer" className={linkClassName}>
+              <a href={safeDownload} {...downloadTarget} className={linkClassName}>
                 <ExternalLink size={14} />
                 Open artifact
+                {downloadTarget && <NewTabHint />}
               </a>
             ) : (
               onDownload && (

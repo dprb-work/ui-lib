@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { isSameOrigin, linkTarget, NewTabHint } from "../../components/Link";
 import { Image } from "../../components/Image";
 import {
   Download,
@@ -8,7 +9,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { ChatBlock } from "./ChatBlock";
-import { isSameOriginHref, safeHref } from "./chat-links";
+import { safeHref } from "./chat-links";
 export type Attachment = {
   name: string;
   href?: string;
@@ -48,15 +49,10 @@ export function AttachmentViewer({
   const [imageState, setImageState] = useState<ImageState>();
   const safeAttachmentHref = safeHref(attachment.href);
   const localAttachmentHref =
-    safeAttachmentHref && isSameOriginHref(safeAttachmentHref)
+    safeAttachmentHref && isSameOrigin(safeAttachmentHref)
       ? safeAttachmentHref
       : undefined;
-  const externalImageHref =
-    safeAttachmentHref &&
-    /^https?:\/\//.test(safeAttachmentHref) &&
-    !localAttachmentHref
-      ? safeAttachmentHref
-      : undefined;
+  const externalImageTarget = safeAttachmentHref && !localAttachmentHref ? linkTarget(safeAttachmentHref) : undefined;
   const trustedImageHref =
     attachment.trustedImageHref && isTrustedBlobUrl(attachment.trustedImageHref)
       ? attachment.trustedImageHref
@@ -64,9 +60,10 @@ export function AttachmentViewer({
   const imageHref = trustedImageHref ?? localAttachmentHref;
   const safeDownloadHref = safeHref(attachment.downloadHref);
   const localDownloadHref =
-    safeDownloadHref && isSameOriginHref(safeDownloadHref)
+    safeDownloadHref && isSameOrigin(safeDownloadHref)
       ? safeDownloadHref
       : undefined;
+  const downloadTarget = safeDownloadHref ? linkTarget(safeDownloadHref) : undefined;
   const image = attachment.mediaType?.startsWith("image/");
   const imageStatus =
     imageState && imageState.href === imageHref ? imageState.status : undefined;
@@ -117,14 +114,9 @@ export function AttachmentViewer({
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {externalImageHref ? (
+          {safeAttachmentHref && externalImageTarget ? (
             <div className="mt-3">
-              <a
-                href={externalImageHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClassName}
-              >
+              <a href={safeAttachmentHref} {...externalImageTarget} className={linkClassName}>
                 <ExternalLink size={14} />
                 Open image in new tab
               </a>
@@ -185,14 +177,10 @@ export function AttachmentViewer({
               Download
             </a>
           ) : safeDownloadHref ? (
-            <a
-              href={safeDownloadHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={linkClassName}
-            >
+            <a href={safeDownloadHref} {...downloadTarget} className={linkClassName}>
               <ExternalLink size={14} />
               Open attachment
+              {downloadTarget && <NewTabHint />}
             </a>
           ) : (
             onDownload && (

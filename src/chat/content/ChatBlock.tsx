@@ -1,4 +1,5 @@
 import { ContentBlock, type ContentBlockProps } from "../../components/ContentBlock";
+import { linkTarget, NewTabHint } from "../../components/Link";
 import type { ReactNode } from "react";
 import { CodeLanguageIcon } from "./CodeLanguageIcon";
 import { safeHref } from "./chat-links";
@@ -32,11 +33,7 @@ export function ChatBlock({
 }: ChatBlockProps) {
   const { density } = useChatPresentation();
   const destination = safeHref(href);
-  const externalDestination = Boolean(
-    destination &&
-      typeof window !== "undefined" &&
-      new URL(destination, window.location.href).origin !== window.location.origin,
-  );
+  const target = destination ? linkTarget(destination, download !== undefined) : undefined;
   return (
     <ContentBlock
       {...props}
@@ -51,15 +48,9 @@ export function ChatBlock({
         .join(" ")}
       title={
         destination ? (
-          <a
-            href={destination}
-            download={download}
-            {...(externalDestination
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {})}
-            className={titleLinkClassName}
-          >
+          <a href={destination} download={download} {...target} className={titleLinkClassName}>
             {title}
+            {target && <NewTabHint />}
           </a>
         ) : onTitleClick ? (
           <button

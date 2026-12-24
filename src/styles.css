@@ -273,15 +273,21 @@
   overflow: clip;
 }
 
+/* The panes fill the frame inside its 1px border, so their corners follow the border's inner edge. */
 ::view-transition-image-pair(.ui-content-block-frame),
 ::view-transition-image-pair(.ui-content-block-viewport),
 ::view-transition-image-pair(.ui-content-block-caption) {
   height: 100%;
   overflow: clip;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem - 1px);
 }
 
 ::view-transition-image-pair(.ui-content-block-frame) {
+  border-radius: 0.5rem;
+  /* The compositor draws the moving frame at fractional offsets and drops the part of an edge pixel that lies outside
+     its layer, so a border on the layer's own edge lost up to half its left and top ink. This transparent spread extends
+     the layer past the border. */
+  box-shadow: 0 0 0 1px transparent;
   /* Drawn where the live 1px border sits, so the moving frame is no heavier than the resting one. */
   outline: 1px solid var(--ui-block-morph-border);
   outline-offset: -1px;

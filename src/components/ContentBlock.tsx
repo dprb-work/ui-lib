@@ -252,24 +252,51 @@ function nameSnapshot(surface: HTMLElement, name: string, image: boolean) {
 
 type PicturePlacement = { rect: DOMRect; radius: number };
 
+function innerRadius(style: CSSStyleDeclaration) {
+  return Math.max(0, Number.parseFloat(style.borderTopLeftRadius) - Number.parseFloat(style.borderTopWidth));
+}
+
 // The picture fills its block's top edge, so its top corners follow the block's inner corner radius.
 function picturePlacement(surface: HTMLElement, viewport: Element | null): PicturePlacement | undefined {
-  const picture = lonePicture(viewport);
-  if (!picture) return undefined;
+  const rect = lonePicture(viewport)?.getBoundingClientRect();
+  // A picture that has not loaded has no box to scale from or to; the browser's own resize then runs instead.
+  if (!rect?.width || !rect.height) return undefined;
+  return { rect, radius: innerRadius(getComputedStyle(surface)) };
+}
+
+// The frame's inner rounded box as an inset() of the caption controls' box: the only area a control may paint in.
+function controlsClip(surface: HTMLElement) {
+  const controls = surface.querySelector(":scope > [data-content-block-caption] > [data-content-block-controls]");
+  if (!controls) return undefined;
   const style = getComputedStyle(surface);
-  return { rect: picture.getBoundingClientRect(), radius: Math.max(0, parseFloat(style.borderTopLeftRadius) - parseFloat(style.borderTopWidth)) };
+  const frame = surface.getBoundingClientRect();
+  const box = controls.getBoundingClientRect();
+  const inset = [
+    frame.top + Number.parseFloat(style.borderTopWidth) - box.top,
+    box.right - frame.right + Number.parseFloat(style.borderRightWidth),
+    box.bottom - frame.bottom + Number.parseFloat(style.borderBottomWidth),
+    frame.left + Number.parseFloat(style.borderLeftWidth) - box.left,
+  ].map((length) => `${length}px`);
+  return `inset(${inset.join(" ")} round ${innerRadius(style)}px)`;
+}
+
+// A View Transition group's own animation; its duration and easing drive the animations added beside it.
+function groupAnimation(pseudoElement: string) {
+  const animation = document.getAnimations().find((candidate) => candidate.effect instanceof KeyframeEffect && candidate.effect.pseudoElement === pseudoElement);
+  if (!(animation?.effect instanceof KeyframeEffect)) return undefined;
+  const timing = animation.effect.getTiming();
+  // A CSS animation's timing function sits on its keyframes, not its timing; without it an added animation runs linear and leaves its frame.
+  const easing = animation.effect.getKeyframes()[0]?.easing ?? timing.easing;
+  return { animation, timing: { ...timing, easing } };
 }
 
 // The default group animation resizes width and height, which waits on the main thread and steps on a busy page; scaling a
 // group held at its final size runs off the main thread like the movement does.
 function scalePicture(name: string, from: PicturePlacement, to: PicturePlacement) {
   const pseudoElement = `::view-transition-group(${name}-image)`;
-  const resize = document.getAnimations().find((animation) => animation.effect instanceof KeyframeEffect && animation.effect.pseudoElement === pseudoElement);
-  if (!(resize?.effect instanceof KeyframeEffect)) return;
-  const timing = resize.effect.getTiming();
-  // A CSS animation's timing function sits on its keyframes, not its timing; without it the picture runs linear and leaves its frame.
-  const easing = resize.effect.getKeyframes()[0]?.easing ?? timing.easing;
-  resize.cancel();
+  const resize = groupAnimation(pseudoElement);
+  if (!resize) return;
+  resize.animation.cancel();
   const scaleX = from.rect.width / to.rect.width;
   const scaleY = from.rect.height / to.rect.height;
   const root = document.documentElement;
@@ -278,11 +305,22 @@ function scalePicture(name: string, from: PicturePlacement, to: PicturePlacement
       `matrix(${scaleX}, 0, 0, ${scaleY}, ${from.rect.left}, ${from.rect.top})`,
       `matrix(1, 0, 0, 1, ${to.rect.left}, ${to.rect.top})`,
     ],
-  }, { ...timing, easing, pseudoElement });
+  }, { ...resize.timing, pseudoElement });
   // The scale also scales the corners, so the starting radius is divided by it to look like the source block's.
   const corner = [`${from.radius / scaleX}px ${from.radius / scaleY}px`, `${to.radius}px`];
   root.animate({ borderTopLeftRadius: corner, borderTopRightRadius: corner }, {
-    ...timing, easing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
+    ...resize.timing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
+  });
+}
+
+// At rest the frame's overflow keeps a focused control's ring inside the border, but the caption's end inset is narrower
+// than the ring, so the moving controls snapshot would draw it across the border. The frame and the controls move on
+// the same easing, so interpolating the clip between its two ends keeps it on the frame's inner box at every frame.
+function clipControls(name: string, from: string, to: string) {
+  const move = groupAnimation(`::view-transition-group(${name}-controls)`);
+  if (!move) return;
+  document.documentElement.animate({ clipPath: [from, to] }, {
+    ...move.timing, pseudoElement: `::view-transition-image-pair(${name}-controls)`,
   });
 }
 
@@ -302,7 +340,9 @@ function morphBlock(source: HTMLElement, name: string, image: boolean, update: (
   let cancelled = false;
   const viewportOf = (surface: HTMLElement) => surface.querySelector(":scope > [data-content-block-viewport]");
   const from = image ? picturePlacement(source, viewportOf(source)) : undefined;
+  const fromControls = controlsClip(source);
   let to: PicturePlacement | undefined;
+  let toControls: string | undefined;
   let clearNames = nameSnapshot(source, name, image);
   const lent = lendThemeToRoot(source);
   // Skipping clears the theme at once; the later settlement of the same transition must not clear a successor's theme.
@@ -322,11 +362,13 @@ function morphBlock(source: HTMLElement, name: string, image: boolean, update: (
       if (cancelled || !target) return;
       clearNames = nameSnapshot(target, name, image);
       to = image ? picturePlacement(target, viewportOf(target)) : undefined;
+      toControls = controlsClip(target);
     },
   });
   // The browser can skip the animation independently of skipTransition(); the DOM update still runs.
   void transition.ready.then(() => {
     if (from && to) scalePicture(name, from, to);
+    if (fromControls && toControls) clipControls(name, fromControls, toControls);
   }, (error: unknown) => {
     if (error instanceof DOMException && (error.name === "AbortError" || error.name === "InvalidStateError")) return;
     throw error;
@@ -365,12 +407,15 @@ export function ContentBlock({
   const queue = useRef<Promise<void>>(Promise.resolve());
   // Native snapshot capture defers the React commit; repeated input must not push history twice.
   const requestedExpanded = useRef(false);
+  // A change queued behind a morph must not run once the block is gone: it would push or pop history for a removed view.
+  const disposed = useRef(false);
   const transitionName = `ui-content-block-${useId().replaceAll(":", "")}`;
 
   const onExpandedChange = useCallback((open: boolean, cause: "control" | "history" = "control") => {
     if (open === requestedExpanded.current) return;
     requestedExpanded.current = open;
     const run = () => {
+      if (disposed.current) return;
       const inline = viewport.current?.parentElement ?? null;
       const source = open ? inline : surface.current;
       const size = open && viewport.current ? inlineSize(viewport.current, expansion === "zoom") : null;
@@ -402,7 +447,13 @@ export function ContentBlock({
     queue.current = (morph.current ? queue.current.then(run) : run()) ?? Promise.resolve();
   }, [expansion, transitionName]);
 
-  useEffect(() => () => morph.current?.cancel(), []);
+  useEffect(() => {
+    disposed.current = false;
+    return () => {
+      disposed.current = true;
+      morph.current?.cancel();
+    };
+  }, []);
 
   // The back gesture or button closes the expanded view instead of leaving the page.
   useEffect(() => {

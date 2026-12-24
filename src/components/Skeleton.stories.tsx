@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChartLine } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { expect, waitFor, within } from "storybook/test";
+import type {} from "@vitest/browser-playwright";
 
 import { Switch } from "./BinaryControls";
 import { ContentBlock } from "./ContentBlock";
@@ -36,6 +38,23 @@ export const ChatMessages: Story = {
       {null}
     </SkeletonRegion>
   ),
+  play: async ({ canvasElement }) => {
+    // Vitest's browser context is unavailable in the ordinary Storybook runtime.
+    const { cdp } = await import("@vitest/browser/context");
+    const setReducedMotion = (value: "reduce" | "no-preference") =>
+      cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value }] });
+    await waitFor(() => expect(within(canvasElement).getByRole("status")).toHaveTextContent("Loading messages"));
+    const block = canvasElement.querySelector<HTMLElement>("[data-ui-skeleton]");
+    if (!block) throw new Error("The skeleton did not render after its delay.");
+    try {
+      await setReducedMotion("no-preference");
+      await waitFor(() => expect(getComputedStyle(block).animationName, "skeleton pulses").not.toBe("none"));
+      await setReducedMotion("reduce");
+      await waitFor(() => expect(getComputedStyle(block).animationName, "skeleton stands still under reduced motion").toBe("none"));
+    } finally {
+      await cdp().send("Emulation.setEmulatedMedia", { features: [] });
+    }
+  },
 };
 
 // The body pads 20px (CHART_CARD_INSET in charts.next.tsx), where the loaded card draws its legend and plot.

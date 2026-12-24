@@ -1,10 +1,11 @@
-import { Maximize2, Scaling, X } from "lucide-react";
+import { Maximize2, X } from "lucide-react";
 import {
   type ComponentPropsWithoutRef,
   Fragment,
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -68,12 +69,16 @@ function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, togg
     <div
       ref={mode === "fullscreen" ? measureCaption : undefined}
       data-content-block-caption
-      className="flex min-h-10 shrink-0 items-center gap-2 border-t border-ui-border bg-ui-surface py-1 pr-2 pl-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))] text-[.8125rem] text-ui-muted-foreground"
+      className="flex shrink-0 items-center gap-2 border-t border-ui-border bg-ui-surface p-0.5 pb-[calc(0.125rem+env(safe-area-inset-bottom))] text-xs text-ui-muted-foreground"
     >
-      {zoom && <div className="flex shrink-0 items-center gap-0.5">{zoom}</div>}
-      <div className="flex min-w-0 flex-1 items-center gap-ui-icon-text [&>svg]:size-4 [&>svg]:shrink-0">
+      {/* The row is 2rem tall from a control or, without controls, from this group's own minimum, so icon and text center
+          in the same space either way. A leading 2rem slot (a state button or status icon) centers its icon in its own
+          padding, so only a bare icon gets the group's inset. Text spans are trimmed to the x-height and baseline, so
+          the row centers the mostly lowercase letters, not the line box. */}
+      <div className="flex min-h-8 min-w-0 flex-1 items-center gap-ui-icon-text self-stretch ps-2 has-[>:first-child:is(button,[role=status])]:ps-0 [&>span]:[text-box:trim-both_ex_alphabetic] [&>svg]:size-4 [&>svg]:shrink-0">
         {icon}
-        <span className="min-w-0 truncate">
+        {/* Clipped only sideways: the trimmed box is shorter than the letters, so a vertical clip would cut them. */}
+        <span className="min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap">
           {title != null && <span className="font-medium text-ui-foreground">{title}</span>}
           {segments.map((segment, index) => (
             <Fragment key={index}>{/* NOSONAR(S6479): segments are positional and never reordered */}
@@ -85,6 +90,7 @@ function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, togg
       </div>
       <div data-content-block-controls className="flex shrink-0 items-center gap-0.5">
         {contentControls}
+        {zoom}
         {/* Keyed by position: a toggle may rename itself and must keep focus. */}
         {actions.map((action, index) =>
           action.kind === "copy" ? (
@@ -111,48 +117,46 @@ function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, togg
 type ExpandedBodyProps = Omit<CaptionBarProps, "mode" | "zoom" | "toggle"> & {
   expansion: ContentBlockExpansion;
   aspectRatio: number | undefined;
+  inlineWidth: number | undefined;
   onClose: () => void;
   children: ReactNode;
 };
 
-function ExpandedBody({ expansion, aspectRatio, onClose, children, ...caption }: ExpandedBodyProps) {
+function ExpandedBody({ expansion, aspectRatio, inlineWidth, onClose, children, ...caption }: ExpandedBodyProps) {
   const [view, setView] = useState<ZoomView>(fittedView);
   const [zoomDirection, setZoomDirection] = useState<"in" | "out" | null>(null);
-  const [fitImages, setFitImages] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const zoomable = expansion !== "scroll";
   // Keep the chart's fitted size when its controls switch to a scrollable table.
-  const size = aspectRatio === undefined ? undefined : {
+  const fitted = aspectRatio === undefined ? undefined : {
     width: `min(var(--ui-block-width), var(--ui-block-height) * ${aspectRatio})`,
     height: `min(var(--ui-block-height), var(--ui-block-width) / ${aspectRatio})`,
   };
+  // The expanded view never gets narrower than the block it grew from in the chat.
+  const size = { ...fitted, minWidth: inlineWidth === undefined ? undefined : `min(${inlineWidth}px, var(--ui-block-width))` };
 
-  useEffect(() => {
+  // Images open fitted to the screen; layout effect so the opening snapshot already has the fitted size.
+  useLayoutEffect(() => {
     const element = viewport.current;
-    if (!fitImages || !element) return;
-    // Native img descendants may be nested or load later; their natural sizes live in the DOM.
-    const originalSizes = new Map<HTMLImageElement, { width: string; height: string }>();
+    if (expansion !== "image" || !element) return;
+    // Native img and inline svg descendants may be nested or load later; their natural sizes live in the DOM.
     const fit = () => {
-      for (const image of element.querySelectorAll("img")) {
-        if (!image.naturalWidth || !image.naturalHeight) continue;
-        if (!originalSizes.has(image)) {
-          originalSizes.set(image, { width: image.style.width, height: image.style.height });
-        }
-        const ratio = image.naturalWidth / image.naturalHeight;
-        image.style.width = `min(${maximumImageScale * image.naturalWidth}px, var(--ui-block-width), var(--ui-block-height) * ${ratio})`;
-        image.style.height = "auto";
+      for (const media of imageMedia(element)) {
+        const natural = naturalSize(media);
+        if (!natural) continue;
+        const ratio = natural.width / natural.height;
+        media.style.width = `min(${maximumImageScale * natural.width}px, var(--ui-block-width), var(--ui-block-height) * ${ratio})`;
+        media.style.height = "auto";
+        media.style.aspectRatio = String(ratio);
+        // The width above already keeps the picture on screen; inline caps such as a chat max-height would distort it.
+        media.style.maxWidth = "none";
+        media.style.maxHeight = "none";
       }
     };
     element.addEventListener("load", fit, true);
     fit();
-    return () => {
-      element.removeEventListener("load", fit, true);
-      for (const [image, size] of originalSizes) {
-        image.style.width = size.width;
-        image.style.height = size.height;
-      }
-    };
-  }, [fitImages, children]);
+    return () => element.removeEventListener("load", fit, true);
+  }, [expansion, children]);
   const close = (
     <IconButton label="Close" className={controlClassName} onClick={onClose}>
       <X aria-hidden="true" />
@@ -178,28 +182,13 @@ function ExpandedBody({ expansion, aspectRatio, onClose, children, ...caption }:
         {...caption}
         mode="fullscreen"
         zoom={zoomable && (
-          <>
-            <ZoomControls
-              view={view}
-              onViewChange={setView}
-              zoomDirection={zoomDirection}
-              onZoomDirectionChange={setZoomDirection}
-              buttonClassName={controlClassName}
-            />
-            {expansion === "image" && (
-              <IconButton
-                label="Fit image"
-                className={controlClassName}
-                aria-pressed={fitImages}
-                onClick={() => {
-                  if (!fitImages) setView(fittedView);
-                  setFitImages(!fitImages);
-                }}
-              >
-                <Scaling aria-hidden="true" />
-              </IconButton>
-            )}
-          </>
+          <ZoomControls
+            view={view}
+            onViewChange={setView}
+            zoomDirection={zoomDirection}
+            onZoomDirectionChange={setZoomDirection}
+            buttonClassName={controlClassName}
+          />
         )}
         toggle={close}
       />
@@ -207,11 +196,11 @@ function ExpandedBody({ expansion, aspectRatio, onClose, children, ...caption }:
   );
 }
 
-type InlineSize = { height: number; aspectRatio: number | undefined; zoomable: boolean };
+type InlineSize = { width: number; height: number; aspectRatio: number | undefined; zoomable: boolean };
 
 function inlineSize(viewport: HTMLElement, zoomable: boolean): InlineSize {
   const { width, height } = viewport.getBoundingClientRect();
-  return { height, aspectRatio: width && height ? width / height : undefined, zoomable };
+  return { width, height, aspectRatio: width && height ? width / height : undefined, zoomable };
 }
 
 const historyMarker = "ui-content-block-expanded";
@@ -221,26 +210,106 @@ function isExpandedEntry(state: unknown) {
     historyMarker in state && state[historyMarker] === true;
 }
 
-function nameSnapshot(surface: HTMLElement, name: string) {
+// Top-level pictures only: an icon drawn inside an svg is part of that picture.
+function imageMedia(viewport: Element) {
+  return viewport.querySelectorAll<HTMLImageElement | SVGSVGElement>("img, svg:not(svg svg)");
+}
+
+function naturalSize(media: HTMLImageElement | SVGSVGElement) {
+  if (media instanceof HTMLImageElement) {
+    return media.naturalWidth && media.naturalHeight ? { width: media.naturalWidth, height: media.naturalHeight } : null;
+  }
+  const box = media.viewBox.baseVal;
+  const width = media.hasAttribute("width") ? media.width.baseVal.value : box?.width;
+  const height = media.hasAttribute("height") ? media.height.baseVal.value : box?.height;
+  return width && height ? { width, height } : null;
+}
+
+// A lone picture moves between its own inline and expanded boxes, so the space around it never squeezes it.
+function lonePicture(viewport: Element | null) {
+  const pictures = viewport ? imageMedia(viewport) : [];
+  return pictures.length === 1 ? pictures[0] : null;
+}
+
+function nameSnapshot(surface: HTMLElement, name: string, image: boolean) {
   // Give the content its own box so it fits above the moving caption at every size.
   const viewport = surface.querySelector<HTMLElement>(":scope > [data-content-block-viewport]");
   const caption = surface.querySelector<HTMLElement>(":scope > [data-content-block-caption]");
-  const previousName = surface.style.viewTransitionName;
-  const previousViewportName = viewport?.style.viewTransitionName ?? "";
-  const previousCaptionName = caption?.style.viewTransitionName ?? "";
-  surface.style.viewTransitionName = name;
-  if (viewport) viewport.style.viewTransitionName = `${name}-viewport`;
-  if (caption) caption.style.viewTransitionName = `${name}-caption`;
+  // The buttons ride the caption's end edge instead of being cropped with the caption pane.
+  const controls = caption?.querySelector<HTMLElement>(":scope > [data-content-block-controls]") ?? null;
+  const picture = image ? lonePicture(viewport) : null;
+  const named = [
+    [surface, name], [viewport, `${name}-viewport`], [caption, `${name}-caption`], [controls, `${name}-controls`], [picture, `${name}-image`],
+  ] as const;
+  const previous = named.map(([element]) => element?.style.viewTransitionName ?? "");
+  for (const [element, value] of named) if (element) element.style.viewTransitionName = value;
   return () => {
-    surface.style.viewTransitionName = previousName;
-    if (viewport) viewport.style.viewTransitionName = previousViewportName;
-    if (caption) caption.style.viewTransitionName = previousCaptionName;
+    named.forEach(([element], index) => {
+      if (element) element.style.viewTransitionName = previous[index];
+    });
   };
 }
 
-function morphBlock(source: HTMLElement, name: string, update: () => HTMLElement | null) {
+type PicturePlacement = { rect: DOMRect; radius: number };
+
+// The picture fills its block's top edge, so its top corners follow the block's inner corner radius.
+function picturePlacement(surface: HTMLElement, viewport: Element | null): PicturePlacement | undefined {
+  const picture = lonePicture(viewport);
+  if (!picture) return undefined;
+  const style = getComputedStyle(surface);
+  return { rect: picture.getBoundingClientRect(), radius: Math.max(0, parseFloat(style.borderTopLeftRadius) - parseFloat(style.borderTopWidth)) };
+}
+
+// The default group animation resizes width and height, which waits on the main thread and steps on a busy page; scaling a
+// group held at its final size runs off the main thread like the movement does.
+function scalePicture(name: string, from: PicturePlacement, to: PicturePlacement) {
+  const pseudoElement = `::view-transition-group(${name}-image)`;
+  const resize = document.getAnimations().find((animation) => animation.effect instanceof KeyframeEffect && animation.effect.pseudoElement === pseudoElement);
+  if (!(resize?.effect instanceof KeyframeEffect)) return;
+  const timing = resize.effect.getTiming();
+  // A CSS animation's timing function sits on its keyframes, not its timing; without it the picture runs linear and leaves its frame.
+  const easing = resize.effect.getKeyframes()[0]?.easing ?? timing.easing;
+  resize.cancel();
+  const scaleX = from.rect.width / to.rect.width;
+  const scaleY = from.rect.height / to.rect.height;
+  const root = document.documentElement;
+  root.animate({
+    transform: [
+      `matrix(${scaleX}, 0, 0, ${scaleY}, ${from.rect.left}, ${from.rect.top})`,
+      `matrix(1, 0, 0, 1, ${to.rect.left}, ${to.rect.top})`,
+    ],
+  }, { ...timing, easing, pseudoElement });
+  // The scale also scales the corners, so the starting radius is divided by it to look like the source block's.
+  const corner = [`${from.radius / scaleX}px ${from.radius / scaleY}px`, `${to.radius}px`];
+  root.animate({ borderTopLeftRadius: corner, borderTopRightRadius: corner }, {
+    ...timing, easing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
+  });
+}
+
+const morphTokens = ["background", "border", "surface"] as const;
+
+// Transition pseudo-elements inherit from the root, not from the block's theme scope, so the frame copies the block's colors.
+function lendThemeToRoot(source: HTMLElement) {
+  const root = document.documentElement.style;
+  const theme = getComputedStyle(source);
+  for (const token of morphTokens) root.setProperty(`--ui-block-morph-${token}`, theme.getPropertyValue(`--color-ui-${token}`));
+  return () => {
+    for (const token of morphTokens) root.removeProperty(`--ui-block-morph-${token}`);
+  };
+}
+
+function morphBlock(source: HTMLElement, name: string, image: boolean, update: () => HTMLElement | null) {
   let cancelled = false;
-  let clearNames = nameSnapshot(source, name);
+  const viewportOf = (surface: HTMLElement) => surface.querySelector(":scope > [data-content-block-viewport]");
+  const from = image ? picturePlacement(source, viewportOf(source)) : undefined;
+  let to: PicturePlacement | undefined;
+  let clearNames = nameSnapshot(source, name, image);
+  const lent = lendThemeToRoot(source);
+  // Skipping clears the theme at once; the later settlement of the same transition must not clear a successor's theme.
+  let clearTheme = () => {
+    lent();
+    clearTheme = () => {};
+  };
   const clear = () => {
     clearNames();
     clearNames = () => {};
@@ -250,20 +319,26 @@ function morphBlock(source: HTMLElement, name: string, update: () => HTMLElement
     update: () => {
       clear();
       const target = update();
-      if (!cancelled && target) clearNames = nameSnapshot(target, name);
+      if (cancelled || !target) return;
+      clearNames = nameSnapshot(target, name, image);
+      to = image ? picturePlacement(target, viewportOf(target)) : undefined;
     },
   });
   // The browser can skip the animation independently of skipTransition(); the DOM update still runs.
-  void transition.ready.catch((error: unknown) => {
+  void transition.ready.then(() => {
+    if (from && to) scalePicture(name, from, to);
+  }, (error: unknown) => {
     if (error instanceof DOMException && (error.name === "AbortError" || error.name === "InvalidStateError")) return;
     throw error;
   });
-  void transition.finished.then(clear, clear);
-  return () => {
+  const finished = transition.finished.then(clear, clear).finally(() => clearTheme());
+  const cancel = () => {
     cancelled = true;
     transition.skipTransition();
     clear();
+    clearTheme();
   };
+  return { cancel, finished };
 }
 
 export function ContentBlock({
@@ -278,13 +353,16 @@ export function ContentBlock({
   className,
   ...props
 }: ContentBlockProps) {
-  // While expanded, the inline viewport keeps its height so the page does not jump.
+  // Expanded state; the inline copy stays mounted and drawn (hidden by the section's visibility) so the page keeps its
+  // place and closing returns to finished content instead of a canvas that has to draw again.
   const [expandedFrom, setExpandedFrom] = useState<InlineSize | null>(null);
   const [printing, setPrinting] = useState(false);
   const viewport = useRef<HTMLDivElement>(null);
   const expanded = expandedFrom !== null;
   const surface = useRef<HTMLElement | null>(null);
-  const cancelMorph = useRef<(() => void) | null>(null);
+  const morph = useRef<{ cancel: () => void; finished: Promise<void> } | null>(null);
+  // A request during a morph waits for it: snapshots cannot start from a half-moved frame, and skipping jumps to its end.
+  const queue = useRef<Promise<void>>(Promise.resolve());
   // Native snapshot capture defers the React commit; repeated input must not push history twice.
   const requestedExpanded = useRef(false);
   const transitionName = `ui-content-block-${useId().replaceAll(":", "")}`;
@@ -292,34 +370,39 @@ export function ContentBlock({
   const onExpandedChange = useCallback((open: boolean, cause: "control" | "history" = "control") => {
     if (open === requestedExpanded.current) return;
     requestedExpanded.current = open;
-    cancelMorph.current?.();
-    const inline = viewport.current?.parentElement ?? null;
-    const source = expanded ? surface.current : inline;
-    const size = open && viewport.current ? inlineSize(viewport.current, expansion === "zoom") : null;
-    const update = () => {
-      flushSync(() => setExpandedFrom(size));
-      if (open) {
-        // Keep the router's state; Close consumes only our own history entry.
-        window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
-      } else if (cause === "control" && isExpandedEntry(window.history.state)) {
-        window.history.back();
+    const run = () => {
+      const inline = viewport.current?.parentElement ?? null;
+      const source = open ? inline : surface.current;
+      const size = open && viewport.current ? inlineSize(viewport.current, expansion === "zoom") : null;
+      const update = () => {
+        flushSync(() => setExpandedFrom(size));
+        if (open) {
+          // Keep the router's state; Close consumes only our own history entry.
+          window.history.pushState({ ...window.history.state, [historyMarker]: true }, "");
+        } else if (cause === "control" && isExpandedEntry(window.history.state)) {
+          window.history.back();
+        }
+        return open ? surface.current : inline;
+      };
+      if (
+        source && typeof document.startViewTransition === "function"
+        && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        && CSS.supports("view-transition-class", "ui-content-block-frame")
+        && CSS.supports("view-transition-name", "match-element")
+        && CSS.supports("selector(:active-view-transition-type(ui-content-block))")
+      ) {
+        const current = morphBlock(source, transitionName, expansion === "image", update);
+        morph.current = current;
+        return current.finished.then(() => {
+          if (morph.current === current) morph.current = null;
+        });
       }
-      return open ? surface.current : inline;
-    };
-    if (
-      source && typeof document.startViewTransition === "function"
-      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      && CSS.supports("view-transition-class", "ui-content-block-frame")
-      && CSS.supports("view-transition-name", "match-element")
-      && CSS.supports("selector(:active-view-transition-type(ui-content-block))")
-    ) {
-      cancelMorph.current = morphBlock(source, transitionName, update);
-    } else {
       update();
-    }
-  }, [expanded, expansion, transitionName]);
+    };
+    queue.current = (morph.current ? queue.current.then(run) : run()) ?? Promise.resolve();
+  }, [expansion, transitionName]);
 
-  useEffect(() => () => cancelMorph.current?.(), []);
+  useEffect(() => () => morph.current?.cancel(), []);
 
   // The back gesture or button closes the expanded view instead of leaving the page.
   useEffect(() => {
@@ -333,7 +416,7 @@ export function ContentBlock({
     if (!expanded) return;
     // The browser snapshots the DOM immediately after beforeprint, before batched updates.
     const beforePrint = () => {
-      cancelMorph.current?.();
+      morph.current?.cancel();
       flushSync(() => setPrinting(true));
     };
     const afterPrint = () => setPrinting(false);
@@ -368,12 +451,16 @@ export function ContentBlock({
         </IconButton>
       }
       overlayClassName="ui-content-block-backdrop fixed inset-0 z-40 bg-black/90 print:hidden"
-      contentClassName="ui-content-block-motion fixed inset-0 z-50 m-auto flex size-max flex-col overflow-hidden border border-ui-border bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:rounded-lg print:hidden"
+      contentClassName={cn(
+        "ui-content-block-motion fixed inset-0 z-50 m-auto flex size-max flex-col overflow-hidden border border-ui-border bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:rounded-lg print:hidden",
+        expansion === "zoom" && "ui-content-block-zoom",
+      )}
     >
       <ExpandedBody
         {...caption}
         expansion={expansion}
         aspectRatio={expandedFrom?.zoomable || expansion === "zoom" ? expandedFrom?.aspectRatio : undefined}
+        inlineWidth={expandedFrom?.width}
         onClose={() => onExpandedChange(false)}
       >
         {children}
@@ -388,13 +475,17 @@ export function ContentBlock({
       data-content-block
       className={cn(
         "flex max-h-[80dvh] min-w-0 flex-col overflow-hidden rounded-lg border border-ui-border bg-ui-background text-sm text-ui-foreground",
+        // A picture block hugs its picture, so the frame and picture share edges inline and expanded and move together;
+        // the caption truncates instead of widening it.
+        expansion === "image" && "w-fit max-w-full [&>[data-content-block-caption]]:[contain:inline-size]",
+        expansion === "zoom" && "ui-content-block-zoom",
         expanded && !printing && "invisible",
         className,
       )}
     >
       {/* A flex column, so content with its own scroller (min-h-0 overflow-auto) shrinks to the cap and owns its scrollbars. */}
-      <div ref={viewport} data-content-block-viewport="inline" className="flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background">
-        {expandedFrom && !printing ? <div style={{ height: expandedFrom.height }} /> : children}
+      <div ref={viewport} data-content-block-viewport="inline" inert={expanded && !printing} className="flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background">
+        {children}
       </div>
       <CaptionBar {...caption} mode="inline" zoom={null} toggle={expand} />
     </section>

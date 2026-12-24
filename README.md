@@ -422,6 +422,11 @@ padding belongs to the component; page gutters and safe areas belong to the
 consumer's container. A component must not add external top/bottom spacing to
 separate itself from its neighbors.
 
+Space shows grouping. Padding and plain gaps between elements follow 4px steps,
+usually 8px. A separator glyph such as `·` or `/` already marks the break, so it
+takes 6px on each side; 8px plus the glyph's own width pulls the related items
+apart.
+
 Keep navigation, domain models, workflow policy and dense technical grids in the
 product. Local density must not shrink the library's phone-facing defaults.
 Root semantic-variable overrides and point-of-use classes follow the same

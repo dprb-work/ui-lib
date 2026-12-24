@@ -21,7 +21,7 @@ The routed pre-push hook is the local gate: it runs `verify`, including the Stor
 ## Component boundary
 
 - Look for an existing UI component before writing markup. Use the README component list and the Storybook catalog (`corepack pnpm run dev`); inspect stories in `src/components` and `src/chat` for supported behavior.
-- Add a component only when its behavior and API make sense in at least two products, or when the owner says the library needs it. A second proven use, not visual similarity alone, is the extraction threshold.
+- Add a component only when its behavior and API make sense in at least two products. A second proven use, not visual similarity alone, is the extraction threshold.
 - Propose a new UI component with its two concrete product uses, existing alternatives, smallest useful API and state examples. Propose a token with its semantic role, unmet need, call sites and light/dark contrast pairings; get agreement before adding a public role or changing a default. No new name or hue follows from visual similarity alone.
 - Keep product vocabulary, data models, routing, application shells, and feature workflows in the consuming repository.
 - Expose the smallest boundary that remains useful on its own: separate browser behavior, visual rendering, data transformation, and product composition when consumers can use those parts independently. No primitive may require an optional sibling such as a table, caption, toolbar, or alternate renderer.

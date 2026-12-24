@@ -1,9 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-const ChatPresentationContext = createContext<{
-  wrapText: boolean;
-  density: "comfortable" | "compact";
-}>({ wrapText: false, density: "comfortable" });
+import { ChatPresentationContext } from "./chat-presentation-context";
 
 export type ChatPresentationProviderProps = {
   wrapText: boolean;
@@ -21,8 +18,4 @@ export function ChatPresentationProvider({
       {children}
     </ChatPresentationContext>
   );
-}
-
-export function useChatPresentation() {
-  return useContext(ChatPresentationContext);
 }

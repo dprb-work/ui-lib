@@ -3,8 +3,8 @@ import { Columns2, Rows2 } from "lucide-react";
 import { cn } from "../../cn";
 import { useEdgeFade } from "../../components/useEdgeFade";
 import { ChatBlock } from "./ChatBlock";
-import { useChatPresentation } from "./ChatPresentation";
-import { languageForPath } from "./CodeLanguageIcon";
+import { useChatPresentation } from "./chat-presentation-context";
+import { languageForPath } from "./code-language";
 import { CodeLine, CodeLinePair } from "./CodeText";
 import { codeGutterWidth, highlightedLines, type Token } from "./code-lines";
 export type DiffViewerProps = {

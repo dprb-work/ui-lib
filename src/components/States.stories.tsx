@@ -8,7 +8,7 @@ import { ColorSelector } from "./ColorSelector";
 import { IconButton } from "./IconButton";
 import { CopyButton, Tabs } from "./Interactions";
 import { NumberInput, SelectInput, TextareaInput, TextInput } from "./Inputs";
-import { PortalProvider } from "./portal-context";
+import { PortalProvider } from "./OverlayLayer";
 import { SegmentedControl } from "./SegmentedControl";
 
 const meta = {

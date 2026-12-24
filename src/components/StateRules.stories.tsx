@@ -17,7 +17,7 @@ import { IconButton } from "./IconButton";
 import { NumberInput, SelectInput, TextareaInput, TextInput } from "./Inputs";
 import { Tabs } from "./Interactions";
 import paletteMeta, { Danger as dangerStory } from "./Palette.stories";
-import { PortalProvider } from "./portal-context";
+import { PortalProvider } from "./OverlayLayer";
 import statesMeta, { SharedControls as sharedControlsStory } from "./States.stories";
 import { SegmentedControl } from "./SegmentedControl";
 import { resizeViewport } from "../test/viewport";

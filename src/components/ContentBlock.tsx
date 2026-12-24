@@ -12,9 +12,10 @@ import {
 import { flushSync } from "react-dom";
 
 import { cn } from "../cn";
-import { fittedView, ZoomControls, type ZoomView, ZoomViewport } from "./ContentZoom";
+import { ZoomControls, ZoomViewport } from "./ContentZoom";
 import { IconButton } from "./IconButton";
 import { CopyButton, Dialog } from "./Interactions";
+import { fittedView, type ZoomView } from "./zoom-view";
 
 export type ContentBlockAction =
   | { kind: "button"; label: string; icon: ReactNode; onSelect: () => void; pressed?: boolean; disabled?: boolean }

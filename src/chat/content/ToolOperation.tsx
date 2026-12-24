@@ -4,7 +4,7 @@ import { ActivityStatus, type OperationState } from "./ActivityStatus";
 import { ChatBlock } from "./ChatBlock";
 import type { CodeLanguage } from "./CodeLanguageIcon";
 import { CodeText } from "./CodeText";
-import { useChatPresentation } from "./ChatPresentation";
+import { useChatPresentation } from "./chat-presentation-context";
 
 export type OperationData = {
   name: string;

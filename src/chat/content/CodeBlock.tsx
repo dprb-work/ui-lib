@@ -1,5 +1,5 @@
 import { FileCode2 } from "lucide-react";
-import { useChatPresentation } from "./ChatPresentation";
+import { useChatPresentation } from "./chat-presentation-context";
 import { CodeText } from "./CodeText";
 import { ChatBlock } from "./ChatBlock";
 

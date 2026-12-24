@@ -6,7 +6,7 @@ import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { Tabs } from "../../components/Interactions";
-import { TableBlock } from "../../components/DataTable";
+import { TableBlock } from "../../components/TableBlock";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
 import { ChatBlock } from "./ChatBlock";

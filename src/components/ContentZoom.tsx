@@ -11,6 +11,7 @@ import {
 
 import { cn } from "../cn";
 import { IconButton } from "./IconButton";
+import { fittedView, type ZoomView } from "./zoom-view";
 
 // Scale 1 is the fitted view. The wheel multiplies the scale by exp(-deltaY * wheelRate),
 // so one 100px notch is about 16 percent; keys step by keyStep, a click by clickStep.
@@ -24,11 +25,8 @@ const zoom = {
   dragThreshold: 3,
 } as const;
 
-export type ZoomView = { scale: number; x: number; y: number };
 type Size = { width: number; height: number };
 type Point = { x: number; y: number };
-
-export const fittedView: ZoomView = { scale: 1, x: 0, y: 0 };
 
 function isFitted(view: ZoomView) {
   return view.scale === fittedView.scale && view.x === fittedView.x && view.y === fittedView.y;

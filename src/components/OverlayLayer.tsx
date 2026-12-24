@@ -1,6 +1,6 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-const PortalContainerContext = createContext<HTMLElement | DocumentFragment | undefined>(undefined);
+import { PortalContainerContext } from "./portal-context";
 
 export function PortalProvider({
   container,
@@ -22,8 +22,4 @@ export function OverlayLayer({ children }: { children?: ReactNode }) {
       <div ref={setLayer} className="ui-overlay-layer" />
     </PortalContainerContext.Provider>
   );
-}
-
-export function usePortalContainer(): HTMLElement | DocumentFragment | undefined {
-  return useContext(PortalContainerContext);
 }

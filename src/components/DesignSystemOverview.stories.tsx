@@ -20,7 +20,7 @@ import { IconButton } from "./IconButton";
 import { SelectInput, TextareaInput, TextInput } from "./Inputs";
 import { Dialog, Tabs, Tooltip } from "./Interactions";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
-import { PortalProvider } from "./portal-context";
+import { PortalProvider } from "./OverlayLayer";
 import { RadioGroup } from "./Radio";
 import { SegmentedControl } from "./SegmentedControl";
 import { StatusMessage } from "./StatusMessage";

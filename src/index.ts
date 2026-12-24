@@ -41,6 +41,15 @@ export {
   TextInput,
   type TextInputProps,
 } from "./components/Inputs";
+export {
+  Skeleton,
+  SkeletonRegion,
+  SkeletonText,
+  type SkeletonProps,
+  type SkeletonRegionProps,
+  type SkeletonTextProps,
+  useSkeletonDelay,
+} from "./components/Skeleton";
 export { StatusMessage, type StatusMessageProps } from "./components/StatusMessage";
 export { StatusPanel, type StatusPanelProps } from "./components/StatusPanel";
 export {

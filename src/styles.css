@@ -595,3 +595,23 @@
     --table-print-width: 0;
   }
 }
+
+/* Skeleton: an opacity pulse, so it runs on the compositor; every placeholder mounts together and pulses in step.
+   Reduced motion leaves the blocks still. */
+@layer components {
+  .ui-skeleton {
+    animation: ui-skeleton-pulse 1.5s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-skeleton {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ui-skeleton-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}

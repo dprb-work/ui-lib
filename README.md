@@ -586,6 +586,17 @@ content never joins the page's own layout, and the one opened last stacks on top
 stay inside a shadow root or another host boundary. For one `PopoverContent`,
 its `portalContainer` prop takes precedence over either container.
 
+`Skeleton` is a placeholder block for content that is still loading; pass its
+shape in `className` (`h-4 w-32`, `size-8 rounded-full`). `SkeletonText` draws
+`lines` text lines (default 3, the last one shorter), each one line box tall at
+the inherited font size and line height, so put it where the text will go.
+`SkeletonRegion` wraps the loading region: it sets `aria-busy` while `loading`,
+shows `skeleton` only after `delayMs` (default 200), announces `label` through a
+visually hidden status while the skeleton shows, and renders `children` the
+moment loading ends. `useSkeletonDelay(loading, delayMs)` is the same delay for
+a region you build yourself. Skeletons pulse in opacity and stand still under
+reduced motion.
+
 ### Chat presentation
 
 Import chat separately from the base controls. Load both stylesheets before

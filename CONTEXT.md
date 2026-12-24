@@ -94,6 +94,10 @@ _Avoid_: Busy as the reason implied by the state.
 Work is in progress; this does not itself mean a control is unavailable.
 _Avoid_: Disabled as a synonym.
 
+**Skeleton**:
+A placeholder shaped like content that is still loading; the region it fills is busy.
+_Avoid_: Spinner, which marks a busy action rather than the shape of content.
+
 **Invalid**:
 A draft violates an input rule, distinct from an operation failing after invocation.
 _Avoid_: Failed command, error as the draft state.

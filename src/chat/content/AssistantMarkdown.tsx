@@ -8,7 +8,6 @@ import { Tabs } from "../../components/Interactions";
 import { TableBlock } from "../../components/DataTable";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
-import { ChatBlock } from "./ChatBlock";
 import { ChartOutput, type ChartPoint } from "./ChartOutput";
 import { Citation } from "./Citation";
 import { CodeBlock } from "./CodeBlock";
@@ -20,6 +19,7 @@ import { katexOptions } from "./katex-options";
 import { useMath } from "./lazy-math";
 import { normalizeMdc } from "./normalize-mdc";
 import { remarkMdc } from "./remark-mdc";
+import { TraceRow } from "./TraceRow";
 
 function isChartPoint(point: unknown): point is ChartPoint {
   return point !== null && typeof point === "object" &&
@@ -114,16 +114,9 @@ function MdcBlock({
       );
     case "disclosure":
       return (
-        <ChatBlock title={a.title ?? "Details"}>
-          <details className="min-w-0">
-            <summary className="cursor-pointer p-3 text-sm font-medium">
-              {a.summary ?? "Show details"}
-            </summary>
-            <div className="space-y-3 border-t border-ui-border p-3">
-              {children}
-            </div>
-          </details>
-        </ChatBlock>
+        <TraceRow summary={a.summary ?? a.title ?? "Show details"}>
+          <div className="space-y-3">{children}</div>
+        </TraceRow>
       );
     case "tabs":
       return <MdcTabs label={a.title ?? "Content views"}>{children}</MdcTabs>;

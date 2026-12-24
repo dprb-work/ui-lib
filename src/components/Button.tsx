@@ -19,7 +19,7 @@ type ButtonControlProps = Omit<ButtonProps, "size"> & {
   size?: ButtonSize | "icon";
 };
 
-// Next: every button is either a dark fill with light text or a light fill with dark text. Primary keeps the green hue at a dark value in both themes.
+// Filled buttons pair a dark fill with light text or a light fill with dark text; primary keeps the green hue at a dark value in both themes.
 // The ring is a pseudo-element border rather than an outline: an outline at a 2px offset rounds to device pixels on its own
 // and can land a pixel off the button under fractional display scaling, while the pseudo-element rounds with the button.
 const baseClasses =

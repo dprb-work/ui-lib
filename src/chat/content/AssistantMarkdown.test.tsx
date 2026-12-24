@@ -19,7 +19,7 @@ describe("AssistantMarkdown content boundary", () => {
     const first = within(table.getAllByRole("row")[1]);
     expect(first.getByText("10")).toBeVisible();
     expect(first.getByText("Amber")).toBeVisible();
-    const guide = first.getByRole("link", { name: "Guide" });
+    const guide = first.getByRole("link", { name: "Guide (opens in a new tab)" });
     expect(guide).toHaveAttribute("href", "https://example.com/guide");
     expect(guide).toHaveAttribute("rel", "noopener noreferrer");
     expect(within(guide).getByText("Guide", { selector: "em" })).toBeVisible();

@@ -111,7 +111,7 @@ export type TooltipProviderProps = ComponentPropsWithoutRef<typeof RadixTooltip.
 export function TooltipProvider({
   children,
   side = "bottom",
-  sideOffset = 7,
+  sideOffset = 4,
   collisionPadding = 8,
   className,
   delayDuration = 500,
@@ -159,7 +159,7 @@ export function Tooltip({
         <RadixTooltip.Content
           className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}
           side={side ?? defaults?.side ?? "bottom"}
-          sideOffset={defaults?.sideOffset ?? 7}
+          sideOffset={defaults?.sideOffset ?? 4}
           collisionPadding={defaults?.collisionPadding ?? 8}
         >
           {label}
@@ -224,7 +224,7 @@ export function Dialog({
             restoringFocus = false;
           }}
           className={cn(
-            !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
+            !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-ui-border bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
             contentClassName,
           )}
           aria-describedby={undefined}
@@ -302,7 +302,7 @@ export function CopyButton({
       ref={ref}
       type="button"
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] transition-colors enabled:hover:bg-ui-hover-fill enabled:hover:text-ui-foreground enabled:active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       aria-label={accessibleLabel}

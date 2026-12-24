@@ -6,6 +6,7 @@ import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import { Tabs } from "../../components/Interactions";
 import { TableBlock } from "../../components/DataTable";
+import { linkClassName, linkTarget, NewTabHint } from "../../components/Link";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
 import { ChatBlock } from "./ChatBlock";
@@ -260,21 +261,16 @@ const components: Components = {
       <span {...props}>{children}</span>
     ),
   a: ({ href, node, children }) => {
-    const target = node?.children.some(containsCitation)
+    const destination = node?.children.some(containsCitation)
       ? undefined
       : safeHref(href);
-    return target ? (
-      <a
-        href={target}
-        {...(target.startsWith("#")
-          ? {}
-          : { target: "_blank", rel: "noopener noreferrer" })}
-        className="text-ui-accent underline underline-offset-2"
-      >
+    if (!destination) return <span>{children}</span>;
+    const target = linkTarget(destination);
+    return (
+      <a href={destination} {...target} className={linkClassName}>
         {children}
+        {target && <NewTabHint />}
       </a>
-    ) : (
-      <span>{children}</span>
     );
   },
   img: ({ alt }) => (

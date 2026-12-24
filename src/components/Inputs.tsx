@@ -1,6 +1,6 @@
 import { ChevronDown, CircleX } from "lucide-react";
 import { Select } from "radix-ui";
-import { type ComponentPropsWithRef, type ReactNode, useId, useRef, useState } from "react";
+import { type ComponentPropsWithRef, type ReactNode, useId, useRef } from "react";
 
 import { cn } from "../cn";
 import { buttonClasses } from "./Button";

@@ -116,7 +116,7 @@ describe("CodeBlock public content", () => {
   test("uses the supplied file href and does not repeat a single-line range", () => {
     render(<CodeBlock code="source" path="src/session.ts" startLine={8} endLine={8} href="https://example.com/files/session.ts#L8" />);
 
-    expect(screen.getByRole("link", { name: "src/session.ts:8" }))
+    expect(screen.getByRole("link", { name: "src/session.ts:8 (opens in a new tab)" }))
       .toHaveAttribute("href", "https://example.com/files/session.ts#L8");
   });
 

@@ -122,4 +122,26 @@ describe("shared feedback", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Invalid analysis payload");
     expect(screen.getByText("Watch")).toBeVisible();
   });
+
+  test("badge with href is a link chip that follows the link rule", () => {
+    // GIVEN badges linking off-site, on the page's own origin, and to a download
+    render(
+      <>
+        <Badge href="https://example.com/source">Source</Badge>
+        <Badge href={`${window.location.origin}/runs/42`}>Run 42</Badge>
+        <Badge href="https://example.com/report.csv" download>Report</Badge>
+      </>,
+    );
+
+    // THEN only the off-site chip opens a new tab, says so in its name, and has no opener or referrer
+    const external = screen.getByRole("link", { name: "Source (opens in a new tab)" });
+    expect(external).toHaveAttribute("href", "https://example.com/source");
+    expect(external).toHaveAttribute("target", "_blank");
+    expect(external).toHaveAttribute("rel", "noopener noreferrer");
+    const inApp = screen.getByRole("link", { name: "Run 42" });
+    expect(inApp).not.toHaveAttribute("target");
+    const download = screen.getByRole("link", { name: "Report" });
+    expect(download).toHaveAttribute("download");
+    expect(download).not.toHaveAttribute("target");
+  });
 });

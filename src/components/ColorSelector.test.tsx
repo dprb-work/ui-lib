@@ -17,11 +17,10 @@ function ControlledSelector() {
 }
 
 describe("ColorSelector", () => {
-  test("opens named slots and preserves controlled color updates and focus return", async () => {
-    const user = userEvent.setup();
+  test("opens a named slot and preserves its controlled color update after reopening", async () => {
+    const user = userEvent.setup({ delay: null });
     render(<ControlledSelector />);
     const firstSlot = screen.getByRole("button", { name: "Series color 1" });
-    expect(screen.getByRole("button", { name: "Series color 2" })).toBeVisible();
     expect(firstSlot).toHaveAttribute("aria-expanded", "false");
     await user.click(firstSlot);
     expect(firstSlot).toHaveAttribute("aria-expanded", "true");
@@ -34,12 +33,26 @@ describe("ColorSelector", () => {
     expect(input).toHaveValue("#654321");
 
     await user.keyboard("{Escape}");
-    expect(firstSlot).toHaveFocus();
-    expect(firstSlot).toHaveAttribute("aria-expanded", "false");
     await user.click(firstSlot);
     expect(screen.getByRole("textbox", { name: "Series color 1 hex value" })).toHaveValue("#654321");
+  });
+
+  test("Escape closes a slot picker and returns focus to its trigger", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<ControlledSelector />);
+    const firstSlot = screen.getByRole("button", { name: "Series color 1" });
+    await user.click(firstSlot);
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Series color 2" }));
+    expect(firstSlot).toHaveFocus();
+    expect(firstSlot).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("opens the second named slot with its own color", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<ControlledSelector />);
+    const secondSlot = screen.getByRole("button", { name: "Series color 2" });
+    expect(secondSlot).toBeVisible();
+    await user.click(secondSlot);
     expect(screen.getByRole("textbox", { name: "Series color 2 hex value" })).toHaveValue("#abcdef");
   });
 

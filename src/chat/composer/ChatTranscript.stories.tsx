@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { useState } from "react";
 import { ChatTranscript } from "./ChatTranscript";
 import { ChatMessageContent } from "./ChatMessageContent";
@@ -134,6 +134,8 @@ export const FollowsNewUserMessage: StoryObj<typeof FollowAfterSendingExample> =
         name: "Conversation messages",
       });
 
+      // A scroll counts as the reader's own only right after reader input; without it, it is a layout shift.
+      transcript.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -transcript.scrollHeight }));
       transcript.scrollTop = 0;
       transcript.dispatchEvent(new Event("scroll", { bubbles: true }));
       await expect(
@@ -147,19 +149,22 @@ export const FollowsNewUserMessage: StoryObj<typeof FollowAfterSendingExample> =
       await userEvent.click(
         canvas.getByRole("button", { name: "Complete response" }),
       );
-      const finalResponse = canvas
-        .getByText(
-          "The completed response stays in view after streaming finishes.",
-        )
-        .getBoundingClientRect();
-      const viewport = transcript.getBoundingClientRect();
-      await expect(
-        transcript.scrollHeight -
-          transcript.scrollTop -
-          transcript.clientHeight,
-      ).toBeLessThan(1);
-      await expect(finalResponse.bottom).toBeLessThanOrEqual(viewport.bottom);
-      await expect(finalResponse.top).toBeGreaterThanOrEqual(viewport.top);
+      // Sending eases to the latest instead of jumping, so the end position arrives within the jump's duration cap.
+      await waitFor(async () => {
+        const finalResponse = canvas
+          .getByText(
+            "The completed response stays in view after streaming finishes.",
+          )
+          .getBoundingClientRect();
+        const viewport = transcript.getBoundingClientRect();
+        await expect(
+          transcript.scrollHeight -
+            transcript.scrollTop -
+            transcript.clientHeight,
+        ).toBeLessThan(1);
+        await expect(finalResponse.bottom).toBeLessThanOrEqual(viewport.bottom);
+        await expect(finalResponse.top).toBeGreaterThanOrEqual(viewport.top);
+      });
       await expect(
         canvas.queryByRole("button", { name: "Return to latest" }),
       ).not.toBeInTheDocument();
@@ -175,6 +180,7 @@ export const PreservesPositionOnAcknowledgment: StoryObj<
     const transcript = canvas.getByRole("log", {
       name: "Conversation messages",
     });
+    transcript.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: -transcript.scrollHeight }));
     transcript.scrollTop = 0;
     transcript.dispatchEvent(new Event("scroll", { bubbles: true }));
     await canvas.findByRole("button", { name: "Return to latest" });
@@ -189,5 +195,38 @@ export const PreservesPositionOnAcknowledgment: StoryObj<
     await expect(
       canvas.getByRole("button", { name: "Return to latest" }),
     ).toBeVisible();
+  },
+};
+
+export const KeepsFollowingThroughLayoutShift: StoryObj<
+  typeof FollowAfterSendingExample
+> = {
+  render: () => <FollowAfterSendingExample />,
+  play: async ({ canvasElement }) => {
+    // GIVEN
+    const canvas = within(canvasElement);
+    const transcript = canvas.getByRole("log", {
+      name: "Conversation messages",
+    });
+    await waitFor(() =>
+      expect(
+        transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight,
+      ).toBeLessThan(1),
+    );
+
+    // WHEN
+    // A position change without wheel, touch, key or press input, as when content above shrinks or the browser clamps.
+    transcript.scrollTop -= 200;
+    transcript.dispatchEvent(new Event("scroll", { bubbles: true }));
+
+    // THEN
+    await waitFor(() =>
+      expect(
+        transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight,
+      ).toBeLessThan(1),
+    );
+    await expect(
+      canvas.queryByRole("button", { name: "Return to latest" }),
+    ).not.toBeInTheDocument();
   },
 };

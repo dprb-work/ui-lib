@@ -1629,20 +1629,22 @@ export const ColorPickerLocked: Story = {
   },
 };
 
-// Typed rows go key by key, so the draft must survive every partial entry that already parses;
-// the other rows fill in one step because their story asserts only the result.
-const colorEntries: ReadonlyArray<{ format: ColorFormat; entry: string; expected: string; exact: boolean; typed?: true }> = [
-  { format: "hex", entry: "#123456", expected: "#123456", exact: true },
+// A typed row goes key by key. Bare entries already parse before their last key, so typing them checks
+// that the draft survives each intermediate color the parent applies. Function-form entries parse only
+// at the closing parenthesis, so they fill in one step; hex parses only at six digits, and its one typed
+// row keeps a real keystroke path in that group.
+const colorEntries: ReadonlyArray<{ format: ColorFormat; entry: string; expected: string; exact: boolean; typed: boolean }> = [
+  { format: "hex", entry: "#123456", expected: "#123456", exact: true, typed: false },
   { format: "hex", entry: "#ABCDEF", expected: "#abcdef", exact: true, typed: true },
-  { format: "rgb", entry: "18 52 86", expected: "#123456", exact: true },
-  { format: "rgb", entry: "rgb(18 52 86)", expected: "#123456", exact: true },
-  { format: "rgb", entry: "rgb(18, 52, 86)", expected: "#123456", exact: true, typed: true },
-  { format: "hsl", entry: "210 65% 20%", expected: "#123456", exact: false },
-  { format: "hsl", entry: "hsl(210 65% 20%)", expected: "#123456", exact: false, typed: true },
-  { format: "oklch", entry: "0.319 0.072 251.2", expected: "#123456", exact: false },
-  { format: "oklch", entry: "oklch(0.319 0.072 251.2)", expected: "#123456", exact: false },
-  { format: "oklch", entry: "31.9% 0.072 251.2", expected: "#123456", exact: false },
-  { format: "oklch", entry: "oklch(31.9% 0.072 251.2)", expected: "#123456", exact: false, typed: true },
+  { format: "rgb", entry: "18 52 86", expected: "#123456", exact: true, typed: true },
+  { format: "rgb", entry: "rgb(18 52 86)", expected: "#123456", exact: true, typed: false },
+  { format: "rgb", entry: "rgb(18, 52, 86)", expected: "#123456", exact: true, typed: false },
+  { format: "hsl", entry: "210 65% 20%", expected: "#123456", exact: false, typed: true },
+  { format: "hsl", entry: "hsl(210 65% 20%)", expected: "#123456", exact: false, typed: false },
+  { format: "oklch", entry: "0.319 0.072 251.2", expected: "#123456", exact: false, typed: true },
+  { format: "oklch", entry: "oklch(0.319 0.072 251.2)", expected: "#123456", exact: false, typed: false },
+  { format: "oklch", entry: "31.9% 0.072 251.2", expected: "#123456", exact: false, typed: true },
+  { format: "oklch", entry: "oklch(31.9% 0.072 251.2)", expected: "#123456", exact: false, typed: false },
 ];
 
 async function expectInvalidDraft(field: HTMLInputElement, entry: string) {

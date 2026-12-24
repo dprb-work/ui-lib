@@ -23,7 +23,7 @@ export function isSameOrigin(href: string) {
 /**
  * The link rule: a cross-origin http(s) open gets a new tab, without an opener or referrer. A same-origin link stays in
  * place, and a download never opens a tab. Spread the result on the anchor; when it is defined, also render `NewTabHint`
- * inside the link.
+ * inside the link unless its visible label already says it opens a new tab.
  */
 export function linkTarget(href: string, download = false) {
   if (download) return undefined;

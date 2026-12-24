@@ -5,6 +5,7 @@ import type {} from "@vitest/browser-playwright";
 import storybookHostHtml from "../../node_modules/storybook/assets/server/base-preview-head.html?raw";
 import controlsMeta, { BinaryControls, Inputs } from "./Controls.stories";
 import interactionsMeta, { Popovers, TabbedContent } from "./Interactions.stories";
+import { resizeViewport } from "../test/viewport";
 
 const ShippedInputs = composeStory(Inputs, controlsMeta);
 const ShippedBinary = composeStory(BinaryControls, controlsMeta);
@@ -45,9 +46,7 @@ const meta = {
     };
   },
   play: async ({ canvasElement, args }) => {
-    // Vitest's browser platform is unavailable in the ordinary Storybook runtime.
-    const { page } = await import("@vitest/browser/context");
-    await page.viewport(args.width, 844);
+    await resizeViewport(args.width, 844);
     const doc = canvasElement.ownerDocument;
     const rootStyle = getComputedStyle(canvasElement);
     await expect(getComputedStyle(doc.body).display, "The actual centered host profile must be active").toBe("flex");

@@ -6,6 +6,7 @@ import type {} from "@vitest/browser-playwright";
 import { StackedBarChart } from "../charts";
 import { modelUsageLabels, modelUsageSeries, modelUsageTimestamps } from "../test/fixtures/model-usage";
 import { openTableFilter } from "../test/table-region";
+import { resizeViewport } from "../test/viewport";
 
 // The combobox's portaled listbox can mount after the 1 s default under the gate's parallel browser workers (load ~12).
 const listboxWait = { timeout: 10_000 };
@@ -36,12 +37,10 @@ const meta = {
     </section>
   ),
   play: async ({ canvasElement, args, globals }) => {
-    // Vitest's browser platform is available only in browser-run story tests.
-    const { page, userEvent: browserUser } = await import("@vitest/browser/context");
     const theme = globals.theme === "dark" ? "dark" : "light";
     const scope = within(canvasElement).getByRole("region", { name: "Chart time range contract" });
     scope.dataset.theme = theme;
-    await page.viewport(args.width, 844);
+    const { userEvent: browserUser } = await resizeViewport(args.width, 844);
 
     const doc = canvasElement.ownerDocument;
     await expect(doc.documentElement.scrollWidth, "The chart must not create page-level horizontal overflow").toBeLessThanOrEqual(args.width);
@@ -141,9 +140,7 @@ export const DesktopDark: Story = { ...DesktopLight, globals: { theme: "dark" } 
 export const ValuesFilterCoversBothSelectors: Story = {
   play: async ({ canvasElement }) => {
     // GIVEN
-    // Viewport control is available only in the browser test runner.
-    const { page } = await import("@vitest/browser/context");
-    await page.viewport(desktopWidth, 900);
+    await resizeViewport(desktopWidth, 900);
     const chart = within(canvasElement);
     await userEvent.click(chart.getByRole("button", { name: "Show values" }));
     const range = chart.getByLabelText("Time range");
@@ -194,7 +191,7 @@ async function checkValuesFooter(container: HTMLElement, width: number, mode: "i
 
 async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: number) {
   // Only the Chromium test runner exposes touch emulation and viewport controls.
-  const { cdp, page, userEvent: browserUser } = await import("@vitest/browser/context");
+  const { cdp, userEvent: browserUser } = await import("@vitest/browser/context");
   const session = cdp();
   const viewport = { width: window.innerWidth, height: window.innerHeight };
   const touchPoints = navigator.maxTouchPoints;
@@ -204,7 +201,7 @@ async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: numbe
   try {
     // GIVEN a real coarse pointer, not just a narrow desktop window
     await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
-    await page.viewport(width, 900);
+    await resizeViewport(width, 900);
     await waitFor(() => expect(coarse.matches).toBe(true));
     await document.fonts.ready;
     const canvas = within(canvasElement);
@@ -238,7 +235,7 @@ async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: numbe
     await expect(dialog).not.toBeInTheDocument();
   } finally {
     await session.send("Emulation.setTouchEmulationEnabled", touchPoints ? { enabled: true, maxTouchPoints: touchPoints } : { enabled: false });
-    await page.viewport(viewport.width, viewport.height);
+    await resizeViewport(viewport.width, viewport.height);
     // Disabling touch loses Playwright's headless hover preference. Chromium
     // reapplies WebPreferences after a capture beyond the viewport.
     if (hover.matches !== original.hover) {

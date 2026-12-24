@@ -7,6 +7,7 @@ import type {} from "@vitest/browser-playwright";
 import { DataTable } from "../data-table";
 import { openTableFilter } from "../test/table-region";
 import { ContentBlock } from "./ContentBlock";
+import { resizeViewport } from "../test/viewport";
 
 // The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
 const listboxWait = { timeout: 10_000 };
@@ -109,10 +110,7 @@ async function settledBox(element: Element): Promise<Box> {
 }
 
 async function showViewport({ width, height }: { width: number; height: number }) {
-  // Browser APIs exist only in Vitest's browser runner, not Storybook's ordinary story runtime.
-  const { page, userEvent: browserUser } = await import("@vitest/browser/context");
-  await page.viewport(width, height);
-  await waitFor(() => expect([window.innerWidth, window.innerHeight]).toEqual([width, height]));
+  const { userEvent: browserUser } = await resizeViewport(width, height);
   return browserUser;
 }
 

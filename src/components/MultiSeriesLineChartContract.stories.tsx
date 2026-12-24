@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { MultiSeriesLineChart, type ChartSeries } from "../charts";
+import { resizeViewport } from "../test/viewport";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const weeklyUsage: ChartSeries[] = [
@@ -45,12 +46,10 @@ const meta = {
     </section>
   ),
   play: async ({ canvasElement, args, globals }) => {
-    // Vitest's browser platform is available only in browser-run story tests.
-    const { page } = await import("@vitest/browser/context");
     const theme = globals.theme === "dark" ? "dark" : "light";
     const scope = within(canvasElement).getByRole("region", { name: "Multi-series chart contract" });
     scope.dataset.theme = theme;
-    await page.viewport(args.width, 844);
+    await resizeViewport(args.width, 844);
 
     const doc = canvasElement.ownerDocument;
     await doc.fonts.ready;

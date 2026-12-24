@@ -5,6 +5,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { Switch } from "./BinaryControls";
 import { ColorSelector } from "./ColorSelector";
+import { resizeViewport } from "../test/viewport";
 
 const themes = ["light", "dark"] as const;
 const palettes = ["light", "dark"] as const;
@@ -72,9 +73,7 @@ async function clearForcedPalette() {
 }
 
 async function viewport(width: (typeof widths)[number]) {
-  // Browser APIs exist only in Vitest's browser runner, not Storybook's ordinary story runtime.
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(width, 844);
+  await resizeViewport(width, 844);
 }
 
 function rgba(value: string): number[] {

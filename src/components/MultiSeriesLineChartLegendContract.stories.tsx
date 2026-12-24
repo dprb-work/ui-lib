@@ -4,6 +4,7 @@ import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { MultiSeriesLineChart, type ChartSeries } from "../charts";
+import { resizeViewport } from "../test/viewport";
 
 const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const series: ChartSeries[] = [{ label: "Requests", values: [12, 20, 16, 24, 18, 30, 28] }];
@@ -65,9 +66,7 @@ const meta = {
     </section>
   ),
   play: async ({ canvasElement }) => {
-    // Browser context exists only in browser-run tests, not ordinary Storybook rendering.
-    const { page } = await import("@vitest/browser/context");
-    await page.viewport(1100, 900);
+    await resizeViewport(1100, 900);
     await canvasElement.ownerDocument.fonts.ready;
     const comparison = within(canvasElement).getByRole("region", { name: "Optional line legend comparison" });
     const plots = within(comparison);

@@ -4,6 +4,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { ContentBlock, Image } from "../index";
 import imageUrl from "../test/fixtures/content-block-image.svg";
+import { resizeViewport } from "../test/viewport";
 
 const meta = {
   title: "Components/ContentBlock/Image fit contract",
@@ -31,10 +32,7 @@ function PipelineImage() {
 }
 
 async function showViewport(size: { width: number; height: number }) {
-  // Vitest's browser context is unavailable in the ordinary Storybook runtime.
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(size.width, size.height);
-  await waitFor(() => expect([window.innerWidth, window.innerHeight]).toEqual([size.width, size.height]));
+  await resizeViewport(size.width, size.height);
 }
 
 async function expandImage(canvasElement: HTMLElement) {

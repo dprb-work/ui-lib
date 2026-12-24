@@ -5,6 +5,7 @@ import type {} from "@vitest/browser-playwright";
 import { ChartOutput } from "./ChartOutput";
 import { ChatPresentationProvider } from "./ChatPresentation";
 import { CodeBlock } from "./CodeBlock";
+import { resizeViewport } from "../../test/viewport";
 
 // The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
 const listboxWait = { timeout: 10_000 };
@@ -33,10 +34,7 @@ const excerptPath = "src/chat/content/CodeBlock.tsx";
 const navigate = fn();
 
 async function showViewport({ width, height }: { width: number; height: number }) {
-  // Browser APIs exist only in Vitest's browser runner, not Storybook's ordinary story runtime.
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(width, height);
-  await waitFor(() => expect([window.innerWidth, window.innerHeight]).toEqual([width, height]));
+  await resizeViewport(width, height);
 }
 
 function pagePoint({ x, y }: Point): Point {

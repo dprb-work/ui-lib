@@ -20,6 +20,7 @@ import paletteMeta, { Danger as dangerStory } from "./Palette.stories";
 import { PortalProvider } from "./portal-context";
 import statesMeta, { SharedControls as sharedControlsStory } from "./States.stories";
 import { SegmentedControl } from "./SegmentedControl";
+import { resizeViewport } from "../test/viewport";
 
 // The portaled listbox can mount after the 1 s default under the gate's parallel browser workers (load ~12).
 const listboxWait = { timeout: 10_000 };
@@ -251,10 +252,7 @@ async function settled(element: HTMLElement) {
 }
 
 async function browser(width = 390) {
-  // This platform module exists only in Vitest's browser runner, not Storybook's dev runtime.
-  const context = await import("@vitest/browser/context");
-  await context.page.viewport(width, 844);
-  return context;
+  return resizeViewport(width, 844);
 }
 
 async function keyboardFocus(element: HTMLElement) {
@@ -1796,7 +1794,7 @@ async function checkPaintedSwitches(canvasElement: HTMLElement, width: number) {
   await session.send("Emulation.setDeviceMetricsOverride", { ...unscaledHost, deviceScaleFactor: 1, mobile: false });
   try {
     // The runner fits its frame on viewport changes; reapply the width on the enlarged host.
-    await context.page.viewport(width, 844);
+    await resizeViewport(width, 844);
     const frame = topLevelRect({ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight });
     await expect(frame.width / window.innerWidth, "Painted measurement needs an unscaled test frame").toBe(1);
     await parkPointerOutsideFrame(session);

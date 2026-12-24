@@ -10,6 +10,7 @@ import colorPickerMeta, { Interactive } from "./ColorPicker.stories";
 import controlsMeta, { Buttons } from "./Controls.stories";
 import feedbackMeta, { Badges, ErrorStatus, Statuses } from "./Feedback.stories";
 import interactionsMeta, { TabbedContent } from "./Interactions.stories";
+import { resizeViewport } from "../test/viewport";
 
 const meta = {
   title: "Foundations/Subtraction contract",
@@ -27,10 +28,8 @@ function Themes({ children }: { children: ReactNode }) {
   ))}</>;
 }
 
-// Vitest's browser platform is unavailable in the ordinary Storybook runtime.
 async function scopes(canvasElement: HTMLElement) {
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(390, 844);
+  await resizeViewport(390, 844);
   return ["light", "dark"].map((theme) => within(canvasElement).getByRole("region", { name: `${theme} subtraction` }));
 }
 
@@ -257,9 +256,7 @@ export const ShippedTabsKeepTheirOwnFrameOnly: Story = {
 };
 
 async function expectPaletteHeader({ canvasElement }: { canvasElement: HTMLElement }) {
-  // Vitest's browser platform is unavailable in the ordinary Storybook runtime.
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(390, 844);
+  await resizeViewport(390, 844);
   const header = canvasElement.querySelector("header")!;
   const heading = within(header).getByRole("heading", { level: 1 });
   await expect(heading).toBeVisible();

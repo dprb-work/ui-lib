@@ -12,6 +12,7 @@ import {
   ComposerSubmitButton,
   ModelControls,
 } from "../composer";
+import { resizeViewport } from "../../test/viewport";
 
 // The portaled model listbox can mount after the 1 s default under the gate's parallel browser workers (load ~12).
 const listboxWait = { timeout: 10_000 };
@@ -128,8 +129,7 @@ const meta = {
   play: async ({ canvasElement, args, globals }) => {
     if (import.meta.env.MODE === "test") {
       // Vitest's browser-only context does not exist in ordinary Storybook.
-      const { page } = await import("@vitest/browser/context");
-      await page.viewport(args.width, 900);
+      await resizeViewport(args.width, 900);
     }
     const canvas = within(canvasElement);
     const root = canvasElement.ownerDocument.documentElement;

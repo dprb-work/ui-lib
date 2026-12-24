@@ -11,6 +11,7 @@ import { Button } from "./Button";
 import catalogMeta, { Code, Table } from "./ContentBlock.stories";
 import { IconButton } from "./IconButton";
 import { Dialog } from "./Interactions";
+import { resizeViewport } from "../test/viewport";
 
 // The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
 const listboxWait = { timeout: 10_000 };
@@ -50,9 +51,7 @@ async function browserContext() {
 }
 
 async function viewport(size = desktop) {
-  const { page } = await browserContext();
-  await page.viewport(size.width, size.height);
-  await waitFor(() => expect([innerWidth, innerHeight]).toEqual([size.width, size.height]));
+  await resizeViewport(size.width, size.height);
 }
 
 async function frames() {

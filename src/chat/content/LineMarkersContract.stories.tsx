@@ -4,6 +4,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { AssistantMarkdown } from "./AssistantMarkdown";
 import { ChartOutput } from "./ChartOutput";
+import { resizeViewport } from "../../test/viewport";
 
 type MarkerArgs = { surface: "chat" | "markdown"; singleton: boolean; markers: "omitted" | "true" | "false" };
 const points = [
@@ -41,9 +42,7 @@ const meta = {
     );
   },
   play: async ({ canvasElement, args }) => {
-    // Browser context does not exist when the story is rendered outside Vitest.
-    const { page } = await import("@vitest/browser/context");
-    await page.viewport(800, 700);
+    const { page } = await resizeViewport(800, 700);
     const scope = within(canvasElement).getByRole("region", { name: "Chat line marker contract" });
     const image = within(scope).getByRole("img", { name: `${title} chart` });
     if (!(image instanceof SVGSVGElement)) throw new Error("The chat line chart has no rendered SVG image");

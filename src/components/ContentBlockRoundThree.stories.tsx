@@ -7,6 +7,7 @@ import { ChartOutput } from "../chat/content/ChartOutput";
 import attachmentImageUrl from "../test/fixtures/content-block-image.svg?no-inline";
 import { inlineTableBlock } from "../test/table-region";
 import catalogMeta, { Chart, Code, Image, Table } from "./ContentBlock.stories";
+import { resizeViewport } from "../test/viewport";
 
 const CatalogChart = composeStory(Chart, catalogMeta);
 const CatalogCode = composeStory(Code, catalogMeta);
@@ -36,10 +37,7 @@ function AttachmentImage() {
 }
 
 async function viewport(size = desktop) {
-  // Browser context is unavailable when this story is opened outside Vitest.
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(size.width, size.height);
-  await waitFor(() => expect([innerWidth, innerHeight]).toEqual([size.width, size.height]));
+  await resizeViewport(size.width, size.height);
 }
 
 async function settled(element: Element) {

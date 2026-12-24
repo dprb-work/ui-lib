@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { Button } from "./Button";
 import { ColorPicker } from "./ColorPicker";
+
+const listboxWait = { timeout: 10_000 };
 
 const meta = {
   title: "Components/ColorPicker",
@@ -33,21 +35,37 @@ export const Interactive: Story = {
   render: () => <ColorPickerExample />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const hexInput = canvas.getByLabelText("Accent color hex value");
+    const body = within(canvasElement.ownerDocument.body);
+    const hexValue = canvas.getByRole("textbox", { name: "Accent color Hex value, click to copy" });
+    await expect(hexValue).toHaveValue("#4f46e5");
+    await expect(hexValue).toHaveAttribute("readonly");
 
-    await userEvent.clear(hexInput);
-    await userEvent.type(hexInput, "#123");
-    await expect(hexInput).toHaveAttribute("aria-invalid", "true");
+    const palette = within(canvas.getByRole("group", { name: "Accent color palette" }));
+    const teal = palette.getByRole("button", { name: "teal 600" });
+    await userEvent.click(teal);
+    await waitFor(() => expect(teal).toHaveAttribute("aria-pressed", "true"));
+    await expect((hexValue as HTMLInputElement).value).toMatch(/^#[0-9a-f]{6}$/);
+    await expect(hexValue).not.toHaveValue("#4f46e5");
 
-    await userEvent.clear(hexInput);
-    await userEvent.type(hexInput, "#123456");
-    await expect(hexInput).toHaveValue("#123456");
+    await userEvent.keyboard("{ArrowRight}");
+    const nextStep = palette.getByRole("button", { name: "teal 650" });
+    await expect(nextStep).toHaveFocus();
+    const tealHex = (hexValue as HTMLInputElement).value;
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(nextStep).toHaveAttribute("aria-pressed", "true"));
+    await expect(teal).toHaveAttribute("aria-pressed", "false");
+    await expect(hexValue).not.toHaveValue(tealHex);
 
+    await userEvent.click(canvas.getByRole("combobox", { name: "Accent color format" }));
+    await userEvent.click(await body.findByRole("option", { name: "RGB" }, listboxWait));
+    const rgbValue = canvas.getByRole("textbox", { name: "Accent color RGB value, click to copy" });
+    await expect((rgbValue as HTMLInputElement).value).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
 
     await userEvent.click(canvas.getByRole("button", { name: "Reset externally" }));
-    await expect(hexInput).toHaveValue("#0f766e");
+    await expect(rgbValue).toHaveValue("15 118 110");
 
-    await expect(canvas.getByLabelText("Locked color color well")).toBeDisabled();
-    await expect(canvas.getByLabelText("Locked color hex value")).toBeDisabled();
+    const locked = within(canvas.getByRole("group", { name: "Locked color palette" }));
+    await expect(locked.getByRole("button", { name: "red 500" })).toBeDisabled();
+    await expect(canvas.getByRole("textbox", { name: "Locked color Hex value, click to copy" })).toBeDisabled();
   },
 };

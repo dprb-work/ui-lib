@@ -4,7 +4,6 @@ import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
 import { Tabs } from "../../components/Interactions";
 import { TableBlock } from "../../components/DataTable";
 import { AttachmentViewer } from "./AttachmentViewer";
@@ -18,6 +17,7 @@ import { MathOutput } from "./MathOutput";
 import { safeHref } from "./chat-links";
 import { nodeText } from "./hast";
 import { katexOptions } from "./katex-options";
+import { useMath } from "./lazy-math";
 import { normalizeMdc } from "./normalize-mdc";
 import { remarkMdc } from "./remark-mdc";
 
@@ -229,6 +229,11 @@ function cellText(node: RootContent): string {
   return node.children.map(cellText).join("");
 }
 
+function hasClass(node: Element | undefined, name: string) {
+  const classes = node?.properties.className;
+  return Array.isArray(classes) && classes.includes(name);
+}
+
 function MarkdownTable({ children }: { children?: ReactNode }) {
   const [headers, ...rows] = elements(children).flatMap((group) =>
     elements(group.props.children).map((row) =>
@@ -288,6 +293,9 @@ const components: Components = {
           {children}
         </pre>
       );
+    // Only reached before KaTeX loads: rehype-katex otherwise replaces math nodes.
+    if (hasClass(code, "math-display"))
+      return <div className="overflow-x-auto">{nodeText(code)}</div>;
     const languageClass = Array.isArray(code.properties.className)
       ? code.properties.className.find(
           (value) => typeof value === "string" && value.startsWith("language-"),
@@ -312,11 +320,14 @@ const components: Components = {
       />
     );
   },
-  code: ({ children }) => (
-    <code className="rounded bg-ui-muted px-1 py-0.5 font-mono text-[.875em]">
-      {children}
-    </code>
-  ),
+  code: ({ node, children }) =>
+    hasClass(node, "math-inline") ? (
+      <span>{children}</span>
+    ) : (
+      <code className="rounded bg-ui-muted px-1 py-0.5 font-mono text-[.875em]">
+        {children}
+      </code>
+    ),
   h1: ({ children }) => (
     <h1 className="text-xl font-semibold tracking-tight">{children}</h1>
   ),
@@ -341,18 +352,20 @@ const components: Components = {
 };
 
 export function AssistantMarkdown({ content }: { content: string }) {
+  // remark-math syntax always contains `$`; content without it never fetches KaTeX.
+  const math = useMath(content.includes("$"));
   // Re-parsing identical content replaces table rows and resets the current page.
   const body = useMemo(() => (
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}
-        rehypePlugins={[[rehypeKatex, katexOptions]]}
+        rehypePlugins={math ? [[math.rehypeKatex, katexOptions]] : []}
         components={components}
         skipHtml
         urlTransform={(value) => safeHref(value) ?? ""}
       >
         {normalizeMdc(content)}
       </Markdown>
-  ), [content]);
+  ), [content, math]);
   return (
     <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
       {body}

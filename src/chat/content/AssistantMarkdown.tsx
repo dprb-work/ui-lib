@@ -293,9 +293,9 @@ const components: Components = {
           {children}
         </pre>
       );
-    // Only reached before KaTeX loads: rehype-katex otherwise replaces math nodes.
-    if (hasClass(code, "math-display"))
-      return <div className="overflow-x-auto">{nodeText(code)}</div>;
+    // Only reached before KaTeX loads: rehype-katex otherwise replaces `$$` and ```math blocks.
+    if (hasClass(code, "language-math"))
+      return <div className="overflow-x-auto">{nodeText(code).replace(/\n$/, "")}</div>;
     const languageClass = Array.isArray(code.properties.className)
       ? code.properties.className.find(
           (value) => typeof value === "string" && value.startsWith("language-"),
@@ -351,9 +351,11 @@ const components: Components = {
   hr: () => <hr className="border-ui-border" />,
 };
 
+// rehype-katex renders remark-math's `$` syntax and fenced ```math blocks; content with neither never fetches KaTeX.
+const mathSyntax = /\$|^\s*(?:`{3,}|~{3,})\s*math\b/m;
+
 export function AssistantMarkdown({ content }: { content: string }) {
-  // remark-math syntax always contains `$`; content without it never fetches KaTeX.
-  const math = useMath(content.includes("$"));
+  const math = useMath(mathSyntax.test(content));
   // Re-parsing identical content replaces table rows and resets the current page.
   const body = useMemo(() => (
       <Markdown

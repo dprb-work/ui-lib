@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type Katex from "katex";
 import type RehypeKatex from "rehype-katex";
 
-export type MathRenderers = { katex: typeof Katex; rehypeKatex: typeof RehypeKatex };
+type MathRenderers = { katex: typeof Katex; rehypeKatex: typeof RehypeKatex };
 
 // One fetch per session; later mounts start from the loaded value and never show the TeX fallback.
 let loading: Promise<MathRenderers> | undefined;

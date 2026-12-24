@@ -78,7 +78,7 @@ export function Tabs({
           value={tab.value}
           forceMount={forceMount || undefined}
           className={cn(
-            "outline-hidden -outline-offset-2 data-[state=inactive]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)]",
+            "outline-hidden -outline-offset-2 data-[state=inactive]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
             panelClassName,
           )}
           data-tab-label={typeof tab.label === "string" ? tab.label : undefined}
@@ -111,7 +111,7 @@ export type TooltipProviderProps = ComponentPropsWithoutRef<typeof RadixTooltip.
 export function TooltipProvider({
   children,
   side = "bottom",
-  sideOffset = 7,
+  sideOffset = 4,
   collisionPadding = 8,
   className,
   delayDuration = 500,
@@ -159,7 +159,7 @@ export function Tooltip({
         <RadixTooltip.Content
           className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}
           side={side ?? defaults?.side ?? "bottom"}
-          sideOffset={defaults?.sideOffset ?? 7}
+          sideOffset={defaults?.sideOffset ?? 4}
           collisionPadding={defaults?.collisionPadding ?? 8}
         >
           {label}
@@ -224,7 +224,7 @@ export function Dialog({
             restoringFocus = false;
           }}
           className={cn(
-            !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
+            !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-ui-border bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
             contentClassName,
           )}
           aria-describedby={undefined}
@@ -302,7 +302,7 @@ export function CopyButton({
       ref={ref}
       type="button"
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
+        "relative inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] transition-colors enabled:hover:bg-ui-hover-fill enabled:hover:text-ui-foreground enabled:active:bg-ui-press-fill focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:-inset-[5px] focus-visible:after:rounded-[calc(var(--radius-md)+4px)] focus-visible:after:border-2 focus-visible:after:border-[color-mix(in_oklab,var(--color-ui-muted-foreground)_55%,var(--color-ui-foreground))] focus-visible:after:content-[''] disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       aria-label={accessibleLabel}

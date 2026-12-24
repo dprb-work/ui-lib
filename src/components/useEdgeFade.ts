@@ -9,7 +9,8 @@ const overlayScrollbarPx = 12;
  * Keeps the custom properties that `.ui-edge-fade-x` and `.ui-edge-fade-y` read current: which edges have content
  * scrolled out of view along `axis`, and the scrollbar sizes the fade must leave visible.
  *
- * `content` re-measures when content changes without resizing a child, such as a textarea's value.
+ * Typing re-measures a field. `content` re-measures when content changes some other way without resizing a child,
+ * such as a controlled textarea's value set from code.
  */
 export function useEdgeFade(ref: RefObject<HTMLElement | null>, axis: EdgeFadeAxis, content?: unknown) {
   useEffect(() => {
@@ -23,9 +24,12 @@ export function useEdgeFade(ref: RefObject<HTMLElement | null>, axis: EdgeFadeAx
     const observer = new ResizeObserver(resize);
     observer.observe(element);
     for (const child of element.children) observer.observe(child);
+    element.addEventListener("input", scroll);
     element.addEventListener("scroll", scroll, { passive: true });
+    resize();
     return () => {
       observer.disconnect();
+      element.removeEventListener("input", scroll);
       element.removeEventListener("scroll", scroll);
     };
   }, [ref, axis]);

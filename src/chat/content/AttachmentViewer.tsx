@@ -52,7 +52,7 @@ export function AttachmentViewer({
     safeAttachmentHref && isSameOrigin(safeAttachmentHref)
       ? safeAttachmentHref
       : undefined;
-  const externalImageTarget = safeAttachmentHref && !localAttachmentHref ? linkTarget(safeAttachmentHref) : undefined;
+  const externalImageTarget = safeAttachmentHref ? linkTarget(safeAttachmentHref) : undefined;
   const trustedImageHref =
     attachment.trustedImageHref && isTrustedBlobUrl(attachment.trustedImageHref)
       ? attachment.trustedImageHref

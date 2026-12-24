@@ -21,8 +21,10 @@ export type SegmentedControlProps<Value extends string = string> = {
 export const selectionTrack =
   "relative isolate inline-grid min-w-0 grid-flow-col auto-cols-fr rounded-md border border-ui-border bg-ui-muted";
 
+// The hover fill is a plain `hover:bg-*` so a caller's `hover:bg-*` replaces it through tailwind-merge.
+// Selected and disabled triggers make that fill transparent through its inputs instead of a stronger variant.
 export const selectionTrigger =
-  "relative z-10 inline-flex h-8 min-w-0 items-center justify-center gap-ui-icon-text rounded-[calc(var(--radius-md)-1px)] px-3 text-xs leading-tight font-semibold wrap-anywhere text-ui-muted-foreground outline-hidden [--ui-control-fill:var(--color-ui-muted)] [--ui-feedback-tint:var(--color-ui-foreground)] focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)] disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:text-ui-accent aria-selected:text-ui-accent aria-[pressed=false]:enabled:hover:bg-ui-hover-fill aria-[pressed=false]:enabled:hover:text-ui-foreground aria-[selected=false]:enabled:hover:bg-ui-hover-fill aria-[selected=false]:enabled:hover:text-ui-foreground [&_svg]:size-3.5 [&_svg]:shrink-0";
+  "relative z-10 inline-flex h-8 min-w-0 items-center justify-center gap-ui-icon-text rounded-[calc(var(--radius-md)-1px)] px-3 text-xs leading-tight font-semibold wrap-anywhere text-ui-muted-foreground outline-hidden [--ui-control-fill:var(--color-ui-muted)] [--ui-feedback-tint:var(--color-ui-foreground)] hover:bg-ui-hover-fill focus-visible:shadow-[inset_0_0_0_1px_var(--color-ui-muted-foreground)] disabled:cursor-not-allowed disabled:opacity-50 disabled:[--ui-control-fill:transparent] disabled:[--ui-feedback-tint:transparent] aria-pressed:text-ui-accent aria-pressed:[--ui-control-fill:transparent] aria-pressed:[--ui-feedback-tint:transparent] aria-selected:text-ui-accent aria-selected:[--ui-control-fill:transparent] aria-selected:[--ui-feedback-tint:transparent] aria-[pressed=false]:enabled:hover:text-ui-foreground aria-[selected=false]:enabled:hover:text-ui-foreground [&_svg]:size-3.5 [&_svg]:shrink-0";
 
 type SelectionIndicatorProps = {
   options: readonly { value: string }[];

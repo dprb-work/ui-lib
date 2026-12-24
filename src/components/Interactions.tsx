@@ -78,7 +78,7 @@ export function Tabs({
           value={tab.value}
           forceMount={forceMount || undefined}
           className={cn(
-            "outline-hidden -outline-offset-2 data-[state=inactive]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-accent-link)]",
+            "outline-hidden -outline-offset-2 data-[state=inactive]:hidden focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)]",
             panelClassName,
           )}
           data-tab-label={typeof tab.label === "string" ? tab.label : undefined}
@@ -302,7 +302,7 @@ export function CopyButton({
       ref={ref}
       type="button"
       className={cn(
-        "relative inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] transition-colors enabled:hover:bg-ui-hover-fill enabled:hover:text-ui-foreground enabled:active:bg-ui-press-fill focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:-inset-[5px] focus-visible:after:rounded-[calc(var(--radius-md)+4px)] focus-visible:after:border-2 focus-visible:after:border-[color-mix(in_oklab,var(--color-ui-muted-foreground)_55%,var(--color-ui-foreground))] focus-visible:after:content-[''] disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] transition-colors enabled:hover:bg-ui-hover-fill enabled:hover:text-ui-foreground enabled:active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       aria-label={accessibleLabel}

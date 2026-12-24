@@ -28,7 +28,7 @@ export function Switch({ label, className, tooltip, ref, ...switchProps }: Switc
       ref={ref}
       aria-label={label}
       className={cn(
-        "relative h-5 w-9 shrink-0 rounded-full bg-ui-border outline-hidden [--ui-control-fill:var(--color-ui-border)] [--ui-feedback-tint:var(--color-ui-foreground)] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:-inset-1 focus-visible:after:rounded-full focus-visible:after:border-2 focus-visible:after:border-ui-focus focus-visible:after:content-[''] data-[state=checked]:bg-ui-accent data-[state=checked]:hover:bg-ui-accent-hover data-[state=checked]:active:bg-ui-accent-press-fill dark:data-[state=checked]:bg-ui-primary dark:data-[state=checked]:hover:bg-ui-primary-hover dark:data-[state=checked]:active:bg-ui-primary-press disabled:cursor-not-allowed disabled:opacity-50",
+        "relative h-5 w-9 shrink-0 rounded-full bg-ui-border outline-hidden -outline-offset-2 [--ui-control-fill:var(--color-ui-border)] [--ui-feedback-tint:var(--color-ui-foreground)] transition-colors enabled:hover:bg-ui-hover-fill enabled:active:bg-ui-press-fill focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-foreground)] data-[state=checked]:bg-ui-accent data-[state=checked]:hover:bg-ui-accent-hover data-[state=checked]:active:bg-ui-accent-press-fill data-[state=checked]:focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-on-accent)] disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
     >

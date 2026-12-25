@@ -48,6 +48,7 @@ export function ComposerFrame({
         }}
       >
         {children}
+        <hr className="composer-divider" />
         {footer ?? (
           <div className="composer-actions">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

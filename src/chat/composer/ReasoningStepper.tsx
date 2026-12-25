@@ -1,0 +1,69 @@
+import { Minus, Plus } from "lucide-react";
+import { useState } from "react";
+
+import { cn } from "../../cn";
+import { IconButton } from "../../components/IconButton";
+
+export type ReasoningStepperProps = {
+  value: string;
+  // Ordered from least to most reasoning; each model brings its own list.
+  values: readonly string[];
+  onChange: (value: string) => void | Promise<void>;
+  disabled?: boolean;
+  className?: string;
+};
+
+function levelLabel(level: string) {
+  return level === "xhigh" ? "Extra high" : level.charAt(0).toUpperCase() + level.slice(1);
+}
+
+export function ReasoningStepper({ value, values, onChange, disabled, className }: ReasoningStepperProps) {
+  // Shows the requested level while an asynchronous change is still being applied.
+  const [pending, setPending] = useState<string | null>(null);
+  const shown = pending ?? value;
+  const index = values.indexOf(shown);
+  const label = index >= 0 ? levelLabel(shown) : "Default";
+
+  async function step(by: -1 | 1) {
+    const next = values[Math.min(Math.max(index + by, 0), values.length - 1)];
+    if (next === undefined || next === shown) return;
+    setPending(next);
+    try {
+      await onChange(next);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <div role="group" aria-label={`Reasoning: ${label}`} className={cn("flex shrink-0 items-center", className)}>
+      <IconButton
+        label="Less reasoning"
+        size="small"
+        disabled={disabled || index <= 0}
+        onClick={() => void step(-1)}
+      >
+        <Minus aria-hidden="true" />
+      </IconButton>
+      {/* A rising meter with one bar per step above the lowest level, so the lowest level (such as off) lights none. */}
+      <span aria-hidden="true" title={`Reasoning: ${label}`} className={cn("flex h-4 items-end gap-0.5 px-1", disabled && "opacity-50")}>
+        {values.slice(1).map((level, step) => (
+          <span
+            key={level}
+            className={cn("w-1.5 rounded-[1px]", step < index ? "bg-ui-foreground" : "bg-ui-muted-foreground/30")}
+            style={{ height: `${30 + (values.length > 2 ? (step / (values.length - 2)) * 70 : 70)}%` }}
+          />
+        ))}
+      </span>
+      <span role="status" className="sr-only">{label}</span>
+      <IconButton
+        label="More reasoning"
+        size="small"
+        disabled={disabled || index < 0 || index >= values.length - 1}
+        onClick={() => void step(1)}
+      >
+        <Plus aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+}

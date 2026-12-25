@@ -202,8 +202,14 @@ export function ChatTranscript<T extends { id: string; role: string }>({
       scroll.current = null;
       return;
     }
+    // A reader scroll can land between a scroll event and this frame; it ends following before the chase writes over it.
+    if (readerMovedUp(element)) {
+      setFollow(false);
+      scroll.current = null;
+      return;
+    }
     const target = element.scrollHeight - element.clientHeight;
-    // The browser clamps scrollTop when content shrinks; continue from where the viewport really is.
+    // A clamp or a reader scroll down; continue from where the viewport really is.
     if (Math.abs(element.scrollTop - motion.position) > positionTolerance)
       motion.position = element.scrollTop;
     // A frame's timestamp is when the frame began, which can precede the performance.now() an animation started at;
@@ -316,17 +322,26 @@ export function ChatTranscript<T extends { id: string; role: string }>({
   // Every scroll is the reader's (wheel, touch, keys, a focus move, find in page, an anchor, a scrollbar drag) except
   // the transcript's own, which lands on the known position, and a clamp, which the browser applies when the content
   // or the viewport shrinks and which always lands on the bottom. Scroll anchoring is off (overflow-anchor: none), so
-  // content changing size above the viewport never moves scrollTop. Any upward scroll by the reader ends following at
-  // once; scrolling back near the bottom, or a clamp onto it, resumes following.
+  // content changing size above the viewport never moves scrollTop.
+  function isClamped(element: HTMLDivElement) {
+    return element.scrollTop >= element.scrollHeight - element.clientHeight - positionTolerance;
+  }
+
+  function readerMovedUp(element: HTMLDivElement) {
+    return !isClamped(element) && element.scrollTop < knownTop.current - positionTolerance;
+  }
+
+  // Any upward scroll by the reader ends following at once; scrolling down to near the bottom, or a clamp onto it,
+  // resumes following.
   function handleScroll(element: HTMLDivElement) {
     const top = element.scrollTop;
-    const clamped =
-      top >= element.scrollHeight - element.clientHeight - positionTolerance;
-    const readerUpward = !clamped && top < knownTop.current - positionTolerance;
+    const upward = readerMovedUp(element);
+    const resumable =
+      (isClamped(element) || top > knownTop.current + positionTolerance) && isAtBottom(element);
     knownTop.current = top;
     if (follow.current) {
-      if (readerUpward) setFollow(false);
-    } else if (!readerUpward && isAtBottom(element)) {
+      if (upward) setFollow(false);
+    } else if (resumable) {
       setFollow(true);
     }
   }
@@ -345,12 +360,15 @@ export function ChatTranscript<T extends { id: string; role: string }>({
 
   // The chase sets scrollTop every frame, which cancels the browser's animated keyboard scroll before its first step,
   // so a key that scrolls up ends following before its scroll starts. A control that handles the key prevents its
-  // default, and a text field keeps the key for its caret.
+  // default, a text field keeps the key for its caret, and Space on a control activates it instead of scrolling.
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const scrollsUp =
+      upwardScrollKeys[event.key] ||
+      (event.key === " " && event.shiftKey && event.target === event.currentTarget);
     if (
       !follow.current ||
       event.defaultPrevented ||
-      !upwardScrollKeys[event.key] ||
+      !scrollsUp ||
       event.currentTarget.scrollTop <= positionTolerance
     )
       return;

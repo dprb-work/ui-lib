@@ -1,7 +1,8 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { Chart as RenderedChart } from "chart.js";
-import { expect, waitFor } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
+import { useState } from "react";
 
 import {
   CartesianChart,
@@ -12,10 +13,12 @@ import {
   type ChartSeries,
   type PlotRecord,
 } from "../charts";
+import { Button } from "./Button";
 
 type Point = { x: number; y: number };
 type Marks = { x: number; highest: number; lowest: number };
 type ClearTrigger = "leave" | "escape" | "scroll" | "resize";
+type SourceChange = "series" | "compact" | "container";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const responseTime: ChartSeries[] = [
@@ -26,6 +29,10 @@ const buildMinutes: PlotRecord[] = [34, 41, 38, 52, 47, 12, 9].map((value, index
 const buildStages: ChartSeries[] = [
   { id: "tests", label: "Tests", values: [18, 22, 20, 27, 24, 7, 5] },
   { id: "packaging", label: "Packaging", values: [9, 11, 10, 14, 12, 3, 2] },
+];
+const lastWeekResponseTime: ChartSeries[] = [
+  { id: "api", label: "API", values: [176, 188, 199, 207, 231, 160, 147] },
+  { id: "worker", label: "Worker", values: [61, 66, 70, 73, 80, 55, 50] },
 ];
 const buildDurations: PlotRecord[] = [
   6.2, 7.1, 7.8, 8.4, 8.9, 9.3, 9.6, 10.1, 10.4, 10.8, 11.2, 11.5,
@@ -439,6 +446,27 @@ export const ReadoutFlipsBelowNearTop: Story = {
   },
 };
 
+async function expectClearedWhileStill(cause: string) {
+  await waitFor(() => expect(readouts(), `${cause} removes the readout`).toHaveLength(0));
+  const moves: Event[] = [];
+  const record = (event: Event) => moves.push(event);
+  window.addEventListener("mousemove", record, { capture: true });
+  try {
+    await frames(stillFrames);
+  } finally {
+    window.removeEventListener("mousemove", record, { capture: true });
+  }
+  await expect(moves, "the browser dispatched no pointer move while the pointer was still").toHaveLength(0);
+  await expect(readouts(), `the readout does not reappear after ${cause} while the pointer is still`).toHaveLength(0);
+}
+
+async function pressWithKeyboard(button: HTMLElement) {
+  // Trusted keyboard input exists only in Vitest's browser runner; the pointer stays where it is.
+  const { userEvent: browserUser } = await import("@vitest/browser/context");
+  button.focus();
+  await browserUser.keyboard("{Enter}");
+}
+
 async function clear(trigger: ClearTrigger) {
   // Browser input and viewport control exist only in Vitest's browser runner.
   const { userEvent: browserUser } = await import("@vitest/browser/context");
@@ -469,17 +497,7 @@ export const ClearsOnPointerLeave: StoryObj<Meta<{ trigger: ClearTrigger }>> = {
     await clear(args.trigger);
 
     // THEN it is removed and stays removed while the pointer is still
-    await waitFor(() => expect(readouts(), `${args.trigger} removes the readout`).toHaveLength(0));
-    const moves: Event[] = [];
-    const record = (event: Event) => moves.push(event);
-    window.addEventListener("mousemove", record, { capture: true });
-    try {
-      await frames(stillFrames);
-    } finally {
-      window.removeEventListener("mousemove", record, { capture: true });
-    }
-    await expect(moves, "the browser dispatched no pointer move while the pointer was still").toHaveLength(0);
-    await expect(readouts(), "the readout does not reappear while the pointer is still").toHaveLength(0);
+    await expectClearedWhileStill(args.trigger);
 
     // WHEN a fresh pointer move reaches the chart, THEN exactly one readout returns
     await readoutAfterMove(pointAt(host, thursday, 4));
@@ -489,6 +507,90 @@ export const ClearsOnPointerLeave: StoryObj<Meta<{ trigger: ClearTrigger }>> = {
 export const ClearsOnEscape: typeof ClearsOnPointerLeave = { ...ClearsOnPointerLeave, args: { trigger: "escape" } };
 export const ClearsOnPageScroll: typeof ClearsOnPointerLeave = { ...ClearsOnPointerLeave, args: { trigger: "scroll" } };
 export const ClearsOnWindowResize: typeof ClearsOnPointerLeave = { ...ClearsOnPointerLeave, args: { trigger: "resize" } };
+
+export const ClearsOnViewSwitch: Story = {
+  ...ResponseTimeByWeekday,
+  tags: browserOnly,
+  play: async ({ canvasElement }) => {
+    // GIVEN a readout for Thursday on the mounted graph view
+    await showViewport(desktop);
+    await readoutAfterMove(pointAt(chartHost(canvasElement), 3));
+
+    // WHEN the keyboard switches to the values view while the pointer stays where the plot was
+    await pressWithKeyboard(within(canvasElement).getByRole("button", { name: "Show values" }));
+
+    // THEN the values table shows with no readout over it
+    await expectClearedWhileStill("switching to the values view");
+    await expect(within(canvasElement).getByRole("table")).toBeVisible();
+  },
+};
+
+function AdjustableResponseTime() {
+  const [lastWeek, setLastWeek] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  return (
+    <section className="grid gap-3 p-4">
+      <div className="flex gap-2">
+        <Button onClick={() => setLastWeek((value) => !value)}>Show last week</Button>
+        <Button onClick={() => setCompact((value) => !value)}>Compact view</Button>
+        <Button onClick={() => setNarrow((value) => !value)}>Narrow panel</Button>
+      </div>
+      <div className={narrow ? "h-72 w-[32rem]" : "h-72 w-[48rem]"}>
+        <MultiSeriesLinePlot
+          compact={compact}
+          className="h-full"
+          plotClassName="h-full"
+          labels={weekdays}
+          series={lastWeek ? lastWeekResponseTime : responseTime}
+          xLabel="Day"
+          yLabel="Response time"
+          unit="ms"
+          min={0}
+          max={300}
+          showLegend={false}
+          ariaLabel="Median response time of the API and the worker per weekday"
+        />
+      </div>
+    </section>
+  );
+}
+
+const sourceControls: Record<SourceChange, string> = {
+  series: "Show last week",
+  compact: "Compact view",
+  container: "Narrow panel",
+};
+
+export const ClearsOnSeriesChange: StoryObj<Meta<{ change: SourceChange }>> = {
+  tags: browserOnly,
+  parameters: { layout: "fullscreen" },
+  args: { change: "series" },
+  render: () => <AdjustableResponseTime />,
+  play: async ({ canvasElement, args }) => {
+    // GIVEN a readout for Thursday
+    await showViewport(desktop);
+    const host = chartHost(canvasElement);
+    const thursday = 3;
+    await readoutAfterMove(pointAt(host, thursday));
+
+    // WHEN the keyboard changes the chart's data, density or container width while the pointer stays still
+    await pressWithKeyboard(within(canvasElement).getByRole("button", { name: sourceControls[args.change] }));
+
+    // THEN it is removed and stays removed until a fresh pointer move
+    await expectClearedWhileStill(`the ${args.change} change`);
+    if (args.change === "compact") {
+      await pointerTo(pointAt(host, thursday, 4));
+      await frames(presentWithinFrames);
+      await expect(readouts(), "the compact plot stays quiet after a fresh pointer move").toHaveLength(0);
+    } else {
+      await readoutAfterMove(pointAt(host, thursday, 4));
+    }
+  },
+};
+
+export const ClearsOnCompactToggle: typeof ClearsOnSeriesChange = { ...ClearsOnSeriesChange, args: { change: "compact" } };
+export const ClearsOnContainerResize: typeof ClearsOnSeriesChange = { ...ClearsOnSeriesChange, args: { change: "container" } };
 
 export const CompactSparklinesShowNoReadout: Story = {
   tags: browserOnly,

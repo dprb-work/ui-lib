@@ -523,6 +523,8 @@ async function instant(canvasElement: HTMLElement, reduced: boolean) {
   const descriptor = Object.getOwnPropertyDescriptor(document, "startViewTransition");
   if (!reduced) Object.defineProperty(document, "startViewTransition", { configurable: true, value: undefined });
   try {
+    // A view transition from the previous story can still be finishing on the shared document; it is not this block's.
+    await waitFor(() => expect(movingAnimations(), "no movement left over from an earlier story").toHaveLength(0));
     const initial = pageState();
     const inline = pose(within(canvasElement).getByRole("region"));
     const dialog = await expand(canvasElement);

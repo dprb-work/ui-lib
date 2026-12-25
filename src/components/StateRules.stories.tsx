@@ -8,7 +8,7 @@ import type {} from "@vitest/browser-playwright";
 import { ComposerFrame } from "../chat/composer/ComposerFrame";
 import { ComposerInput } from "../chat/composer/ComposerInput";
 import { ComposerSubmitButton } from "../chat/composer/ComposerSubmitButton";
-import { ReasoningSlider } from "../chat/composer/ReasoningSlider";
+import { ReasoningStepper } from "../chat/composer/ReasoningStepper";
 import { Checkbox, Switch } from "./BinaryControls";
 import { Button } from "./Button";
 import { ColorPicker } from "./ColorPicker";
@@ -1057,7 +1057,7 @@ function ReasoningFocusProbe({ theme }: { theme: Theme }) {
   return (
     <section data-theme={theme} aria-label={`${theme} reasoning focus`} className="grid w-[390px] max-w-full gap-4 bg-ui-background p-4 text-sm text-ui-foreground">
       <button type="button" data-testid="reasoning-parking">Interaction start</button>
-      <ReasoningSlider value={value} values={["low", "medium", "high"]} onChange={setValue} />
+      <ReasoningStepper value={value} values={["low", "medium", "high"]} onChange={setValue} />
       <p role="status">Committed: {value}</p>
     </section>
   );

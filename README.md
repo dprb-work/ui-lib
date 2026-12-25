@@ -12,7 +12,7 @@ The base entry point contains controls and interaction primitives:
 - `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `Combobox`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
-- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
+- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `Skeleton`, `SkeletonText`, `SkeletonRegion`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
@@ -326,7 +326,10 @@ omit it or use `markers="false"` for the default:
 ```
 
 The marker setting does not change bar charts or the exact values table.
-Use `StatusMessage` for icon-plus-text status feedback. `StatusPanel` owns the gap between its
+Use `StatusMessage` for icon-plus-text status feedback. Pass
+`kind="note" | "important" | "warning" | "caution"` for that kind's icon in its
+role color; these are the callout kinds Reporter uses. Pass `icon` instead for
+any other marker, or together with `kind` to replace the kind's icon. `StatusPanel` owns the gap between its
 optional icon and title, and input error messages own their decorative error
 icon. These components use the shared `--spacing-ui-icon-text` theme token through
 `gap-ui-icon-text`; callers provide content and do not add a second gap or a literal space.
@@ -422,6 +425,11 @@ padding belongs to the component; page gutters and safe areas belong to the
 consumer's container. A component must not add external top/bottom spacing to
 separate itself from its neighbors.
 
+Space shows grouping. Padding and plain gaps between elements follow 4px steps,
+usually 8px. A separator glyph such as `·` or `/` already marks the break, so it
+takes 6px on each side; 8px plus the glyph's own width pulls the related items
+apart.
+
 Keep navigation, domain models, workflow policy and dense technical grids in the
 product. Local density must not shrink the library's phone-facing defaults.
 Root semantic-variable overrides and point-of-use classes follow the same
@@ -460,15 +468,15 @@ their border. Their background and text keep the valid field's paint.
 Pass `error` to show an explanation, or only `aria-invalid`
 (`invalid` on `SelectInput`) when the application shows no message.
 
-Open option lists (`SelectInput` and `Combobox`) inset their options by 4px and
+Open option lists (`SelectInput` and `Combobox`) inset their options by 4px (2px in the lighter line menu) and
 round them. The option under the pointer or keyboard takes a neutral highlight,
 not the accent. Selection keeps accent text rather than painting a second
 highlight.
 
 In forced-colors mode, `Switch` uses a system-color thumb while its track and
-focus remain system-adjusted. `ColorSelector` preserves authored data-color
-paint and the contrasting inside focus edge only on each swatch; the picker
-still follows forced colors.
+focus remain system-adjusted. `ColorSelector` slots and `ColorPicker` palette
+swatches keep their authored paint, and each slot keeps its contrasting inside
+focus edge; the rest of the picker follows forced colors.
 
 Compose wrapped text with `CopyButton` when a value needs a copy action.
 
@@ -548,13 +556,18 @@ column to protect text. Sorting shows a chevron only on the sorted column;
 column rules distinguish cells without horizontal row rules.
 
 `ColorPicker` is controlled by `value` and `onValueChange` using opaque
-`#rrggbb` strings. Its first line shows the `label`, a format choice (Hex, RGB,
-HSL or OKLCH) and one editable value field in that format. Below it, a single
-swatch is the native color input, so clicking it opens the browser's color
-picker, followed by RGB sliders. Invalid drafts stay in the field without
-changing the selected color. Supply `label` for the controls' accessible names.
-Compose it with `Popover` when selection should open on click; the consumer owns
-persistence.
+`#rrggbb` strings. It picks from a fixed palette of 494 swatches: one row for
+each of the 26 ramps in `src/palette.css`, one swatch per step from 50 to 950.
+Arrow keys move between swatches, and choosing one reports the hex value the
+browser painted for it. Below the palette, a format choice (Hex, RGB, HSL or
+OKLCH) and a read-only value show the color in that format. Clicking the value,
+or pressing Enter on it, copies it and announces the result. The picker takes
+no typed color. `label` is not shown: it names the picker's fieldset through
+`aria-label` and prefixes the names of the palette, format choice and value.
+This layout suits a picker that opens upward from its trigger. Set `mirrored`
+when it opens downward: the value row moves above the palette, next to the
+trigger, and the format menu opens downward. Compose it with `Popover` when
+selection should open on click; the consumer owns persistence.
 
 `ColorSelector` composes `Popover`, `ColorPicker`, and the shared `Tooltip` into
 a controlled row of opaque `#rrggbb` color slots. Its public API is
@@ -562,7 +575,9 @@ a controlled row of opaque `#rrggbb` color slots. Its public API is
 `disabled`, and `className`. Slot buttons are named `${label} ${index + 1}`
 (or `Color ${index + 1}` when no label is supplied), have 24px hit areas, and
 open their picker with click, Enter, or Space. Escape closes the picker and
-returns focus to its slot. The open slot is expanded, not selected.
+returns focus to its slot. The open slot is expanded, not selected. The
+selector sets the picker's `mirrored` whenever its popover opens on any side
+other than above the slot.
 Consumers may bind swatch presentation to existing CSS tokens with
 `--ui-color-selector-1`, `--ui-color-selector-2`, and so on at the group.
 The controlled hex values still supply the picker; the optional CSS slots let
@@ -580,6 +595,17 @@ content never joins the page's own layout, and the one opened last stacks on top
 `DocumentFragment` container instead. Put it around a rendered subtree that must
 stay inside a shadow root or another host boundary. For one `PopoverContent`,
 its `portalContainer` prop takes precedence over either container.
+
+`Skeleton` is a placeholder block for content that is still loading; pass its
+shape in `className` (`h-4 w-32`, `size-8 rounded-full`). `SkeletonText` draws
+`lines` text lines (default 3, the last one shorter), each one line box tall at
+the inherited font size and line height, so put it where the text will go.
+`SkeletonRegion` wraps the loading region: it sets `aria-busy` while `loading`,
+shows `skeleton` only after `delayMs` (default 200), announces `label` through a
+visually hidden status while the skeleton shows, and renders `children` the
+moment loading ends. `useSkeletonDelay(loading, delayMs)` is the same delay for
+a region you build yourself. Skeletons pulse in opacity and stand still under
+reduced motion.
 
 ### Chat presentation
 
@@ -711,6 +737,8 @@ the batch. The command neither compares nor publishes captures.
 `TextInput` accepts native input props and forwards its `ref` to the input. Its `type` accepts `"text"` or `"search"`. Search inputs retain native search semantics without an added search icon. They share the line or box appearance, focus, disabled and invalid-input treatment. Consumers own accessible labels, query state, routing and page layout.
 
 `SelectInput` owns select behavior through Radix: pass an accessible `label`, `options` with `{ value, label, disabled? }`, and controlled `value` with `onValueChange`, or `defaultValue`. It supports `name`, `required`, `disabled`, and `density="standard" | "compact"`. Use `appearance="line"` inside running text or dense rows; it renders an inline wrapper aligned to the text baseline. Use the default `box` in forms and for standalone selects.
+
+Set `fitOptions` to size the trigger to its longest option, so choosing another option never moves what sits beside it. `menuSide="top" | "bottom"` (default `bottom`) sets the side the menu opens on; the menu flips only when that side has no room.
 
 `NativeSelect` is removed. Migrate native `option` children to `SelectInput`
 `options` and replace `onChange(event)` with `onValueChange(value)`. Put parent

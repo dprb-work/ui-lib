@@ -11,13 +11,12 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
-  useEffect,
   useRef,
-  useState,
 } from "react";
 
 import { cn } from "../cn";
 import { SelectionIndicator, selectionTrack, selectionTrigger } from "./SegmentedControl";
+import { useClipboard } from "./useClipboard";
 import { tooltipSurfaceClassName } from "./tooltipStyles";
 import { usePortalContainer } from "./portal-context";
 
@@ -111,7 +110,7 @@ export type TooltipProviderProps = ComponentPropsWithoutRef<typeof RadixTooltip.
 export function TooltipProvider({
   children,
   side = "bottom",
-  sideOffset = 7,
+  sideOffset = 4,
   collisionPadding = 8,
   className,
   delayDuration = 500,
@@ -159,7 +158,7 @@ export function Tooltip({
         <RadixTooltip.Content
           className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}
           side={side ?? defaults?.side ?? "bottom"}
-          sideOffset={defaults?.sideOffset ?? 7}
+          sideOffset={defaults?.sideOffset ?? 4}
           collisionPadding={defaults?.collisionPadding ?? 8}
         >
           {label}
@@ -224,7 +223,7 @@ export function Dialog({
             restoringFocus = false;
           }}
           className={cn(
-            !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
+            !unstyled && "fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-ui-border bg-ui-surface p-5 text-ui-surface-foreground shadow-2xl outline-hidden",
             contentClassName,
           )}
           aria-describedby={undefined}
@@ -235,28 +234,6 @@ export function Dialog({
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
-}
-
-
-async function copyText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch {
-    const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-    const input = document.createElement("textarea");
-    input.value = text;
-    input.style.position = "fixed";
-    input.style.opacity = "0";
-    document.body.append(input);
-    try {
-      input.select();
-      if (!document.execCommand("copy")) throw new Error("The browser rejected the clipboard operation.");
-    } finally {
-      input.remove();
-      activeElement?.focus();
-    }
-  }
 }
 
 export type CopyButtonProps = Omit<ComponentPropsWithRef<"button">, "aria-label" | "children" | "title" | "type"> & {
@@ -280,21 +257,8 @@ export function CopyButton({
   onClick,
   ...buttonProps
 }: CopyButtonProps) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const { status, copy } = useClipboard({ resetAfter });
   const accessibleLabel = status === "copied" ? copiedLabel : status === "failed" ? failedLabel : label;
-
-  async function copy() {
-    try {
-      await copyText(text);
-      setStatus("copied");
-    } catch {
-      setStatus("failed");
-    }
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setStatus("idle"), resetAfter);
-  }
 
   const button = (
     <button
@@ -302,13 +266,13 @@ export function CopyButton({
       ref={ref}
       type="button"
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 hover:bg-ui-hover-fill active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex size-8 items-center justify-center rounded-md border border-transparent text-ui-muted-foreground outline-hidden -outline-offset-2 [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] transition-colors enabled:hover:bg-ui-hover-fill enabled:hover:text-ui-foreground enabled:active:bg-ui-press-fill focus-visible:border-ui-focus focus-visible:bg-ui-press-fill disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       aria-label={accessibleLabel}
       onClick={(event) => {
         onClick?.(event);
-        if (!event.defaultPrevented) void copy();
+        if (!event.defaultPrevented) void copy(text);
       }}
     >
       {status === "copied" ? <Check className="size-4 shrink-0" aria-hidden="true" /> : status === "failed" ? <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> : <Copy className="size-4 shrink-0" aria-hidden="true" />}

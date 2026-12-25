@@ -98,7 +98,7 @@ export const DownloadOnlyArtifacts: Story = {
     downloadArtifact.mockClear();
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("link", { name: "Download" })).toHaveAttribute("download");
-    const external = canvas.getByRole("link", { name: "Open artifact" });
+    const external = canvas.getByRole("link", { name: "Open artifact (opens in a new tab)" });
     await expect(external).toHaveAttribute("href", "https://example.com/report.csv");
     await expect(external).toHaveAttribute("target", "_blank");
     await expect(external).toHaveAttribute("rel", "noopener noreferrer");

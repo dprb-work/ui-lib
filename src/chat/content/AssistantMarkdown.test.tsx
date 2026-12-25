@@ -4,6 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import tableMarkdown from "../../test/fixtures/assistant-table.txt?raw";
 import { AssistantMarkdown } from "./AssistantMarkdown";
+import { ArtifactCard } from "./ArtifactCard";
+import { ChatBlock } from "./ChatBlock";
 
 describe("AssistantMarkdown content boundary", () => {
   it("sorts Markdown rows without detaching inline formatting, links or safe image alternatives", async () => {
@@ -19,7 +21,7 @@ describe("AssistantMarkdown content boundary", () => {
     const first = within(table.getAllByRole("row")[1]);
     expect(first.getByText("10")).toBeVisible();
     expect(first.getByText("Amber")).toBeVisible();
-    const guide = first.getByRole("link", { name: "Guide" });
+    const guide = first.getByRole("link", { name: "Guide (opens in a new tab)" });
     expect(guide).toHaveAttribute("href", "https://example.com/guide");
     expect(guide).toHaveAttribute("rel", "noopener noreferrer");
     expect(within(guide).getByText("Guide", { selector: "em" })).toBeVisible();
@@ -98,5 +100,39 @@ describe("AssistantMarkdown content boundary", () => {
     );
     expect(html).toContain("details");
     expect(html).not.toContain('href="https://attacker.example');
+  });
+
+  it("opens only cross-origin web links in a new tab and says so in their name", () => {
+    // GIVEN links to this app, to an email address and to another site
+    render(
+      <AssistantMarkdown
+        content={`[Run 42](${window.location.origin}/runs/42), [Mail support](mailto:support@example.com) and [Guide](https://example.com/guide)`}
+      />,
+    );
+
+    // THEN only the other site opens a new tab, and only its name carries the hint
+    expect(screen.getByRole("link", { name: "Run 42" })).not.toHaveAttribute("target");
+    expect(screen.getByRole("link", { name: "Mail support" })).not.toHaveAttribute("target");
+    const external = screen.getByRole("link", { name: "Guide (opens in a new tab)" });
+    expect(external).toHaveAttribute("target", "_blank");
+    expect(external).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("opens an in-app artifact in place", () => {
+    // GIVEN an artifact served by this app
+    render(<ArtifactCard name="Run report" href={`${window.location.origin}/artifacts/run-report`} />);
+
+    // THEN its Open link stays in the current tab
+    expect(screen.getByRole("link", { name: "Open" })).not.toHaveAttribute("target");
+  });
+
+  it("downloads a cross-origin block title in place", () => {
+    // GIVEN a block whose title downloads a file from another site
+    render(<ChatBlock title="report.csv" href="https://example.com/report.csv" download="report.csv">Rows</ChatBlock>);
+
+    // THEN the title link downloads without opening a tab or claiming one in its name
+    const title = screen.getByRole("link", { name: "report.csv" });
+    expect(title).toHaveAttribute("download", "report.csv");
+    expect(title).not.toHaveAttribute("target");
   });
 });

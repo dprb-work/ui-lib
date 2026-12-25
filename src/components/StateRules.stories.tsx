@@ -1,7 +1,7 @@
 import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { Search, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { expect, fireEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type { CDPSession, UserEvent } from "@vitest/browser/context";
 import type {} from "@vitest/browser-playwright";
 
@@ -990,64 +990,6 @@ function nativeFocusPaint(control: HTMLElement, pseudo?: string): string {
   return [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset, style.boxShadow, style.borderColor, style.borderWidth].join("|");
 }
 
-async function expectAttachedNativeFocus(control: HTMLElement, restingPaint: string) {
-  const style = getComputedStyle(control);
-  const resting = restingPaint.split("|");
-  await expect(control.matches(":focus-visible")).toBe(true);
-  await expect(nativeFocusPaint(control), "Native editor focus must add a visible cue").not.toBe(restingPaint);
-  const outlined = style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0 && rgba(style.outlineColor)[3] > 0
-    && [style.outlineStyle, style.outlineWidth, style.outlineColor, style.outlineOffset].some((value, index) => value !== resting[index]);
-  if (outlined) await expect(Number.parseFloat(style.outlineOffset), "Native outline must have no floating gap").toBeLessThanOrEqual(0);
-  let shadowed = false;
-  for (const shadow of shadows(style)) {
-    const ink = shadow.match(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/)?.[0];
-    if (!ink || rgba(ink)[3] === 0) continue;
-    const lengths = shadowLengths(shadow);
-    if (!lengths.some((length) => length !== 0)) continue;
-    if (!shadow.includes("inset")) {
-      await expect(lengths.slice(0, 3), "Native focus shadow stays attached, without an offset or blur gap").toEqual([0, 0, 0]);
-      await expect(lengths[3], "Native contiguous focus edge does not float outside an offset band").toBeLessThanOrEqual(2);
-    }
-    shadowed = style.boxShadow !== resting[4];
-  }
-  const bordered = Number.parseFloat(style.borderWidth) > 0 && rgba(style.borderColor)[3] > 0
-    && (style.borderColor !== resting[5] || style.borderWidth !== resting[6]);
-  await expect(outlined || shadowed || bordered, "Native focus must paint, not merely retain a transparent forced-colors fallback").toBe(true);
-}
-
-export const NativeColorEditorFocus: Story = {
-  render: () => <ShippedControlsProbe />,
-  play: async ({ canvasElement }) => {
-    const { userEvent } = await browser();
-    for (const theme of themes) {
-      const scope = within(canvasElement).getByRole("region", { name: `${theme} shipped controls` });
-      const canvas = within(scope);
-      const well = canvas.getByLabelText(`${theme} channel editor color well`);
-      await expect(canvas.queryByRole("img", { name: `${theme} channel editor preview` }), "The color well is the picker's only swatch, with no separate preview").toBeNull();
-      const channels = [
-        [well, "#c2410c"],
-        [canvas.getByRole("slider", { name: `${theme} channel editor Red channel` }), "194"],
-        [canvas.getByRole("slider", { name: `${theme} channel editor Green channel` }), "65"],
-        [canvas.getByRole("slider", { name: `${theme} channel editor Blue channel` }), "12"],
-      ] as const;
-      for (const [control, value] of channels) {
-        control.blur();
-        const restingPaint = nativeFocusPaint(control);
-        await keyboardFocus(control);
-        await expectAttachedNativeFocus(control, restingPaint);
-        await expect(control).toHaveValue(value);
-        await expect(well).toHaveValue("#c2410c");
-      }
-      const blue = canvas.getByRole("slider", { name: `${theme} channel editor Blue channel` });
-      await expect(blue).toHaveFocus();
-      await userEvent.keyboard("{ArrowRight}");
-      await expect(blue).toHaveValue("13");
-      await expect(well).toHaveValue("#c2410d");
-      await expect(canvas.getByRole("textbox", { name: `${theme} channel editor hex value` })).toHaveValue("#c2410d");
-    }
-  },
-};
-
 function PublicComposerProbe({ theme }: { theme: Theme }) {
   const [value, setValue] = useState("Draft message");
   const [sent, setSent] = useState("");
@@ -1493,7 +1435,8 @@ async function chooseFormat(userEvent: UserEvent, chooser: HTMLElement, format: 
 }
 
 function valueField(group: HTMLElement, label: string, format: ColorFormat) {
-  return within(group).getByRole<HTMLInputElement>("textbox", { name: `${label} ${format} value` });
+  const formatLabel = colorFormats.find(([id]) => id === format)![1];
+  return within(group).getByRole<HTMLInputElement>("textbox", { name: `${label} ${formatLabel} value, click to copy` });
 }
 
 function channels(hex: string): number[] {
@@ -1502,39 +1445,18 @@ function channels(hex: string): number[] {
 
 async function expectPickerStructure(group: HTMLElement, label: string, value: string) {
   const picker = within(group);
-  const name = textRect(group, label);
-  await expect(name, `${label} shows its visible name`).toBeDefined();
+  const palette = picker.getByRole("group", { name: `${label} palette` });
   const field = valueField(group, label, "hex");
-  const fieldRect = field.getBoundingClientRect();
-  await expect(fieldRect.left, `${label} value field sits right of the visible name`).toBeGreaterThanOrEqual(name!.right);
-  await expect(Math.abs(verticalCenter(fieldRect) - verticalCenter(name!)), `${label} value field shares the visible name's line`).toBeLessThanOrEqual(2);
-  const chooser = formatChooser(group, label);
-  const chooserRect = chooser.getBoundingClientRect();
-  await expect(Math.abs(verticalCenter(chooserRect) - verticalCenter(name!)), `${label} format chooser shares the visible name's line`).toBeLessThanOrEqual(2);
-  await expect(chooser).toHaveTextContent("Hex");
+  await expect(field).toHaveValue(value);
+  await expect(field, `${label} value cannot be typed over`).toHaveAttribute("readonly");
   await expect(picker.getAllByRole("textbox"), `${label} has exactly one text field`).toHaveLength(1);
-
-  const well = picker.getByLabelText(`${label} color well`);
-  await expect(well).toHaveAttribute("type", "color");
-  await expect(well).toHaveValue(value);
-  for (const element of [group, ...Array.from(group.querySelectorAll<HTMLElement>("*"))]) {
-    if (element === well) continue;
-    await expect(paint(element), `${label}: only the color well paints the chosen color`).not.toBe(color(value));
-  }
-  const groupStyle = getComputedStyle(group);
-  const contentWidth = group.clientWidth - length(groupStyle.paddingLeft) - length(groupStyle.paddingRight);
-  const wellRect = well.getBoundingClientRect();
-  await expect(wellRect.width, `${label} swatch spans at least 90% of the picker width`).toBeGreaterThanOrEqual(contentWidth * 0.9);
-  await expect(wellRect.height, `${label} swatch is at least 32px tall`).toBeGreaterThanOrEqual(32);
-  await expect(document.elementFromPoint(wellRect.left + wellRect.width / 2, wellRect.top + wellRect.height / 2), `${label}: clicking the swatch reaches the native color input`).toBe(well);
-  const walker = document.createTreeWalker(group, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    await expect(node.textContent?.toLowerCase().includes(value), `${label} shows its hex value only in the field`).toBe(false);
-  }
-  for (const channel of ["Red", "Green", "Blue"]) {
-    await expect(picker.getByRole("slider", { name: `${label} ${channel} channel` })).toBeEnabled();
-  }
-  return { firstLineTop: Math.min(name!.top, chooserRect.top, fieldRect.top), firstLine: [name!, chooserRect, fieldRect] };
+  const chooser = formatChooser(group, label);
+  await expect(chooser).toHaveTextContent("Hex");
+  const fieldRect = field.getBoundingClientRect();
+  const chooserRect = chooser.getBoundingClientRect();
+  await expect(Math.abs(verticalCenter(fieldRect) - verticalCenter(chooserRect)), `${label} format chooser and value share one line`).toBeLessThanOrEqual(2);
+  await expect(fieldRect.left, `${label} value sits right of the format chooser`).toBeGreaterThanOrEqual(chooserRect.right);
+  return [palette.getBoundingClientRect(), chooserRect, fieldRect];
 }
 
 async function checkColorPickerLayout(canvasElement: HTMLElement, width: number) {
@@ -1547,16 +1469,17 @@ async function checkColorPickerLayout(canvasElement: HTMLElement, width: number)
     slot.scrollIntoView({ block: "center" });
     await userEvent.click(slot);
     const dialog = await within(scope).findByRole("dialog", { name: "Series color 1 picker" });
-    const { firstLineTop, firstLine } = await expectPickerStructure(within(dialog).getByRole("group", { name: "Series color 1" }), "Series color 1", "#4c88c5");
+    const parts = await expectPickerStructure(within(dialog).getByRole("group", { name: "Series color 1" }), "Series color 1", "#4c88c5");
     const dialogRect = dialog.getBoundingClientRect();
-    await expect(firstLineTop - dialogRect.top, "Picker's first line sits at least 16px below the popover's top edge").toBeGreaterThanOrEqual(16);
+    const dialogStyle = getComputedStyle(dialog);
+    for (const rect of parts) {
+      await expect(rect.left, "Palette and value row stay inside the popover's left edge").toBeGreaterThanOrEqual(dialogRect.left + length(dialogStyle.borderLeftWidth));
+      await expect(rect.right, "Palette and value row stay inside the popover's right edge").toBeLessThanOrEqual(dialogRect.right - length(dialogStyle.borderRightWidth));
+      await expect(rect.top, "Palette and value row stay inside the popover's top edge").toBeGreaterThanOrEqual(dialogRect.top + length(dialogStyle.borderTopWidth));
+      await expect(rect.bottom, "Palette and value row stay inside the popover's bottom edge").toBeLessThanOrEqual(dialogRect.bottom - length(dialogStyle.borderBottomWidth));
+    }
     if (width === 390) {
-      const dialogStyle = getComputedStyle(dialog);
       await expect(dialogRect.left >= 0 && dialogRect.top >= 0 && dialogRect.right <= window.innerWidth && dialogRect.bottom <= window.innerHeight, "Color popover stays inside the 390px viewport").toBe(true);
-      for (const rect of firstLine) {
-        await expect(rect.left, "Picker's first line stays inside the popover's left edge").toBeGreaterThanOrEqual(dialogRect.left + length(dialogStyle.borderLeftWidth));
-        await expect(rect.right, "Picker's first line stays inside the popover's right edge").toBeLessThanOrEqual(dialogRect.right - length(dialogStyle.borderRightWidth));
-      }
       await expect(dialog.scrollWidth, "Color popover does not overflow horizontally").toBeLessThanOrEqual(dialog.clientWidth);
     }
     await userEvent.keyboard("{Escape}");
@@ -1575,175 +1498,104 @@ export const ColorPickerLayout1440: Story = {
   play: async ({ canvasElement }) => checkColorPickerLayout(canvasElement, 1440),
 };
 
-async function accentPicker(canvasElement: HTMLElement) {
+// One story per reference: each format switch opens a menu on a page of palette pickers, and two references in one story
+// already run past the 30s test timeout under load.
+async function checkFormats(canvasElement: HTMLElement, index: number) {
   const { userEvent } = await browser();
   colorChanges.clear();
   const [scope] = roundTwoScopes(canvasElement, "color");
   const canvas = within(scope);
-  return { userEvent, scope, canvas, group: await canvas.findByRole("group", { name: "Accent color" }) };
-}
-
-// One story per reference color: each format choice is two real clicks, and the whole table in one
-// story crossed the 30 s budget under gate load.
-function colorFormatsStory(index: number): Story {
+  const group = await canvas.findByRole("group", { name: "Accent color" });
+  const chooser = formatChooser(group, "Accent color");
   const reference = colorReferences[index];
-  return {
-    render: () => <RoundTwoThemes kind="color" />,
-    play: async ({ canvasElement }) => {
-      const { userEvent, canvas, group } = await accentPicker(canvasElement);
-      const chooser = formatChooser(group, "Accent color");
-      if (index > 0) {
-        // Apply the external change while a non-default format is showing.
-        const [shown] = colorFormats.at(-1)!;
-        await chooseFormat(userEvent, chooser, shown);
-        await userEvent.click(canvas.getByRole("button", { name: `Use ${reference.hex}` }));
-        await expect(valueField(group, "Accent color", shown), `An external change to ${reference.hex} shows in the ${shown} format`).toHaveValue(reference[shown]);
-      }
-      for (const [format] of colorFormats) {
-        await chooseFormat(userEvent, chooser, format);
-        await expect(valueField(group, "Accent color", format), `${reference.hex} in ${format}`).toHaveValue(reference[format]);
-        await expect(colorChangesOf("light Accent color"), "Choosing a format keeps the color").toEqual([]);
-      }
-    },
-  };
+  if (index > 0) {
+    const [shown] = colorFormats.at(-1)!;
+    await chooseFormat(userEvent, chooser, shown);
+    await userEvent.click(canvas.getByRole("button", { name: `Use ${reference.hex}` }));
+    await expect(valueField(group, "Accent color", shown), `An external change to ${reference.hex} shows in the ${shown} format`).toHaveValue(reference[shown]);
+  }
+  for (const [format] of colorFormats) {
+    await chooseFormat(userEvent, chooser, format);
+    await expect(valueField(group, "Accent color", format), `${reference.hex} in ${format}`).toHaveValue(reference[format]);
+    await expect(colorChangesOf("light Accent color"), "Choosing a format keeps the color").toEqual([]);
+  }
+  return canvas;
 }
 
-export const ColorPickerFormatsBlue = colorFormatsStory(0);
-export const ColorPickerFormatsOrange = colorFormatsStory(1);
-export const ColorPickerFormatsNavy = colorFormatsStory(2);
-export const ColorPickerFormatsGray = colorFormatsStory(3);
-
-export const ColorPickerLocked: Story = {
+export const ColorPickerFormats: Story = {
   render: () => <RoundTwoThemes kind="color" />,
   play: async ({ canvasElement }) => {
-    const [scope] = roundTwoScopes(canvasElement, "color");
-    const locked = await within(scope).findByRole("group", { name: "Locked color" });
+    await expect(colorReferences, "The four format stories cover every reference").toHaveLength(4);
+    const canvas = await checkFormats(canvasElement, 0);
+    const locked = canvas.getByRole("group", { name: "Locked color" });
     for (const control of [
-      within(locked).getByLabelText("Locked color color well"),
+      within(locked).getByRole("button", { name: "red 500" }),
       formatChooser(locked, "Locked color"),
       valueField(locked, "Locked color", "hex"),
-      ...["Red", "Green", "Blue"].map((channel) => within(locked).getByRole("slider", { name: `Locked color ${channel} channel` })),
     ]) {
       await expect(control).toBeDisabled();
     }
   },
 };
 
-// A typed row goes key by key. Bare entries already parse before their last key, so typing them checks
-// that the draft survives each intermediate color the parent applies. Function-form entries parse only
-// at the closing parenthesis, so they fill in one step; hex parses only at six digits, and its one typed
-// row keeps a real keystroke path in that group.
-const colorEntries: ReadonlyArray<{ format: ColorFormat; entry: string; expected: string; exact: boolean; typed: boolean }> = [
-  { format: "hex", entry: "#123456", expected: "#123456", exact: true, typed: false },
-  { format: "hex", entry: "#ABCDEF", expected: "#abcdef", exact: true, typed: true },
-  { format: "rgb", entry: "18 52 86", expected: "#123456", exact: true, typed: true },
-  { format: "rgb", entry: "rgb(18 52 86)", expected: "#123456", exact: true, typed: false },
-  { format: "rgb", entry: "rgb(18, 52, 86)", expected: "#123456", exact: true, typed: false },
-  { format: "hsl", entry: "210 65% 20%", expected: "#123456", exact: false, typed: true },
-  { format: "hsl", entry: "hsl(210 65% 20%)", expected: "#123456", exact: false, typed: false },
-  { format: "oklch", entry: "0.319 0.072 251.2", expected: "#123456", exact: false, typed: true },
-  { format: "oklch", entry: "oklch(0.319 0.072 251.2)", expected: "#123456", exact: false, typed: false },
-  { format: "oklch", entry: "31.9% 0.072 251.2", expected: "#123456", exact: false, typed: true },
-  { format: "oklch", entry: "oklch(31.9% 0.072 251.2)", expected: "#123456", exact: false, typed: false },
-];
-
-async function expectInvalidDraft(field: HTMLInputElement, entry: string) {
-  await expect(field, `${entry} is marked invalid`).toHaveAttribute("aria-invalid", "true");
-  const explanations = (field.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean).map((id) => document.getElementById(id));
-  await expect(explanations.some((explanation) => explanation && explanation.textContent?.trim() && visible(explanation)), `${entry} has a visible explanation`).toBe(true);
-}
-
-// One story per format group of `colorEntries`, for the same 30 s budget as the format stories.
-function colorEntriesStory(format: ColorFormat): Story {
-  return {
-    render: () => <RoundTwoThemes kind="color" />,
-    play: async ({ canvasElement }) => {
-      const { userEvent, canvas, group } = await accentPicker(canvasElement);
-      const key = "light Accent color";
-      if (format !== "hex") await chooseFormat(userEvent, formatChooser(group, "Accent color"), format);
-      for (const { entry, expected, exact, typed } of colorEntries.filter((row) => row.format === format)) {
-        // Start from a different color so each entry's change is observable.
-        await userEvent.click(canvas.getByRole("button", { name: "Use #c2410c" }));
-        const field = valueField(group, "Accent color", format);
-        const before = colorChangesOf(key).length;
-        if (typed) {
-          await userEvent.clear(field);
-          await userEvent.type(field, entry);
-        } else {
-          await userEvent.fill(field, entry);
-        }
-        const recorded = colorChangesOf(key);
-        await expect(recorded.length, `${entry} calls onValueChange`).toBeGreaterThan(before);
-        const last = recorded.at(-1)!;
-        await expect(last, `${entry} reports a lowercase #rrggbb`).toMatch(/^#[0-9a-f]{6}$/);
-        if (exact) {
-          await expect(last, `${entry} reports the exact color`).toBe(expected);
-        } else {
-          for (const [index, channel] of channels(last).entries()) {
-            await expect(Math.abs(channel - channels(expected)[index]), `${entry} reports ${expected} within 2 per channel, got ${last}`).toBeLessThanOrEqual(2);
-          }
-        }
-        if (format !== "hex") await expect(field, `${entry} stays as typed`).toHaveValue(entry);
-      }
-    },
-  };
-}
-
-export const ColorPickerEntriesHex = colorEntriesStory("hex");
-export const ColorPickerEntriesRgb = colorEntriesStory("rgb");
-export const ColorPickerEntriesHsl = colorEntriesStory("hsl");
-export const ColorPickerEntriesOklch = colorEntriesStory("oklch");
-
-export const ColorPickerWellEntry: Story = {
+export const ColorPickerFormatsSecondReference: Story = {
   render: () => <RoundTwoThemes kind="color" />,
   play: async ({ canvasElement }) => {
-    const { group } = await accentPicker(canvasElement);
-    const well = within(group).getByLabelText("Accent color color well");
-    await fireEvent.input(well, { target: { value: "#808080" } });
-    await waitFor(() => expect(colorChangesOf("light Accent color").at(-1), "Changing the color well updates the color").toBe("#808080"));
-    await expect(well).toHaveValue("#808080");
+    await checkFormats(canvasElement, 1);
   },
 };
 
-export const ColorPickerInvalidDrafts: Story = {
+export const ColorPickerFormatsThirdReference: Story = {
   render: () => <RoundTwoThemes kind="color" />,
   play: async ({ canvasElement }) => {
-    const { userEvent, canvas, group } = await accentPicker(canvasElement);
+    await checkFormats(canvasElement, 2);
+  },
+};
+
+export const ColorPickerFormatsFourthReference: Story = {
+  render: () => <RoundTwoThemes kind="color" />,
+  play: async ({ canvasElement }) => {
+    await checkFormats(canvasElement, 3);
+  },
+};
+
+export const ColorPickerEditing: Story = {
+  render: () => <RoundTwoThemes kind="color" />,
+  play: async ({ canvasElement }) => {
+    const { userEvent } = await browser();
+    colorChanges.clear();
+    const [scope] = roundTwoScopes(canvasElement, "color");
+    const canvas = within(scope);
     const key = "light Accent color";
-    // Partial input stays a real keystroke path: each prefix must leave the color alone.
-    for (const { format, entry, reset } of [{ format: "rgb", entry: "18 52", reset: "#c2410c" }, { format: "hex", entry: "#12", reset: "#808080" }] as const) {
-      await userEvent.click(canvas.getByRole("button", { name: `Use ${reset}` }));
-      await chooseFormat(userEvent, formatChooser(group, "Accent color"), format);
-      const field = valueField(group, "Accent color", format);
-      const before = colorChangesOf(key).length;
-      await userEvent.clear(field);
-      await userEvent.type(field, entry);
-      await expectInvalidDraft(field, entry);
-      await expect(colorChangesOf(key), `${entry} does not change the color`).toHaveLength(before);
+    const group = await canvas.findByRole("group", { name: "Accent color" });
+    const palette = within(within(group).getByRole("group", { name: "Accent color palette" }));
+    const field = valueField(group, "Accent color", "hex");
+    for (const name of ["red 500", "teal 600", "slate 900"]) {
+      const swatch = palette.getByRole("button", { name });
+      await userEvent.click(swatch);
+      const last = colorChangesOf(key).at(-1)!;
+      await expect(last, `${name} reports a lowercase #rrggbb`).toMatch(/^#[0-9a-f]{6}$/);
+      await expect(paint(swatch), `${name} reports the color it paints`).toBe(color(last));
+      await expect(field, `${name} shows the reported color`).toHaveValue(last);
+      await expect(swatch, `${name} is marked as the current color`).toHaveAttribute("aria-pressed", "true");
     }
-  },
-};
+    await expect(new Set(colorChangesOf(key)).size, "Each swatch reports its own color").toBe(3);
 
-export const ColorPickerPopoverEntry: Story = {
-  render: () => <RoundTwoThemes kind="color" />,
-  play: async ({ canvasElement }) => {
-    const { userEvent, scope, canvas } = await accentPicker(canvasElement);
     const slot = canvas.getByRole("button", { name: "Series color 2" });
     slot.scrollIntoView({ block: "center" });
     await userEvent.click(slot);
     const dialog = await within(scope).findByRole("dialog", { name: "Series color 2 picker" });
     const slotGroup = within(dialog).getByRole("group", { name: "Series color 2" });
     await chooseFormat(userEvent, formatChooser(slotGroup, "Series color 2"), "rgb");
-    const slotField = valueField(slotGroup, "Series color 2", "rgb");
-    await expect(slotField).toHaveValue("194 65 12");
-    await userEvent.clear(slotField);
-    await userEvent.type(slotField, "18 52 86");
-    await expect(colorChangesOf("light Series color 2").at(-1), "The popover picker reports the typed color").toBe("#123456");
-    await expect(slotField).toHaveValue("18 52 86");
+    await expect(valueField(slotGroup, "Series color 2", "rgb")).toHaveValue("194 65 12");
+    await userEvent.click(within(slotGroup).getByRole("button", { name: "blue 700" }));
+    const reported = colorChangesOf("light Series color 2").at(-1)!;
+    await expect(reported, "The popover picker reports the chosen swatch").toMatch(/^#[0-9a-f]{6}$/);
+    await expect(valueField(slotGroup, "Series color 2", "rgb"), "The value shows the chosen color in the chosen format").toHaveValue(channels(reported).join(" "));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(slot).toHaveFocus());
     await settled(slot);
-    await expect(paint(slot), "The slot paints the color chosen in its picker").toBe(color("#123456"));
+    await expect(paint(slot), "The slot paints the color chosen in its picker").toBe(color(reported));
   },
 };
 
@@ -2096,38 +1948,18 @@ export const ColorPickerDeferredParent: Story = {
     const group = await canvas.findByRole("group", { name: "Deferred color" });
     await chooseFormat(userEvent, formatChooser(group, "Deferred color"), "rgb");
     const field = valueField(group, "Deferred color", "rgb");
-    await userEvent.clear(field);
-    await userEvent.type(field, "rgb(18 52 86)");
-    await expect(field, "The typed entry stays while the parent has not applied it").toHaveValue("rgb(18 52 86)");
-    await expect(colorChangesOf(key).at(-1), "The typed entry reports its color").toBe("#123456");
+    const teal = within(group).getByRole("button", { name: "teal 600" });
+    await userEvent.click(teal);
+    const reported = colorChangesOf(key).at(-1)!;
+    await expect(reported, "The swatch reports its color").toMatch(/^#[0-9a-f]{6}$/);
+    await expect(field, "The value shows only what the parent holds until it applies the report").toHaveValue("76 136 197");
     await userEvent.click(canvas.getByRole("button", { name: "Apply reported color" }));
-    await expect(within(group).getByLabelText("Deferred color color well"), "The parent applied the reported color").toHaveValue("#123456");
-    await expect(field, "The typed entry stays after the parent applies its color").toHaveValue("rgb(18 52 86)");
+    await expect(field, "The parent applied the reported color").toHaveValue(channels(reported).join(" "));
+    await expect(teal, "The applied swatch is marked as the current color").toHaveAttribute("aria-pressed", "true");
     await userEvent.click(canvas.getByRole("button", { name: "Use #808080" }));
-    await expect(field, "An external change replaces the typed entry").toHaveValue("128 128 128");
-    // Returning to the color the typed entry once reported is still an external change.
+    await expect(field, "An external change shows in the chosen format").toHaveValue("128 128 128");
     await userEvent.click(canvas.getByRole("button", { name: "Use #123456" }));
-    await expect(field, "An external change back to the earlier typed color shows the formatted value").toHaveValue("18 52 86");
-  },
-};
-
-export const ColorPickerOverflowEntry: Story = {
-  render: () => <RoundTwoThemes kind="color" />,
-  play: async ({ canvasElement }) => {
-    const { userEvent } = await browser();
-    colorChanges.clear();
-    const [scope] = roundTwoScopes(canvasElement, "color");
-    const group = await within(scope).findByRole("group", { name: "Accent color" });
-    await chooseFormat(userEvent, formatChooser(group, "Accent color"), "oklch");
-    const field = valueField(group, "Accent color", "oklch");
-    // 309 digits overflow a double to Infinity; 104 digits stay finite but overflow when the chroma is cubed.
-    // Both must be rejected, not turned into NaN or infinite channels.
-    for (const [digits, cause] of [[309, "parsing"], [104, "conversion"]] as const) {
-      const entry = `0.5 ${"9".repeat(digits)} 0`;
-      await userEvent.fill(field, entry);
-      await expect(field).toHaveValue(entry);
-      await expectInvalidDraft(field, `A ${digits}-digit chroma that overflows in ${cause}`);
-      await expect(colorChangesOf("light Accent color"), `A ${digits}-digit chroma does not change the color`).toEqual([]);
-    }
+    await expect(field, "A second external change shows in the chosen format").toHaveValue("18 52 86");
+    await expect(teal).toHaveAttribute("aria-pressed", "false");
   },
 };

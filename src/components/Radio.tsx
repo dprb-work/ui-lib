@@ -15,6 +15,7 @@ export type RadioGroupProps = {
   className?: string;
 };
 
+// A plain radio list, just the options. A card-like choice is a separate component.
 export function RadioGroup({ label, options, className, ...groupProps }: RadioGroupProps) {
   return (
     <RadixRadioGroup.Root {...groupProps} aria-label={label} className={cn("grid gap-2", className)}>

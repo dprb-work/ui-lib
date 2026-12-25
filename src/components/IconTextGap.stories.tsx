@@ -116,10 +116,10 @@ export const CanonicalDefaultGap: Story = {
       const style = getComputedStyle(section);
       const token = style.getPropertyValue("--spacing-ui-icon-text").trim();
       await expect(token.endsWith("rem")).toBe(true);
-      await expect(Number.parseFloat(token)).toBe(0.375);
+      await expect(Number.parseFloat(token)).toBe(0.5);
       await expect(style.getPropertyValue("--ui-icon-text-gap").trim()).toBe("");
       for (const kind of ["button", "utility", "css"]) {
-        await expectRenderedGap(scoped.getByTestId(`default-${kind}-${theme}`), rem * 0.375);
+        await expectRenderedGap(scoped.getByTestId(`default-${kind}-${theme}`), rem * 0.5);
       }
     }
   },

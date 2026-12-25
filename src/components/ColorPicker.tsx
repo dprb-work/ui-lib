@@ -1,8 +1,10 @@
-import { type ChangeEvent, useId, useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { cn } from "../cn";
-import { type ColorFormat, type RgbColor, colorFormats, hexColorFormat, toHexColor } from "./color-formats";
-import { InputError, SelectInput, TextInput } from "./Inputs";
+import { type ColorFormat, colorFormats, hexColorFormat, parseHexColor } from "./color-formats";
+import { SelectInput, TextInput } from "./Inputs";
+import { useClipboard } from "./useClipboard";
 
 export type ColorPickerProps = {
   value: string;
@@ -10,50 +12,53 @@ export type ColorPickerProps = {
   label: string;
   disabled?: boolean;
   className?: string;
+  // The layout is designed for a popup opening upward: palette above, the value row next to the trigger, its menu opening up. Set when the popup flipped downward; the order and the menu mirror.
+  mirrored?: boolean;
 };
 
-const colorChannels = [
-  { channel: "red", label: "Red" },
-  { channel: "green", label: "Green" },
-  { channel: "blue", label: "Blue" },
+// Mirrors the ramps in palette.css: one row per hue, one square per step from 50 to 950.
+const paletteHues = [
+  "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan", "sky", "blue", "indigo", "violet",
+  "purple", "fuchsia", "pink", "rose", "slate", "gray", "zinc", "neutral", "stone", "mauve", "olive", "mist", "taupe",
 ] as const;
-const black: RgbColor = { red: 0, green: 0, blue: 0 };
+const paletteSteps = Array.from({ length: 19 }, (_, index) => 50 + index * 50);
+const paletteColors = paletteHues.flatMap((hue) => paletteSteps.map((step) => ({ hue, step })));
+const rowLength = paletteSteps.length;
 
-function ColorChannel({
-  colorLabel,
-  label,
-  value,
-  disabled,
-  onValueChange,
-}: {
-  colorLabel: string;
-  label: string;
-  value: number;
-  disabled: boolean;
-  onValueChange: (value: number) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="grid grid-cols-[3rem_1fr_2rem] items-center gap-2 text-xs">
-      <label htmlFor={id} className="text-ui-muted-foreground">
-        {label}
-      </label>
-      <input
-        id={id}
-        aria-label={`${colorLabel} ${label} channel`}
-        type="range"
-        min={0}
-        max={255}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onValueChange(Number(event.target.value))}
-        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ui-muted accent-ui-accent outline-hidden focus-visible:ring-2 focus-visible:ring-ui-focus disabled:cursor-not-allowed disabled:opacity-50"
-      />
-      <output htmlFor={id} className="text-right tabular-nums text-ui-muted-foreground">
-        {value}
-      </output>
-    </div>
-  );
+const arrowMoves: Readonly<Record<string, number>> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -rowLength,
+  ArrowDown: rowLength,
+};
+
+// Ramp steps are color-mix() expressions, so the hex value comes from what the browser painted.
+function paintedHex(context: CanvasRenderingContext2D, cssColor: string): string {
+  context.clearRect(0, 0, 1, 1);
+  context.fillStyle = cssColor;
+  context.fillRect(0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+// Null without a 2D canvas (jsdom), where the swatches stay unread.
+function paintedSwatchHexes(swatches: ArrayLike<Element>): string[] | null {
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  return Array.from(swatches, (swatch) => paintedHex(context, getComputedStyle(swatch).backgroundColor));
+}
+
+// Every picker paints the same ramps, so the swatch hexes that match a value to its swatch are read once per resolved theme and shared.
+const paletteHexesByTheme = new Map<string, readonly string[]>();
+
+function paletteHexes(palette: HTMLElement): readonly string[] {
+  const theme = getComputedStyle(palette).colorScheme;
+  const known = paletteHexesByTheme.get(theme);
+  if (known) return known;
+  const hexes = paintedSwatchHexes(palette.querySelectorAll("button"));
+  if (!hexes) return [];
+  paletteHexesByTheme.set(theme, hexes);
+  return hexes;
 }
 
 export function ColorPicker({
@@ -62,97 +67,99 @@ export function ColorPicker({
   label,
   disabled = false,
   className,
+  mirrored = false,
 }: ColorPickerProps) {
   const [format, setFormat] = useState<ColorFormat>(hexColorFormat);
-  const color = hexColorFormat.parse(value) ?? black;
-  const [draft, setDraft] = useState(() => format.format(color));
-  // `seenValue` is the last `value` prop; `emittedValue` is the color this draft reported and the
-  // parent has not yet answered. A typed entry keeps its spelling when the parent applies exactly that color.
-  const [seenValue, setSeenValue] = useState(value);
-  const [emittedValue, setEmittedValue] = useState<string | null>(null);
-  const nameId = useId();
-  const errorId = useId();
-  const draftIsValid = format.parse(draft) !== undefined;
+  const [hexes, setHexes] = useState<readonly string[]>([]);
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const clipboard = useClipboard();
+  const copied = clipboard.status === "copied";
+  const color = parseHexColor(value);
+  const formatted = color ? format.format(color) : value;
+  const selectedIndex = hexes.indexOf(value.toLowerCase());
+  const tabIndex = activeIndex ?? Math.max(selectedIndex, 0);
 
-  if (value !== seenValue) {
-    setSeenValue(value);
-    setEmittedValue(null);
-    if (value !== emittedValue) setDraft(format.format(color));
-  }
+  // An open picker keeps its theme's table: the ramps in palette.css are the same in light and dark, and reopening resolves the theme again.
+  useEffect(() => {
+    if (gridRef.current) setHexes(paletteHexes(gridRef.current));
+  }, []);
 
-  const handleDraftChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setDraft(event.target.value);
-    const parsed = format.parse(event.target.value);
-    if (!parsed) return;
-    const next = toHexColor(parsed);
-    setEmittedValue(next);
-    if (next !== value) onValueChange(next);
-  };
-
-  const handleFormatChange = (value: string) => {
-    const next = colorFormats.find((entry) => entry.id === value) ?? hexColorFormat;
-    setFormat(next);
-    setDraft(next.format(color));
-    setEmittedValue(null);
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const move = arrowMoves[event.key];
+    if (move === undefined) return;
+    const next = tabIndex + move;
+    if (next < 0 || next >= paletteColors.length) return;
+    event.preventDefault();
+    setActiveIndex(next);
+    gridRef.current?.querySelectorAll("button")[next]?.focus();
   };
 
   return (
     <fieldset
-      aria-labelledby={nameId}
+      aria-label={label}
       disabled={disabled}
-      className={cn(
-        "m-0 grid min-w-0 gap-3 border-0 p-0 text-ui-foreground disabled:cursor-not-allowed disabled:text-ui-muted-foreground",
-        className,
-      )}
+      className={cn("m-0 flex min-w-0 border-0 p-0 text-ui-foreground disabled:cursor-not-allowed", mirrored ? "flex-col-reverse" : "flex-col", className)}
     >
-      <div className="grid gap-1">
-        <div className="flex items-center gap-2">
-          <span id={nameId} className="min-w-0 flex-1 text-sm font-medium">{label}</span>
-          <SelectInput
-            label={`${label} format`}
-            density="compact"
-            appearance="line"
-            value={format.id}
-            disabled={disabled}
-            onValueChange={handleFormatChange}
-            options={colorFormats.map((entry) => ({ value: entry.id, label: entry.label }))}
-            className="w-auto"
-          />
-          <TextInput
-            aria-label={`${label} ${format.id} value`}
-            aria-describedby={draftIsValid ? undefined : errorId}
-            aria-invalid={!draftIsValid}
-            value={draft}
-            disabled={disabled}
-            spellCheck={false}
-            autoCapitalize="off"
-            autoCorrect="off"
-            onChange={handleDraftChange}
-            className={cn(format.fieldWidth, "tabular-nums")}
-          />
-        </div>
-        {!draftIsValid && <InputError id={errorId}>{format.hint}</InputError>}
-      </div>
-      {/* The swatch is the native color input itself, so clicking it opens the browser's picker. */}
-      <input
-        type="color"
-        aria-label={`${label} color well`}
-        value={toHexColor(color)}
-        disabled={disabled}
-        onChange={(event) => onValueChange(event.target.value.toLowerCase())}
-        className="h-10 w-full cursor-pointer rounded-md border border-ui-border bg-transparent p-0 outline-hidden focus-visible:ring-2 focus-visible:ring-ui-focus disabled:cursor-not-allowed disabled:opacity-50 [&::-moz-color-swatch]:rounded-[5px] [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-[5px] [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
-      />
-      <div className="grid gap-2">
-        {colorChannels.map(({ channel, label: channelLabel }) => (
-          <ColorChannel
-            key={channel}
-            colorLabel={label}
-            label={channelLabel}
-            value={color[channel]}
-            disabled={disabled}
-            onValueChange={(nextValue) => onValueChange(toHexColor({ ...color, [channel]: nextValue }))}
+      <div
+        ref={gridRef}
+        role="group"
+        aria-label={`${label} palette`}
+        onKeyDown={handleKeyDown}
+        className="grid w-max gap-px"
+        style={{ gridTemplateColumns: `repeat(${rowLength}, 0.75rem)` }}
+      >
+        {paletteColors.map(({ hue, step }, index) => (
+          <button
+            key={`${hue}-${step}`}
+            type="button"
+            aria-label={`${hue} ${step}`}
+            aria-pressed={index === selectedIndex}
+            tabIndex={index === tabIndex ? 0 : -1}
+            onClick={(event) => {
+              setActiveIndex(index);
+              const [hex] = paintedSwatchHexes([event.currentTarget]) ?? [];
+              if (hex) onValueChange(hex);
+            }}
+            className={cn(
+              "relative size-3 rounded-[2px] outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ui-focus disabled:cursor-not-allowed forced-colors:forced-color-adjust-none",
+              index === selectedIndex && "z-10 shadow-[0_0_0_1px_var(--color-ui-background),0_0_0_2.5px_var(--color-ui-foreground)]",
+            )}
+            style={{ backgroundColor: `var(--color-${hue}-${step})` }}
           />
         ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <SelectInput
+          label={`${label} format`}
+          density="compact"
+          appearance="line"
+          value={format.id}
+          disabled={disabled}
+          onValueChange={(id) => setFormat(colorFormats.find((entry) => entry.id === id) ?? hexColorFormat)}
+          options={colorFormats.map((entry) => ({ value: entry.id, label: entry.label }))}
+          className="w-auto pl-0"
+          fitOptions
+          menuSide={mirrored ? "bottom" : "top"}
+        />
+        <div className="relative min-w-0 flex-1">
+          {/* Read-only: clicking the value, or Enter on it, copies it; the icon only marks that. */}
+          <TextInput
+            readOnly
+            aria-label={`${label} ${format.label} value, click to copy`}
+            value={formatted}
+            disabled={disabled}
+            onClick={() => void clipboard.copy(formatted)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void clipboard.copy(formatted);
+            }}
+            className="w-full cursor-pointer pr-6 font-mono text-xs caret-transparent"
+          />
+          <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 grid h-7 w-6 place-items-end content-center">
+            {copied ? <Check className="size-3.5 text-ui-accent" /> : <Copy className="size-3.5 text-ui-muted-foreground" />}
+          </span>
+        </div>
+        <span role="status" className="sr-only">{copied ? "Copied" : clipboard.status === "failed" ? "Copy failed" : ""}</span>
       </div>
     </fieldset>
   );

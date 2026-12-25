@@ -94,6 +94,10 @@ _Avoid_: Busy as the reason implied by the state.
 Work is in progress; this does not itself mean a control is unavailable.
 _Avoid_: Disabled as a synonym.
 
+**Skeleton**:
+A placeholder shaped like content that is still loading; the region it fills is busy.
+_Avoid_: Spinner, which marks a busy action rather than the shape of content.
+
 **Invalid**:
 A draft violates an input rule, distinct from an operation failing after invocation.
 _Avoid_: Failed command, error as the draft state.
@@ -120,8 +124,7 @@ from selection.
 
 Colored focus uses `--color-ui-focus`, Green 750 in both themes. Unchecked
 switches use the foreground edge against their neutral track. A data-color
-swatch keeps its chosen paint and uses a contrasting inside edge. Native
-color-editor controls keep attached native focus geometry.
+swatch keeps its chosen paint and uses a contrasting inside edge.
 
 ### Interactions
 

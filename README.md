@@ -431,7 +431,8 @@ action emphasis, even when their hues overlap.
 
 Shared controls own hover, held-press and keyboard-focus presentation. Line
 fields mark focus on their underline; box fields mark it on their border.
-Buttons use an outside pseudo-element ring. Disabled controls fade.
+Buttons use an outside pseudo-element ring; a frame whose edge they sit flush
+against draws it inside them instead. Disabled controls fade.
 `Button` renders a spinner for `aria-busy={true}` or `aria-busy="true"` without
 implicitly disabling or fading the action; pass `disabled` separately when
 invocation is unavailable. Use `IconButton` for icon-only actions; `Button`
@@ -508,7 +509,10 @@ panes grow over it on open and crop it on close, so nothing stretches. A lone
 picture and zoomable content scale instead, keeping
 their proportions. A picture that the inline height cap cuts off grows from its
 visible part and stays inside the moving content pane.
-The caption buttons stay at the caption's end and cross-fade.
+The caption buttons stay at the caption's end and cross-fade. Controls in the
+caption sit flush against the block's border, so their focus ring is a 2px ring
+inside the control, in the focus color, instead of an outside ring the border
+would cut.
 The backdrop fades independently while the page stays still. Reduced motion or
 missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),
 Zoom in, Zoom out, and Reset view join the footer controls after the content's

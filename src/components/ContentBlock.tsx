@@ -37,6 +37,8 @@ export type ContentBlockProps = Omit<ComponentPropsWithoutRef<"section">, "title
 
 // Touch screens get 44px targets; the icons stay the same size.
 const controlClassName = "pointer-coarse:size-11";
+// CopyButton marks focus with its own 1px border; in the caption the ring is 2px inside that border, like Button's.
+const copyControlClassName = `${controlClassName} focus-visible:border-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)]`;
 
 const maximumImageScale = 2;
 
@@ -66,10 +68,12 @@ function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, togg
   const segments = metadata?.filter((segment) => segment != null && segment !== false) ?? [];
   const contentControls = typeof controls === "function" ? controls(mode) : controls;
   return (
+    // The caption's controls and title link sit flush against the block's border, which would cut an outside focus ring,
+    // so every focus ring in the caption is a 2px ring inside its control, in the focus color.
     <div
       ref={mode === "fullscreen" ? measureCaption : undefined}
       data-content-block-caption
-      className="flex shrink-0 items-center gap-2 border-t border-ui-border bg-ui-surface p-0.5 pb-[calc(0.125rem+env(safe-area-inset-bottom))] text-xs text-ui-muted-foreground"
+      className="flex shrink-0 items-center gap-2 border-t border-ui-border bg-ui-surface p-0.5 pb-[calc(0.125rem+env(safe-area-inset-bottom))] text-xs text-ui-muted-foreground [--ui-focus-color:var(--color-ui-focus)] [--ui-focus-offset:0px] [&_:focus-visible]:-outline-offset-2"
     >
       {/* The row is 2rem tall from a control or, without controls, from this group's own minimum, so icon and text center
           in the same space either way. A leading 2rem slot (a state button or status icon) centers its icon in its own
@@ -94,7 +98,7 @@ function CaptionBar({ icon, title, metadata, actions, controls, mode, zoom, togg
         {/* Keyed by position: a toggle may rename itself and must keep focus. */}
         {actions.map((action, index) =>
           action.kind === "copy" ? (
-            <CopyButton key={index} text={action.text} label={action.label} className={controlClassName} /> // NOSONAR(S6479): actions are positional
+            <CopyButton key={index} text={action.text} label={action.label} className={copyControlClassName} /> // NOSONAR(S6479): actions are positional
           ) : (
             <IconButton
               key={index} // NOSONAR(S6479): actions are positional; a label change must keep the button and its focus
@@ -392,9 +396,10 @@ function movePicture(name: string, from: PicturePlacement, to: PicturePlacement)
   else cropPicture(name, from, to, resize.timing);
 }
 
-// At rest the frame's overflow keeps a focused control's ring inside the border, but the caption's end inset is narrower
-// than the ring, so the moving controls snapshot would draw it across the border. The frame and the controls move on
-// the same easing, so interpolating the clip between its two ends keeps it on the frame's inner box at every frame.
+// Buttons in the caption draw their focus ring inside, but another control a consumer puts there can still paint past
+// the frame's inner box, such as a field's outside focus ring. At rest the frame's overflow cuts it at the border; the
+// moving controls snapshot would draw it across the border. The frame and the controls move on the same easing, so
+// interpolating the clip between its two ends keeps it on the frame's inner box at every frame.
 function clipControls(name: string, from: string, to: string) {
   const move = groupAnimation(`::view-transition-group(${name}-controls)`);
   if (!move) return;
@@ -446,7 +451,7 @@ function morphBlock(source: HTMLElement, name: string, image: boolean, update: (
       to = image ? picturePlacement(target, viewportOf(target)) : undefined;
       toControls = controlsClip(target);
       // Only an expanded view that fills the window has square corners, so only then do the moving panes square theirs.
-      if ((opening ? target : source).hasAttribute("data-full-screen")) {
+      if ((opening ? target : source).dataset.fullScreen !== undefined) {
         document.documentElement.style.setProperty("--ui-block-morph-corners", "ui-content-block-square-corners");
       }
     },

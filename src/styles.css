@@ -273,13 +273,21 @@
   overflow: clip;
 }
 
-/* The panes fill the frame inside its 1px border, so their corners follow the border's inner edge. */
+/* The panes fill the frame inside its 1px border, so their corners follow the border's inner edge. Only an expanded view
+   that fills the window has square corners; the morph lends --ui-block-morph-corners to the root for it, so only then do
+   the moving panes square their corners on the way. */
 ::view-transition-image-pair(.ui-content-block-frame),
 ::view-transition-image-pair(.ui-content-block-viewport),
 ::view-transition-image-pair(.ui-content-block-caption) {
   height: 100%;
   overflow: clip;
   border-radius: calc(0.5rem - 1px);
+  animation: var(--ui-block-morph-corners, none) 180ms ease-in-out both;
+  animation-direction: var(--ui-content-block-corner-direction, normal);
+}
+
+:root:active-view-transition-type(ui-content-block-close) {
+  --ui-content-block-corner-direction: reverse;
 }
 
 ::view-transition-image-pair(.ui-content-block-frame) {
@@ -360,19 +368,6 @@
     --ui-block-max-width: 100vw;
     --ui-block-max-height: 100dvh;
   }
-}
-
-/* Only an expanded view that fills the window has square corners; the morph lends --ui-block-morph-corners to the root
-   for it, so only then do the moving panes square their corners on the way. */
-:root:active-view-transition-type(ui-content-block-close) {
-  --ui-content-block-corner-direction: reverse;
-}
-
-::view-transition-image-pair(.ui-content-block-frame),
-::view-transition-image-pair(.ui-content-block-viewport),
-::view-transition-image-pair(.ui-content-block-caption) {
-  animation: var(--ui-block-morph-corners, none) 180ms ease-in-out both;
-  animation-direction: var(--ui-content-block-corner-direction, normal);
 }
 
 @keyframes ui-content-block-square-corners {

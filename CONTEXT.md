@@ -113,7 +113,7 @@ light and dark examples in the catalog's **Foundations / States** story.
 
 - **Color says what it is:** selected choices use the accent, while secondary toggle buttons keep neutral text; status uses its role color.
 - **Fill says what the pointer is doing:** ordinary actions get a faint tint on hover and a stronger tint on press. Outlined danger buttons fill with solid danger. Open option lists highlight the active option with a neutral tint.
-- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings. Colored focus uses the shared focus role; neutral button and tab focus stays neutral.
+- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings, except that a control flush against a frame edge, such as a content block caption control, gets a 2px ring inside it in the focus color. Colored focus uses the shared focus role; other neutral button and tab focus stays neutral.
 - **Disabled is faded. Busy has a spinner, not fading. Invalid colors the field's underline or box border, in danger.** Whether an explanation appears below it is the application's choice.
 
 Tabs and segments share equal widths and one label weight. A single neutral

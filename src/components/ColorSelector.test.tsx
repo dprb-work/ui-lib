@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -24,6 +24,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   if (!hadScrollIntoView) Reflect.deleteProperty(Element.prototype, "scrollIntoView");
 });
@@ -105,6 +106,33 @@ describe("ColorSelector", () => {
 
     // THEN the copied text is the RGB spelling of the same color
     await expect(navigator.clipboard.readText()).resolves.toBe("18 52 86");
+  });
+
+  test("a failed copy is announced, and the announcement clears after a moment", async () => {
+    // GIVEN an open picker where neither the async clipboard nor the legacy copy command works
+    const user = userEvent.setup({ delay: null });
+    render(<ControlledSelector />);
+    await user.click(screen.getByRole("button", { name: "Series color 1" }));
+    const picker = within(screen.getByRole("dialog", { name: "Series color 1 picker" }));
+    const status = picker.getByRole("status");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Clipboard permission denied"));
+    Object.defineProperty(document, "execCommand", { configurable: true, value: vi.fn(() => false) });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    try {
+      // WHEN the value is clicked
+      fireEvent.click(picker.getByRole("textbox", { name: "Series color 1 Hex value, click to copy" }));
+      await act(async () => {});
+
+      // THEN the failure is announced, then cleared
+      expect(status).toHaveTextContent("Copy failed");
+      act(() => {
+        vi.advanceTimersByTime(1600);
+      });
+      expect(status).toHaveTextContent("");
+    } finally {
+      Reflect.deleteProperty(document, "execCommand");
+    }
   });
 
   test("disabled slots cannot open their color picker", async () => {

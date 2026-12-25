@@ -44,7 +44,10 @@ describe("ColorSelector", () => {
     expect(firstSlot).not.toHaveAttribute("aria-pressed");
     const picker = within(screen.getByRole("dialog", { name: "Series color 1 picker" }));
     const palette = within(picker.getByRole("group", { name: "Series color 1 palette" }));
-    expect(palette.getByRole("button", { name: "blue 500" })).toBeVisible();
+    // A role query would compute names for every palette square; the label query finds the one button, then its name is proven.
+    const blue = palette.getByLabelText("blue 500", { selector: "button" });
+    expect(blue).toHaveAccessibleName("blue 500");
+    expect(blue).toBeVisible();
     const value = picker.getByRole("textbox", { name: "Series color 1 Hex value, click to copy" });
     expect(value).toHaveValue("#123456");
     expect(value).toHaveAttribute("readonly");

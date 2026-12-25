@@ -84,29 +84,26 @@ export const ChartCard: Story = {
 const runColumns = ["Run", "Branch", "Status", "Duration"];
 const runCellWidths = ["w-12", "w-36", "w-16", "w-14"];
 
+// Placeholder rows are a plain grid: the library's only table markup is DataTable, whose cells take text, not skeletons.
 export const TableRows: Story = {
   render: () => (
     <SkeletonRegion loading label="Loading pipeline runs" className="w-full max-w-[48rem] overflow-x-auto" skeleton={
-      <table className="w-full text-left text-sm leading-5">
-        <thead>
-          <tr className="border-b border-ui-border">
-            {runColumns.map((column) => (
-              <th key={column} scope="col" className="px-3 py-2 font-semibold">{column}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 6 }, (_, row) => (
-            <tr key={row} className="even:bg-ui-muted/40">
-              {runCellWidths.map((width, column) => (
-                <td key={runColumns[column]} className="px-3 py-2">
-                  <SkeletonText lines={1} className={width} />
-                </td>
-              ))}
-            </tr>
+      <div className="w-full text-left text-sm leading-5">
+        <div className="grid grid-cols-4 border-b border-ui-border">
+          {runColumns.map((column) => (
+            <span key={column} className="px-3 py-2 font-semibold">{column}</span>
           ))}
-        </tbody>
-      </table>
+        </div>
+        {Array.from({ length: 6 }, (_, row) => (
+          <div key={row} className="grid grid-cols-4 even:bg-ui-muted/40">
+            {runCellWidths.map((width, column) => (
+              <div key={runColumns[column]} className="px-3 py-2">
+                <SkeletonText lines={1} className={width} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     }>
       {null}
     </SkeletonRegion>

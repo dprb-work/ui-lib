@@ -142,7 +142,8 @@ export const Light: Story = {
     await userEvent.click(less);
     await userEvent.click(less);
     await expect(group()).toHaveAccessibleName("Reasoning: Off");
-    await expect(less).toBeDisabled();
+    await expect(less).toHaveAttribute("aria-disabled", "true");
+    await expect(less, "the lowest level keeps focus on Less").toHaveFocus();
     const unlit = meterBars(group());
     await expect(unlit, "one bar per level above off").toHaveLength(reasoningLevels.length - 1);
     await expect(new Set(unlit).size, "off lights no bar").toBe(1);
@@ -152,7 +153,10 @@ export const Light: Story = {
       await expect(group()).toHaveAccessibleName(`Reasoning: ${label}`);
       await expect(meterBars(group()).filter((bar) => bar !== unlit[0]), `${label} lights ${step + 1} bars`).toHaveLength(step + 1);
     }
-    await expect(more).toBeDisabled();
+    await expect(more).toHaveAttribute("aria-disabled", "true");
+    await expect(more, "the highest level keeps focus on More").toHaveFocus();
+    await userEvent.click(more);
+    await expect(group(), "a press past the top changes nothing").toHaveAccessibleName("Reasoning: Max");
   },
 };
 

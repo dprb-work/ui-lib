@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { ModelControls } from "../composer";
 
@@ -39,8 +39,8 @@ describe("reasoning stepper", () => {
     // GIVEN a model whose levels run from off to max, starting at off
     const user = userEvent.setup();
     render(<Controls initial="off" />);
-    expect(stepper("Off").less).toBeDisabled();
-    expect(stepper("Off").more).toBeEnabled();
+    expect(stepper("Off").less).toHaveAttribute("aria-disabled", "true");
+    expect(stepper("Off").more).not.toHaveAttribute("aria-disabled");
 
     // WHEN the reader raises the level to the top
     for (const label of ["Low", "Medium", "High", "Extra high", "Max"]) {
@@ -49,10 +49,39 @@ describe("reasoning stepper", () => {
       expect(stepper(label).group).toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent(label);
     }
-    expect(stepper("Max").more).toBeDisabled();
-    expect(stepper("Max").less).toBeEnabled();
+    expect(stepper("Max").more).toHaveAttribute("aria-disabled", "true");
+    expect(stepper("Max").less).not.toHaveAttribute("aria-disabled");
     await user.click(stepper("Max").less);
     expect(stepper("Extra high").group).toBeInTheDocument();
+  });
+
+  test.each([
+    ["Less", "low", "Off", "off"],
+    ["More", "xhigh", "Max", "max"],
+  ])("%s keeps keyboard focus at its end, reads as unavailable and ignores further presses", async (button, start, endLabel, end) => {
+    // GIVEN keyboard focus on the button one step before its end
+    const user = userEvent.setup();
+    const change = vi.fn((level: string) => {
+      expect(level).toBe(end);
+      return Promise.resolve();
+    });
+    render(<Controls initial={start} change={change} />);
+    const name = `${button} reasoning`;
+    screen.getByRole("button", { name }).focus();
+
+    // WHEN the reader presses it to reach the end, then presses again by keyboard and by pointer
+    await user.keyboard("{Enter}");
+    await screen.findByRole("group", { name: `Reasoning: ${endLabel}` });
+    const control = screen.getByRole("button", { name });
+    await user.keyboard("{Enter}");
+    await user.click(control);
+
+    // THEN focus stays on the button, which is focusable but marked unavailable, and only the first press changed the level
+    expect(control).toHaveFocus();
+    expect(control).toBeEnabled();
+    expect(control).toHaveAttribute("aria-disabled", "true");
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(stepper(endLabel).group).toBeInTheDocument();
   });
 
   test("a newer pending step survives an earlier step finishing, and each step starts from the shown level", async () => {

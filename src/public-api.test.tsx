@@ -172,8 +172,8 @@ describe("retained consumer behavior", () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("luna");
     await waitFor(() => expect(trigger).toHaveFocus());
     await user.tab();
-    // The lowest level leaves nothing to lower, so the next stop is raising the level.
-    expect(screen.getByRole("button", { name: "More reasoning" })).toHaveFocus();
+    // Lowering stays in the tab order at the lowest level, so the next stop is the stepper's first button.
+    expect(screen.getByRole("button", { name: "Less reasoning" })).toHaveFocus();
   });
 
   test("ModelControls still exposes reasoning choices and respects disabled state", async () => {
@@ -193,7 +193,7 @@ describe("retained consumer behavior", () => {
     const reasoning = screen.getByRole("group", { name: "Reasoning: Low" });
     const less = within(reasoning).getByRole("button", { name: "Less reasoning" });
     const more = within(reasoning).getByRole("button", { name: "More reasoning" });
-    expect(less).toBeDisabled();
+    expect(less).toHaveAttribute("aria-disabled", "true");
     await user.click(more);
     expect(onReasoningChange).toHaveBeenCalledExactlyOnceWith("high");
 

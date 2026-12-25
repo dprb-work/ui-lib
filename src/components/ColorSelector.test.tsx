@@ -135,6 +135,22 @@ describe("ColorSelector", () => {
     }
   });
 
+  test("without a 2D canvas a swatch click reports nothing and keeps the color", async () => {
+    // GIVEN a picker that could not read its painted swatches (jsdom has no 2D canvas)
+    const user = userEvent.setup({ delay: null });
+    const onValueChange = vi.fn();
+    render(<ColorSelector label="Series color" colors={["#123456"]} onValueChange={onValueChange} />);
+    await user.click(screen.getByRole("button", { name: "Series color 1" }));
+    const picker = within(screen.getByRole("dialog", { name: "Series color 1 picker" }));
+
+    // WHEN a swatch is clicked
+    await user.click(picker.getByLabelText("blue 500", { selector: "button" }));
+
+    // THEN no undefined color is reported and the value stays
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(picker.getByRole("textbox", { name: "Series color 1 Hex value, click to copy" })).toHaveValue("#123456");
+  });
+
   test("disabled slots cannot open their color picker", async () => {
     render(<ColorSelector colors={["#123456"]} onValueChange={() => {}} disabled />);
     const slot = screen.getByRole("button", { name: "Color 1" });

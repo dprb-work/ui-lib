@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
+import { expectTableSkeletonMatchesDataTable } from "../test/table-skeleton";
 import { Switch } from "./BinaryControls";
 import { ContentBlock } from "./ContentBlock";
 import { Skeleton, SkeletonRegion, SkeletonText } from "./Skeleton";
@@ -108,6 +109,13 @@ export const TableRows: Story = {
       {null}
     </SkeletonRegion>
   ),
+};
+
+// Test-owned: the TableRows placeholder against the loaded DataTable it stands in for.
+export const TableRowsMatchLoadedTable: Story = {
+  ...TableRows,
+  tags: ["!dev", "!autodocs"],
+  play: expectTableSkeletonMatchesDataTable,
 };
 
 const conversations = [

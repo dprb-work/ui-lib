@@ -421,8 +421,11 @@
 
   .ui-data-table :is(thead, tbody) {
     grid-template-columns: inherit;
-    scrollbar-gutter: stable;
     scrollbar-width: thin;
+  }
+
+  .ui-data-table[data-body-scrolls] :is(thead, tbody) {
+    scrollbar-gutter: stable;
   }
 
   .ui-data-table thead {
@@ -451,6 +454,13 @@
   .ui-data-table :is(th, td) {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .ui-data-table [data-narrowed] {
+    overflow: hidden;
+    overflow-wrap: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .ui-data-table thead th {
@@ -488,10 +498,6 @@
     flex-shrink: 0;
   }
 
-  .ui-data-table tbody :is(th, td):last-child {
-    padding-right: 1.25rem;
-  }
-
   .ui-data-table td[colspan] {
     grid-column: 1 / -1;
   }
@@ -504,87 +510,40 @@
     background: var(--color-ui-surface);
   }
 
+  /* The utility resolves the fill in the row's own theme scope; the root variable carries light colors into dark blocks. */
   @media (hover: hover) {
     .ui-data-table tbody tr:hover,
     .ui-data-table thead th:hover {
-      background: var(--color-ui-hover-fill);
+      @apply bg-ui-hover-fill;
     }
   }
 }
 
-/* Query the caption, not the shrink-to-fit fullscreen dialog. */
-[data-content-block-caption]:has(.ui-table-controls) {
-  container: table-footer / inline-size;
-  flex-wrap: wrap;
-  padding-inline: 0;
-  gap: 0.5rem 0;
-}
-
-[data-content-block-caption]:has(.ui-table-controls) > :first-child {
-  padding-inline: 0.75rem;
-  align-self: stretch;
-}
-
+/* The summary and the table controls share one row; the summary truncates before the controls shrink. */
 [data-content-block-controls]:has(.ui-table-controls) {
+  flex-shrink: 0;
   gap: 0;
-  padding-inline-end: 0.25rem;
-  justify-content: safe flex-end;
 }
 
-/* Use the same row height for the summary, controls and plot height reservation. */
-[data-content-block-viewport="inline"]:has(+ [data-content-block-caption] .ui-table-controls + button + button) {
-  container: table-footer / inline-size;
+/* An open filter takes the stretch between the summary and the controls, asking for 8rem. When the bar is narrower,
+   the summary gives up its width first and then the field, so the buttons after the field never move. The summary's
+   large shrink factor is what makes it yield first: flex shrinks items in proportion to factor times size. */
+[data-content-block-caption]:has(.ui-table-controls[data-searching]) > :first-child {
+  flex: 0 1000 auto;
 }
 
-@container table-footer (width < 34rem) {
-  [data-content-block-viewport="inline"] > div,
-  [data-content-block-caption] > :first-child {
-    --table-control-height: 2rem;
+[data-content-block-controls]:has(.ui-table-controls[data-searching]),
+.ui-table-controls[data-searching] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
-    @media (pointer: coarse) {
-      --table-control-height: 2.75rem;
-    }
-  }
-
-  [data-content-block-viewport="inline"] > div {
-    --table-extra-height: calc(var(--table-control-height) + 0.5rem);
-  }
-
-  [data-content-block-caption] > :first-child {
-    min-height: var(--table-control-height);
-  }
-
-  .ui-table-controls[data-mode="inline"] .ui-table-page-size {
-    display: none;
-  }
-
-  [data-content-block-controls] {
-    flex-basis: 100%;
-    min-width: 0;
-    overflow-x: auto;
-  }
-
-  [data-content-block-controls] > button {
-    flex-shrink: 0;
-  }
-
-  @media (pointer: coarse) {
-    /* Keep touch actions with the summary and give paging its own row. */
-    [data-content-block-controls]:has(.ui-table-controls) {
-      display: contents;
-    }
-
-    [data-content-block-caption] > :first-child {
-      padding-inline: 0.25rem 0;
-    }
-
-    @layer components {
-      .ui-table-controls {
-        flex-basis: 100%;
-        order: 1;
-      }
-    }
-  }
+/* The field's cell may shrink below the covered leading controls, which stay in it invisibly to keep their footprint. */
+.ui-table-controls[data-searching] > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-start: 0.5rem;
 }
 
 

@@ -3,9 +3,6 @@ import { expect, userEvent, within } from "storybook/test";
 
 import catalogMeta, { Table } from "./ContentBlock.stories";
 
-// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
-const listboxWait = { timeout: 10_000 };
-
 const CatalogTable = composeStory(Table, catalogMeta);
 const meta = {
   title: "Components/ContentBlock/Table rework contract",
@@ -35,15 +32,13 @@ export const SortUsesOnlyTheActiveHeaderChevron: Story = {
     const id = canvas.getByRole("columnheader", { name: /^ID\b/ });
     await expect(id).toHaveAttribute("aria-sort", "ascending");
     await expect(id.querySelectorAll("svg")).toHaveLength(1);
-    // The catalog's narrow container exposes page size only in the expanded view.
+    // The expanded view sorts the same every-row table; there are no pages to sort within.
     await userEvent.click(canvas.getByRole("button", { name: "Expand" }));
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog");
     await document.activeViewTransition?.finished;
     const query = within(dialog);
     const header = query.getByRole("columnheader", { name: /^Seconds\b/ });
     const values = () => query.getAllByRole<HTMLTableRowElement>("row").slice(1).map((row) => Number(row.cells[3].textContent));
-    await userEvent.click(query.getByRole("combobox", { name: "Rows per page" }));
-    await userEvent.click(await within(document.body).findByRole("option", { name: "50" }, listboxWait));
     const original = values();
     await userEvent.click(within(header).getByRole("button", { name: "Seconds" }));
     await expect(header).toHaveAttribute("aria-sort", "ascending");

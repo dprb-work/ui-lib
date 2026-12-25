@@ -3,6 +3,7 @@ import { Select } from "radix-ui";
 import { type ComponentPropsWithRef, type ReactNode, useId, useRef } from "react";
 
 import { cn } from "../cn";
+import { buttonClasses } from "./Button";
 import { Tooltip } from "./Interactions";
 import { usePortalContainer } from "./portal-context";
 import { useEdgeFade } from "./useEdgeFade";
@@ -48,8 +49,10 @@ export type SelectInputProps = {
    * Use line inside content, dense rows, or running text.
    * Standard line inherits surrounding typography; compact explicitly keeps text-xs.
    * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
+   * Use button for a compact picker in a toolbar: the trigger is a ghost button showing the selected label without a
+   * chevron, and its menu matches the line select. A caller that shows an icon instead hides the label visually.
    */
-  appearance?: InputAppearance;
+  appearance?: InputAppearance | "button";
   invalid?: boolean;
   error?: ReactNode;
   disabled?: boolean;
@@ -232,13 +235,18 @@ export function SelectInput({
   const isInvalid = invalid || Boolean(error);
   const compact = density === "compact";
   const line = appearance === "line";
-  const styles = fieldAppearance[appearance];
+  const button = appearance === "button";
+  const styles = fieldAppearance[button ? "line" : appearance];
   const triggerClasses = cn(
-    styles.field,
-    "min-w-0 items-center justify-between gap-ui-icon-text overflow-hidden whitespace-nowrap text-left",
-    line ? "inline-flex w-auto" : "flex",
+    button ? buttonClasses("ghost", "default") : styles.field,
+    // Every enabled select trigger shows the pointer, as field triggers do; plain buttons keep the default cursor.
+    button && "enabled:cursor-pointer",
+    "min-w-0 items-center justify-between gap-ui-icon-text whitespace-nowrap text-left",
+    // The button's focus ring is drawn outside its box, so only field triggers clip.
+    !button && "overflow-hidden",
+    line || button ? "inline-flex w-auto" : "flex",
     line && !compact && "h-auto min-h-7 text-[length:inherit] leading-[inherit]",
-    compact && "h-7 px-2.5 text-xs",
+    compact && !button && "h-7 px-2.5 text-xs",
     className,
   );
   const shownValue = <Select.Value />;
@@ -254,7 +262,8 @@ export function SelectInput({
     <span className="truncate">{shownValue}</span>
   );
 
-  const chevron = (
+  // A button trigger reads as a button, so it shows no field chevron.
+  const chevron = button ? null : (
     <Select.Icon className="shrink-0 text-ui-muted-foreground">
       <ChevronDown aria-hidden="true" className={compact ? "size-3" : "size-3.5"} strokeWidth={2} />
     </Select.Icon>
@@ -300,7 +309,7 @@ export function SelectInput({
             className={cn(
               styles.menu,
               "z-50 overflow-hidden",
-              line ? "min-w-(--radix-select-trigger-width)" : "min-w-[max(8rem,var(--radix-select-trigger-width))]",
+              line || button ? "min-w-(--radix-select-trigger-width)" : "min-w-[max(8rem,var(--radix-select-trigger-width))]",
             )}
             position="popper"
             side={menuSide}

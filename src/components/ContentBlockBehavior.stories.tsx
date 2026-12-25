@@ -8,9 +8,6 @@ import { DataTable } from "../data-table";
 import { openTableFilter } from "../test/table-region";
 import { ContentBlock } from "./ContentBlock";
 
-// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
-const listboxWait = { timeout: 10_000 };
-
 const meta = {
   title: "Components/ContentBlock/Behavior",
   tags: ["!autodocs"],
@@ -395,26 +392,19 @@ export const DesktopTableControls: Story = {
     const canvas = within(canvasElement);
     const caption = canvasElement.querySelector<HTMLElement>("[data-content-block-caption]");
     await expect(caption).toHaveTextContent(/Services\s*·\s*40 rows/);
+    // Every row scrolls in the body (D-20261225-043), so the caption holds only the filter and expansion.
+    await expect(canvas.queryByRole("combobox"), "no rows-per-page choice").not.toBeInTheDocument();
     const controls = [
-      canvas.getByRole("combobox", { name: "Rows per page" }),
-      canvas.getByRole("button", { name: /previous/i }),
-      canvas.getByText("1–25"),
-      canvas.getByRole("button", { name: /next/i }),
       canvas.getByRole("button", { name: /search|filter/i }),
       canvas.getByRole("button", { name: "Expand" }),
     ];
-    let right = canvas.getByText("Services", { selector: "[data-content-block-caption] *" }).getBoundingClientRect().right;
+    let right = canvas.getByText("40 rows", { selector: "[data-content-block-caption] *" }).getBoundingClientRect().right;
     for (const control of controls) {
       await expect(caption).toContainElement(control);
       const rect = control.getBoundingClientRect();
       await expect(rect.left).toBeGreaterThanOrEqual(right - layoutTolerance);
       right = rect.right;
     }
-    const width = controls[0].getBoundingClientRect().width;
-    await userEvent.click(controls[0]);
-    await userEvent.click(await within(document.body).findByRole("option", { name: "100" }, listboxWait));
-    await expect(canvas.getByText("1–40")).toBeVisible();
-    await expect(canvas.getByRole("combobox").getBoundingClientRect().width, "three digits fit without shifting the pager").toBeCloseTo(width, 0);
   },
 };
 
@@ -425,10 +415,13 @@ export const NarrowTableOnDesktop: Story = {
     const canvas = within(canvasElement);
     // WHEN
     await showViewport(desktop);
-    // THEN
-    await expect(canvas.queryByRole("combobox"), "the table width determines which controls fit").not.toBeInTheDocument();
-    await expect(canvas.getByText("1–25")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Expand" })).toBeVisible();
+    // THEN the count, filter and expansion all fit inside the table's width
+    const block = canvasElement.querySelector<HTMLElement>("[data-content-block]")!.getBoundingClientRect();
+    await expect(canvas.getByText("40 rows")).toBeVisible();
+    for (const control of [canvas.getByRole("button", { name: /search|filter/i }), canvas.getByRole("button", { name: "Expand" })]) {
+      await expect(control).toBeVisible();
+      await expect(control.getBoundingClientRect().right, `${control.getAttribute("aria-label")} fits`).toBeLessThanOrEqual(block.right + layoutTolerance);
+    }
   },
 };
 
@@ -455,11 +448,11 @@ export const TableSearchOverlay: Story = {
     const idle = await searchPaint(search);
 
     // WHEN
-    const input = await openTableFilter(canvasElement, canvas.getByRole("combobox"));
+    const input = await openTableFilter(canvasElement);
     await user.keyboard("Service 40");
     const field = input.getBoundingClientRect();
     const inside = Array.from(canvasElement.querySelectorAll("svg,button")).some((control) => {
-      // The covered pager can keep its layout box without painting a control.
+      // Covered controls can keep their layout box without painting.
       if (!control.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
       const rect = control.getBoundingClientRect();
       return rect.width > 0 && rect.left >= field.left && rect.right <= field.right && rect.top >= field.top && rect.bottom <= field.bottom;
@@ -548,6 +541,54 @@ export const TableWheelHandsOffToPage: Story = {
   },
 };
 
+const rolloutNote = "Rolled out to every region after the canary window closed cleanly and the error budget stayed untouched for the whole week";
+const rolloutRows = Array.from({ length: 6 }, (_, index) => [`Service ${index + 1}`, `${rolloutNote} (${index + 1})`, "East"]);
+
+export const NarrowedColumnTruncates: Story = {
+  render: () => <DataTable caption="Rollouts" headers={["Name", "Note", "Region"]} rows={rolloutRows} />,
+  play: async ({ canvasElement }) => {
+    // GIVEN a Note column whose long text wraps at its natural width
+    const browserUser = await showViewport(desktop);
+    const table = within(canvasElement).getByRole("table", { name: "Rollouts" });
+    const scroller = table.closest("section")!;
+    const rows = () => within(table).getAllByRole<HTMLTableRowElement>("row").slice(1);
+    const column = (index: number) => rows().map((row) => row.cells[index]);
+    // Grid cells stretch to the row, so measure the text itself.
+    const textHeight = (cell: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getBoundingClientRect().height;
+    };
+    const line = textHeight(column(3)[0]);
+    const wrappedHeight = box(rows()[0]).height;
+    for (const cell of column(2)) await expect(cell, "a column at its natural width keeps no tooltip").not.toHaveAttribute("title");
+    await expect(textHeight(column(2)[0]), "the long note wraps").toBeGreaterThan(line * 1.5);
+    const before = within(table).getAllByRole("columnheader").map(box);
+    const boundary = within(table).getAllByRole("separator")[2];
+
+    // WHEN the reader narrows Note from its right boundary
+    boundary.focus();
+    for (let step = 0; step < 8; step += 1) await browserUser.keyboard("{ArrowLeft}");
+
+    // THEN each Note cell stays on one line, ends in an ellipsis and offers its full text as a tooltip
+    await waitFor(() => expect(box(within(table).getAllByRole("columnheader")[2]).width).toBeLessThan(before[2].width - layoutTolerance));
+    for (const [index, cell] of column(2).entries()) {
+      await expect(cell).toHaveAttribute("title", rolloutRows[index][1]);
+      await expect(cell.scrollWidth, "the note is cut off, not wrapped").toBeGreaterThan(cell.clientWidth);
+      await expect(getComputedStyle(cell).textOverflow).toBe("ellipsis");
+    }
+    await expect(textHeight(column(2)[0]), "the note keeps one line").toBeLessThanOrEqual(line + layoutTolerance);
+    await expect(box(rows()[0]).height, "the row shrinks to one line").toBeLessThan(wrappedHeight - layoutTolerance);
+    for (const cell of column(3)) await expect(cell, "the widened neighbor is not truncated").not.toHaveAttribute("title");
+    await expect(scroller.scrollWidth, "the narrowed text does not push the table wider").toBeLessThanOrEqual(scroller.clientWidth + layoutTolerance);
+
+    // AND widening Note past its natural width lets it wrap again
+    for (let step = 0; step < 10; step += 1) await browserUser.keyboard("{ArrowRight}");
+    await waitFor(() => expect(column(2)[0]).not.toHaveAttribute("title"));
+    await expect(textHeight(column(2)[0])).toBeGreaterThan(line * 1.5);
+  },
+};
+
 export const PhoneTableControls: Story = {
   render: () => <Services />,
   play: async ({ canvasElement }) => {
@@ -555,7 +596,7 @@ export const PhoneTableControls: Story = {
     const browserUser = await showViewport(narrow);
     const canvas = within(canvasElement);
     await expect(canvas.queryByRole("combobox")).not.toBeInTheDocument();
-    await expect(canvas.getByText("1–25")).toBeVisible();
+    await expect(canvas.getByText("40 rows")).toBeVisible();
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(narrow.width);
 
     // WHEN
@@ -563,10 +604,8 @@ export const PhoneTableControls: Story = {
     const dialog = await within(document.body).findByRole("dialog");
     await document.activeViewTransition?.finished;
     const expanded = within(dialog);
-    const sizes = expanded.getByRole("combobox", { name: "Rows per page" });
-    await userEvent.click(sizes);
-    await userEvent.click(await within(document.body).findByRole("option", { name: "10" }, listboxWait));
-    await expect(expanded.getByText("1–10")).toBeVisible();
+    await expect(within(expanded.getByRole("table")).getAllByRole("row"), "the expanded table holds every row").toHaveLength(1 + tableRows.length);
+    await expect(expanded.getByText("40 rows")).toBeVisible();
     await userEvent.click(expanded.getByRole("button", { name: /search|filter/i }));
     await browserUser.keyboard("Service 40");
     await expect(expanded.getByRole("cell", { name: "Service 40" })).toBeVisible();
@@ -574,7 +613,7 @@ export const PhoneTableControls: Story = {
 
     // THEN
     await expect(expanded.queryByRole("textbox")).not.toBeInTheDocument();
-    await expect(expanded.getByRole("combobox")).toHaveTextContent("10");
+    await expect(dialog.querySelector("[data-content-block-caption]")).toHaveTextContent(/Services\s*·\s*1 of 40/);
     await expect(expanded.getByRole("cell", { name: "Service 40" })).toBeVisible();
     await expect(expanded.queryByRole("cell", { name: "Service 1" })).not.toBeInTheDocument();
     await expect(expanded.getByRole("button", { name: "Close" })).toBeVisible();

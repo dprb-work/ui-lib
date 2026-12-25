@@ -1011,8 +1011,8 @@ function ChartTimeRangeMenu({
   onValueChange: (range: ChartTimeRange) => void;
 }) {
   return (
-    <SelectInput label="Time range" density="compact" appearance="line" value={value}
-      className="h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11"
+    <SelectInput label="Time range" density="compact" appearance="line" value={value} fitOptions
+      className="h-8 pl-2 text-ui-foreground pointer-coarse:h-11"
       onValueChange={(next) => onValueChange(timeRangeOptions[timeRangeOptions.findIndex((option) => option.value === next)].value)}
       options={timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => ({ value: option.value, label: option.shortLabel, ariaLabel: option.label }))} />
   );
@@ -1133,7 +1133,7 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
         ]}
         data-ui-multi-series-chart=""
       >
-        <div className="flex h-[calc(23rem-var(--table-extra-height,0rem))] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
+        <div className="flex h-[23rem] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
           {(forceMount || activeView === "graph") && (
             <div hidden={activeView !== "graph"} className="relative flex min-h-0 flex-1 flex-col p-3">
               <Plot

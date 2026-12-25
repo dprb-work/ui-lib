@@ -3,7 +3,7 @@ import type { KeyboardEvent } from "react";
 
 import { cn } from "../../cn";
 import { SelectInput } from "../../components/Inputs";
-import { ReasoningSlider } from "./ReasoningSlider";
+import { ReasoningStepper } from "./ReasoningStepper";
 
 export type ModelControlOption = {
   value: string;
@@ -59,19 +59,19 @@ export function ModelControls({
           disabled={modelDisabled}
           tooltip={tooltip}
           density="compact"
-          appearance="box"
-          className="h-8 w-12 justify-end px-1.5 [&>span:first-child]:sr-only"
+          appearance="button"
+          className="w-8 justify-center px-0 [&>span:first-child]:sr-only"
         />
         <Bot
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute start-1.5 top-1/2 size-4 -translate-y-1/2 text-ui-muted-foreground",
+            "pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-ui-muted-foreground",
             modelDisabled && "opacity-50",
           )}
         />
       </div>
       {reasoning && reasoning.values.length > 0 && (
-        <ReasoningSlider
+        <ReasoningStepper
           value={reasoning.value}
           values={reasoning.values}
           disabled={disabled}

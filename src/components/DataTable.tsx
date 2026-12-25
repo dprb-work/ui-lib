@@ -147,8 +147,9 @@ function SearchField({ label, placeholder, value, change, close, className }: {
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
   }, [close]);
+  // size={1} drops the input's intrinsic width of about 20 characters, so the field fills its cell and shrinks with it.
   return (
-    <TextInput ref={input} appearance="box" autoFocus aria-label={label} placeholder={placeholder}
+    <TextInput ref={input} appearance="box" autoFocus aria-label={label} placeholder={placeholder} size={1}
       value={value} onChange={(event) => change(event.currentTarget.value)}
       className={cn("h-8 w-full text-[.8125rem] text-ui-foreground pointer-coarse:h-11", className)} />
   );

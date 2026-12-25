@@ -23,10 +23,12 @@ export function ReasoningStepper({ value, values, onChange, disabled, className 
   const shown = pending ?? value;
   const index = values.indexOf(shown);
   const label = index >= 0 ? levelLabel(shown) : "Default";
+  const atLowest = index <= 0;
+  const atHighest = index < 0 || index >= values.length - 1;
 
   async function step(by: -1 | 1) {
-    const next = values[Math.min(Math.max(index + by, 0), values.length - 1)];
-    if (next === undefined || next === shown) return;
+    if (by < 0 ? atLowest : atHighest) return;
+    const next = values[index + by];
     setPending(next);
     try {
       await onChange(next);
@@ -36,12 +38,17 @@ export function ReasoningStepper({ value, values, onChange, disabled, className 
     }
   }
 
+  // At either end the button only looks and reads disabled: a disabled attribute would drop keyboard focus to the page.
+  const endClassName = "aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+
   return (
     <div role="group" aria-label={`Reasoning: ${label}`} className={cn("flex shrink-0 items-center", className)}>
       <IconButton
         label="Less reasoning"
         size="small"
-        disabled={disabled || index <= 0}
+        disabled={disabled}
+        aria-disabled={atLowest || undefined}
+        className={endClassName}
         onClick={() => void step(-1)}
       >
         <Minus aria-hidden="true" />
@@ -60,7 +67,9 @@ export function ReasoningStepper({ value, values, onChange, disabled, className 
       <IconButton
         label="More reasoning"
         size="small"
-        disabled={disabled || index < 0 || index >= values.length - 1}
+        disabled={disabled}
+        aria-disabled={atHighest || undefined}
+        className={endClassName}
         onClick={() => void step(1)}
       >
         <Plus aria-hidden="true" />

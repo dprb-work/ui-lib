@@ -525,19 +525,24 @@
   gap: 0;
 }
 
-/* An open filter takes the stretch between the summary and the controls. */
+/* An open filter takes the stretch between the summary and the controls, asking for 8rem. When the bar is narrower,
+   the summary gives up its width first and then the field, so the buttons after the field never move. The summary's
+   large shrink factor is what makes it yield first: flex shrinks items in proportion to factor times size. */
 [data-content-block-caption]:has(.ui-table-controls[data-searching]) > :first-child {
-  flex: 0 1 auto;
+  flex: 0 1000 auto;
 }
 
 [data-content-block-controls]:has(.ui-table-controls[data-searching]),
-.ui-table-controls[data-searching],
-.ui-table-controls[data-searching] > :first-child {
-  flex: 1 1 0;
+.ui-table-controls[data-searching] {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
+/* The field's cell may shrink below the covered leading controls, which stay in it invisibly to keep their footprint. */
 .ui-table-controls[data-searching] > :first-child {
-  min-width: 8rem;
+  flex: 1 1 8rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   margin-inline-start: 0.5rem;
 }
 

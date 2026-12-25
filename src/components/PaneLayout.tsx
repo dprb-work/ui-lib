@@ -71,7 +71,7 @@ function Splitter({ side, id, width, max, resize }: {
       aria-valuemax={max}
       tabIndex={0} // NOSONAR(S6845): keyboard users resize adjacent columns with the arrow keys
       className={cn(
-        "absolute inset-y-0 w-3 cursor-col-resize touch-none select-none border-l border-ui-border hover:border-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-focus active:border-ui-accent",
+        "absolute inset-y-0 z-10 w-3 cursor-col-resize touch-none select-none border-l border-ui-border hover:border-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-focus active:border-ui-accent",
         // The menu divider sits over Main's leading edge so it never covers the menu's scrollbar.
         side === "menu" ? "left-full" : "left-0",
       )}
@@ -144,7 +144,9 @@ export function PaneLayout({ menu, main, sidebar, storageKey, className }: PaneL
   const id = useId();
   const track = useRef<HTMLDivElement>(null);
   const frame = useRef<number | undefined>(undefined);
-  const alignedWidth = useRef<number | null>(null);
+  const aligned = useRef("");
+  // Counts loaded panel sets; each new storage key starts a fresh placement on main.
+  const [placement, place] = useState(0);
   const [width, setWidth] = useState(0);
   const [preferred, setPreferred] = useState(initial);
   const [page, select] = useState<Pane>("main");
@@ -160,15 +162,16 @@ export function PaneLayout({ menu, main, sidebar, storageKey, className }: PaneL
     if (!element) return;
     const container = element.parentElement;
     if (!container) return;
-    // A new key resets the page to main; realign even when the width is unchanged.
-    alignedWidth.current = null;
     let previous: number | undefined;
     const observer = new ResizeObserver(([entry]) => {
       const next = Math.floor(entry.contentRect.width);
       if (next === previous) return;
       // Apply the new page grouping before the browser paints the resized frame.
       flushSync(() => {
-        if (previous === undefined) setPreferred(loadWidths(storageKey));
+        if (previous === undefined) {
+          setPreferred(loadWidths(storageKey));
+          place((current) => current + 1);
+        }
         if (previous === undefined || columns(previous) !== columns(next)) select("main");
         setWidth(next);
       });
@@ -185,22 +188,23 @@ export function PaneLayout({ menu, main, sidebar, storageKey, className }: PaneL
   useLayoutEffect(() => {
     const element = track.current;
     if (!element) return;
-    // A native swipe changes selection halfway through. Let snap finish it.
-    if (alignedWidth.current !== width) {
-      alignedWidth.current = width;
+    // Realign only for a new width or panel set; a native swipe changes selection halfway through, so let snap finish it.
+    const layout = `${width}/${placement}`;
+    if (aligned.current !== layout) {
+      aligned.current = layout;
       element.scrollLeft = options.findIndex((option) => option.value === page) * element.clientWidth;
     }
     if (element.contains(document.activeElement) && document.activeElement?.closest("[inert]")) {
       element.previousElementSibling?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
     }
-  }, [width, page, options]);
+  }, [width, page, options, placement]);
 
   useLayoutEffect(() => {
     const element = track.current;
     return () => {
       if (element) stopMove(element, frame);
     };
-  }, [width]);
+  }, [width, placement]);
 
   const resize = (side: Side, size: number, commit: boolean) => {
     const next = { ...preferred, [side]: size };
@@ -234,7 +238,7 @@ export function PaneLayout({ menu, main, sidebar, storageKey, className }: PaneL
       )}
       <div
         ref={track}
-        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="isolate flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onPointerDown={interrupt}
         onWheel={interrupt}
         onScroll={(event) => {

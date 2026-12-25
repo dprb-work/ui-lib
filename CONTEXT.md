@@ -122,9 +122,9 @@ Secondary toggles use neutral selected text. Hover tints unselected choices;
 press feedback never paints a second pill. Keyboard focus stays distinct
 from selection.
 
-Colored focus uses `--color-ui-focus`, Green 750 in both themes. Unchecked
-switches use the foreground edge against their neutral track. A data-color
-swatch keeps its chosen paint and uses a contrasting inside edge.
+Colored focus derives from the accent: darker in light mode and lighter in dark
+mode. Unchecked switches use the foreground edge against their neutral track.
+A data-color swatch keeps its chosen paint and uses a contrasting inside edge.
 
 ### Interactions
 

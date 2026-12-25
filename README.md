@@ -275,7 +275,9 @@ overrides in product CSS loaded after the library, at the application root or on
 a local container. Utilities and plain CSS read the same properties.
 Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
 
-Override accent fill, hover, on-accent and link together and verify their contrast.
+Set `--color-ui-accent` at the document root; hover, link, focus and primary-action
+roles derive from it. Success and chart series keep their independent colors.
+Verify text and focus contrast when choosing an accent.
 CSS variable references resolve where they are declared: replace palette stops
 at the root, where shared roles reference them. On a local container, override the
 role itself, or redeclare its relationship there. Dark theme values are scoped

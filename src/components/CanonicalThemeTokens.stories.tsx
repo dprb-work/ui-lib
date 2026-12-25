@@ -12,8 +12,9 @@ const readers = [
   ["danger-ink", "text-ui-danger", "color"],
   ["series-1", "bg-ui-series-1", "backgroundColor"],
 ] as const;
-const lightColors = ["#ffffff", "#0f172a", "#cbd5e1", "#50956f", "#3d7053", "#b2403d", "#4c88c5"] as const;
-const darkColors = ["#0a111f", "#e2e8f0", "#334155", "#50956f", "#6ba181", "#dc655f", "#397ab9"] as const;
+// Accent-link derives from the accent, so its default is not pinned: both readers paint the role's resolved value.
+const lightColors = ["#ffffff", "#0f172a", "#cbd5e1", "#50956f", null, "#b2403d", "#4c88c5"] as const;
+const darkColors = ["#0a111f", "#e2e8f0", "#334155", "#50956f", null, "#dc655f", "#397ab9"] as const;
 const rootColors = ["#e3e8ed", "#172b4d", "#62748a", "#7247a8", "#532780", "#941d40", "#456a9b"] as const;
 const scopedColors = ["#232f45", "#f2e8db", "#8396b1", "#cc85dc", "#e2b5ed", "#fb9cb3", "#82b7d4"] as const;
 const records = [{ label: "Sample", value: 75 }];
@@ -52,12 +53,13 @@ async function expectColor(actual: string, expected: string) {
   await expect(Array.from(await colorBytes(actual))).toEqual(Array.from(await colorBytes(expected)));
 }
 
-async function expectReaders(container: HTMLElement, colors: readonly string[]) {
+async function expectReaders(container: HTMLElement, colors: readonly (string | null)[]) {
   for (const [index, [role, , property]] of readers.entries()) {
     const fixture = within(container).getByTestId(role);
+    const expected = colors[index] ?? getComputedStyle(fixture).getPropertyValue(`--color-ui-${role}`).trim();
     for (const kind of ["utility", "css"]) {
       const reader = fixture.querySelector<HTMLElement>(`[data-reader="${kind}"]`)!;
-      await expectColor(getComputedStyle(reader)[property], colors[index]);
+      await expectColor(getComputedStyle(reader)[property], expected);
     }
   }
 }

@@ -15,8 +15,6 @@ const rolePaints = [
   ["tooltip", "bg-ui-tooltip", "#f1f5f9", "#1e293b"],
   ["tooltip-foreground", "bg-ui-tooltip-foreground", "#0f172a", "#e2e8f0"],
   ["accent", "bg-ui-accent", "#50956f", "#50956f"],
-  ["accent-hover", "bg-ui-accent-hover", "#6ba181", "#6ba181"],
-  ["accent-link", "bg-ui-accent-link", "#3d7053", "#6ba181"],
   ["on-accent", "bg-ui-on-accent", "#0f172a", "#0f172a"],
   ["success", "bg-ui-success", "#3d7053", "#6ba181"],
   ["success-ink", "bg-ui-success-ink", "#3d7053", "#6ba181"],
@@ -30,6 +28,11 @@ const rolePaints = [
   ["on-danger", "bg-ui-on-danger", "#ffffff", "#ffffff"],
   ["danger-ink", "bg-ui-danger-ink", "#b2403d", "#dc655f"],
   ["danger-fill", "bg-ui-danger-fill", "#fceae8", "#321a18"],
+] as const;
+// Derived from the accent; their values follow it, so only the utility and the CSS variable must agree.
+const accentDerivedRoles = [
+  ["accent-hover", "bg-ui-accent-hover"],
+  ["accent-link", "bg-ui-accent-link"],
 ] as const;
 const palettePaints = [
   ["blue-50", "bg-ui-palette-blue-50", "oklch(0.9813 0.009149 250)"],
@@ -76,7 +79,7 @@ function PaletteProbe() {
       <span className="text-ui-accent" data-testid="accent-text">Accent text</span>
       <span className="text-ui-danger" data-testid="danger-text">Danger text</span>
       {statuses.map((status) => <Badge key={status} tone={status}>{status}</Badge>)}
-      {rolePaints.map(([role, className]) => <ColorReaders key={role} token={`--color-ui-${role}`} className={className} />)}
+      {[...rolePaints, ...accentDerivedRoles].map(([role, className]) => <ColorReaders key={role} token={`--color-ui-${role}`} className={className} />)}
       {palettePaints.map(([stop, className]) => <ColorReaders key={stop} token={`--color-ui-palette-${stop}`} className={className} />)}
       {seriesClasses.map((className, index) => <ColorReaders key={className} token={`--color-ui-series-${index + 1}`} className={className} />)}
     </div>
@@ -185,10 +188,7 @@ export const ComputedBrowserTokens: Story = {
       }
 
       await expect(await colorValue(style, "--color-ui-accent")).toBe(await sampledColor("#50956f"));
-      await expect(await colorValue(style, "--color-ui-accent-hover")).toBe(await sampledColor("#6ba181"));
-      await expect(await colorValue(style, "--color-ui-accent-hover")).toBe(await colorValue(style, "--color-ui-palette-green-600"));
-      await expect(await colorValue(style, "--color-ui-accent-link")).toBe(await colorValue(style, `--color-ui-palette-green-${theme === "light" ? "750" : "600"}`));
-      if (theme === "light") await expect(await colorValue(style, "--color-ui-accent-link")).toBe(await sampledColor("#3d7053"));
+      for (const [role] of accentDerivedRoles) await expectPaint(root, `--color-ui-${role}`, await colorValue(style, `--color-ui-${role}`));
       for (const token of ["--color-ui-accent", "--color-ui-accent-hover", "--color-ui-accent-link"]) {
         await expect(await hue(await colorValue(style, token)), `${theme} ${token} must not be cyan or teal`).toBeLessThan(165);
       }

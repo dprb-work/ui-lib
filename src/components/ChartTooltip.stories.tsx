@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { Chart as RenderedChart } from "chart.js";
 import { expect, waitFor } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
@@ -255,7 +255,9 @@ async function expectSharedReadout(host: HTMLElement, index: number, expectRuns:
   await expect(readout).toHaveAttribute("aria-hidden", "true");
   await expect(scrollExtents(host), "showing the readout leaves host and page scroll extents unchanged").toEqual(before);
   await expectRuns(textRuns(readout));
-  await expectAboveMarks(readout, rect, activeMarks(host, index));
+  const marks = activeMarks(host, index);
+  await expect(marks.highest - anchorGapPx - rect.height >= viewportMarginPx, "the fixture leaves room above the highest mark").toBe(true);
+  await expectAboveMarks(readout, rect, marks);
 }
 
 function multiSeriesReadout(index: number, runs: string[]): Story["play"] {
@@ -290,6 +292,8 @@ function singleSeriesReadout(pick: (values: number[]) => number, valueText: (val
 }
 
 const browserOnly = ["!dev", "!autodocs"];
+// Room above the plot keeps its highest mark clear of the viewport top, so the readout stays on its default top side.
+const roomAbove: Decorator = (Story) => <div className="pt-24"><Story /></div>;
 
 export const ResponseTimeReadout: Story = {
   ...ResponseTimeByWeekday,
@@ -300,6 +304,7 @@ export const ResponseTimeReadout: Story = {
 
 export const StackedBuildStagesReadout: Story = {
   tags: browserOnly,
+  decorators: [roomAbove],
   render: () => (
     <StackedBarPlot
       className="w-[min(40rem,calc(100vw-2rem))]"
@@ -319,11 +324,13 @@ export const StackedBuildStagesReadout: Story = {
 export const BuildMinutesReadout: Story = {
   ...BuildMinutesByDay,
   tags: browserOnly,
+  decorators: [roomAbove],
   play: singleSeriesReadout(() => 3, () => "52 min", true),
 };
 
 export const BuildDurationHistogramReadout: Story = {
   tags: browserOnly,
+  decorators: [roomAbove],
   render: () => (
     <DistributionChart
       className="h-64 w-[min(40rem,calc(100vw-2rem))]"

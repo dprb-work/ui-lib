@@ -52,6 +52,10 @@ const meta = {
     await doc.fonts.ready;
     const width = range.getBoundingClientRect().width;
     await expect(range).toHaveTextContent("All");
+    // The caption's range trigger shows its whole value ("All", not "A…") at phone and desktop widths in both themes.
+    for (const element of [range, ...range.querySelectorAll<HTMLElement>("*:not(svg, svg *)")]) {
+      await expect(element.scrollWidth, `The range value is not truncated in <${element.localName}>`).toBeLessThanOrEqual(element.clientWidth);
+    }
     await expect(parseFloat(getComputedStyle(range).paddingLeft), "All has an inset in the inline chart").toBeGreaterThan(0);
     const plot = chart.getByRole("img", { name: "Daily model usage per account, stacked" });
     const legend = chart.getByRole("list", { name: "Series" });

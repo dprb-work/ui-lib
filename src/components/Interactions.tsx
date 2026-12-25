@@ -11,13 +11,12 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
-  useEffect,
   useRef,
-  useState,
 } from "react";
 
 import { cn } from "../cn";
 import { SelectionIndicator, selectionTrack, selectionTrigger } from "./SegmentedControl";
+import { useClipboard } from "./useClipboard";
 import { tooltipSurfaceClassName } from "./tooltipStyles";
 import { usePortalContainer } from "./portal-context";
 
@@ -237,28 +236,6 @@ export function Dialog({
   );
 }
 
-
-async function copyText(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch {
-    const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
-    const input = document.createElement("textarea");
-    input.value = text;
-    input.style.position = "fixed";
-    input.style.opacity = "0";
-    document.body.append(input);
-    try {
-      input.select();
-      if (!document.execCommand("copy")) throw new Error("The browser rejected the clipboard operation.");
-    } finally {
-      input.remove();
-      activeElement?.focus();
-    }
-  }
-}
-
 export type CopyButtonProps = Omit<ComponentPropsWithRef<"button">, "aria-label" | "children" | "title" | "type"> & {
   text: string;
   label?: string;
@@ -280,21 +257,8 @@ export function CopyButton({
   onClick,
   ...buttonProps
 }: CopyButtonProps) {
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const { status, copy } = useClipboard({ resetAfter });
   const accessibleLabel = status === "copied" ? copiedLabel : status === "failed" ? failedLabel : label;
-
-  async function copy() {
-    try {
-      await copyText(text);
-      setStatus("copied");
-    } catch {
-      setStatus("failed");
-    }
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setStatus("idle"), resetAfter);
-  }
 
   const button = (
     <button
@@ -308,7 +272,7 @@ export function CopyButton({
       aria-label={accessibleLabel}
       onClick={(event) => {
         onClick?.(event);
-        if (!event.defaultPrevented) void copy();
+        if (!event.defaultPrevented) void copy(text);
       }}
     >
       {status === "copied" ? <Check className="size-4 shrink-0" aria-hidden="true" /> : status === "failed" ? <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> : <Copy className="size-4 shrink-0" aria-hidden="true" />}

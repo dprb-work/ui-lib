@@ -124,8 +124,7 @@ from selection.
 
 Colored focus uses `--color-ui-focus`, Green 750 in both themes. Unchecked
 switches use the foreground edge against their neutral track. A data-color
-swatch keeps its chosen paint and uses a contrasting inside edge. Native
-color-editor controls keep attached native focus geometry.
+swatch keeps its chosen paint and uses a contrasting inside edge.
 
 ### Interactions
 

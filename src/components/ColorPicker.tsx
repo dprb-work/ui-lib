@@ -2,7 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { cn } from "../cn";
-import { type ColorFormat, colorFormats, hexColorFormat } from "./color-formats";
+import { type ColorFormat, colorFormats, hexColorFormat, parseHexColor } from "./color-formats";
 import { SelectInput, TextInput } from "./Inputs";
 import { useClipboard } from "./useClipboard";
 
@@ -55,7 +55,7 @@ export function ColorPicker({
   const gridRef = useRef<HTMLDivElement>(null);
   const clipboard = useClipboard();
   const copied = clipboard.status === "copied";
-  const color = hexColorFormat.parse(value);
+  const color = parseHexColor(value);
   const formatted = color ? format.format(color) : value;
   const selectedIndex = hexes.indexOf(value.toLowerCase());
   const tabIndex = activeIndex ?? Math.max(selectedIndex, 0);

@@ -3,7 +3,6 @@ import { Select } from "radix-ui";
 import { type ComponentPropsWithRef, type ReactNode, useId, useRef } from "react";
 
 import { cn } from "../cn";
-import { buttonClasses } from "./Button";
 import { Tooltip } from "./Interactions";
 import { usePortalContainer } from "./portal-context";
 import { useEdgeFade } from "./useEdgeFade";
@@ -49,9 +48,8 @@ export type SelectInputProps = {
    * Use line inside content, dense rows, or running text.
    * Standard line inherits surrounding typography; compact explicitly keeps text-xs.
    * Use box in forms and for standalone list fields; its solid border separates the field from its surroundings.
-   * Use button for an icon-only picker in a toolbar: the trigger is a ghost button and its menu matches the line select.
    */
-  appearance?: InputAppearance | "button";
+  appearance?: InputAppearance;
   invalid?: boolean;
   error?: ReactNode;
   disabled?: boolean;
@@ -63,8 +61,6 @@ export type SelectInputProps = {
   fitOptions?: boolean;
   // Which side the menu opens on; it flips only when that side has no room.
   menuSide?: "top" | "bottom";
-  // Where the menu lines up with the trigger; "center" suits a short trigger whose options are wider than it.
-  menuAlign?: "start" | "center";
 };
 
 // Everything that differs between the two appearances, shared by every field that offers them (text, select, combobox).
@@ -93,10 +89,10 @@ function inputClassName(appearance: InputAppearance, className: string | undefin
 
 export function InputError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} aria-hidden="true" className="m-0 flex min-w-0 items-start gap-ui-icon-text text-xs leading-4 text-ui-danger">
+    <span id={id} aria-hidden="true" className="m-0 flex min-w-0 items-start gap-ui-icon-text text-xs leading-4 text-ui-danger">
       <CircleX aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       <span className="min-w-0">{children}</span>
-    </p>
+    </span>
   );
 }
 
@@ -229,7 +225,6 @@ export function SelectInput({
   tooltip,
   fitOptions = false,
   menuSide = "bottom",
-  menuAlign = "start",
 }: SelectInputProps) {
   const portalContainer = usePortalContainer();
   const generatedId = useId();
@@ -237,16 +232,13 @@ export function SelectInput({
   const isInvalid = invalid || Boolean(error);
   const compact = density === "compact";
   const line = appearance === "line";
-  const button = appearance === "button";
-  const menuAppearance = fieldAppearance[button ? "line" : appearance];
+  const styles = fieldAppearance[appearance];
   const triggerClasses = cn(
-    button ? buttonClasses("ghost", "default") : fieldAppearance[appearance].field,
-    compact && !button && "h-7 px-2.5 text-xs",
-    "min-w-0 items-center justify-between gap-ui-icon-text whitespace-nowrap text-left",
-    // The button's focus ring is drawn outside its box, so only field triggers clip.
-    !button && "overflow-hidden",
-    line || button ? "inline-flex w-auto" : "flex",
+    styles.field,
+    "min-w-0 items-center justify-between gap-ui-icon-text overflow-hidden whitespace-nowrap text-left",
+    line ? "inline-flex w-auto" : "flex",
     line && !compact && "h-auto min-h-7 text-[length:inherit] leading-[inherit]",
+    compact && "h-7 px-2.5 text-xs",
     className,
   );
   const shownValue = <Select.Value />;
@@ -262,8 +254,7 @@ export function SelectInput({
     <span className="truncate">{shownValue}</span>
   );
 
-  // A button trigger carries its own icon and reads as a button, so it shows no field chevron.
-  const chevron = button ? null : (
+  const chevron = (
     <Select.Icon className="shrink-0 text-ui-muted-foreground">
       <ChevronDown aria-hidden="true" className={compact ? "size-3" : "size-3.5"} strokeWidth={2} />
     </Select.Icon>
@@ -307,14 +298,13 @@ export function SelectInput({
         <Select.Portal container={portalContainer}>
           <Select.Content
             className={cn(
-              menuAppearance.menu,
+              styles.menu,
               "z-50 overflow-hidden",
-              line || button ? "min-w-(--radix-select-trigger-width)" : "min-w-[max(8rem,var(--radix-select-trigger-width))]",
+              line ? "min-w-(--radix-select-trigger-width)" : "min-w-[max(8rem,var(--radix-select-trigger-width))]",
             )}
             position="popper"
             side={menuSide}
-            align={menuAlign}
-            sideOffset={menuAppearance.menuOffset}
+            sideOffset={styles.menuOffset}
           >
             <Select.Viewport className="min-w-0">
               {options.map((option) => (
@@ -325,7 +315,7 @@ export function SelectInput({
                   aria-label={option.ariaLabel}
                   {...(option.ariaLabel ? { "aria-labelledby": undefined } : {})}
                   textValue={option.ariaLabel ?? option.label}
-                  className={cn(menuAppearance.option, "relative", compact && "min-h-7 px-2.5 text-xs")}
+                  className={cn(styles.option, "relative", compact && "min-h-7 px-2.5 text-xs")}
                 >
                   <Select.ItemText>{option.label}</Select.ItemText>
                 </Select.Item>

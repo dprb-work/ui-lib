@@ -50,7 +50,7 @@ export {
   type SkeletonTextProps,
   useSkeletonDelay,
 } from "./components/Skeleton";
-export { StatusMessage, type StatusMessageProps } from "./components/StatusMessage";
+export { StatusMessage, type StatusMessageKind, type StatusMessageProps } from "./components/StatusMessage";
 export { StatusPanel, type StatusPanelProps } from "./components/StatusPanel";
 export {
   CopyButton,

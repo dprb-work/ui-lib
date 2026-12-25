@@ -100,7 +100,9 @@ export function ColorPicker({
             tabIndex={index === tabIndex ? 0 : -1}
             onClick={() => {
               setActiveIndex(index);
-              onValueChange(hexes[index]);
+              // The swatch colors are read in the mount effect and stay unread without a 2D canvas.
+              const hex = hexes[index];
+              if (hex) onValueChange(hex);
             }}
             className={cn(
               "relative size-3 rounded-[2px] outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ui-focus disabled:cursor-not-allowed forced-colors:forced-color-adjust-none",

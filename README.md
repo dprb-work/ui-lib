@@ -12,7 +12,7 @@ The base entry point contains controls and interaction primitives:
 - `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `Combobox`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
-- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
+- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `Skeleton`, `SkeletonText`, `SkeletonRegion`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
@@ -468,7 +468,7 @@ their border. Their background and text keep the valid field's paint.
 Pass `error` to show an explanation, or only `aria-invalid`
 (`invalid` on `SelectInput`) when the application shows no message.
 
-Open option lists (`SelectInput` and `Combobox`) inset their options by 4px and
+Open option lists (`SelectInput` and `Combobox`) inset their options by 4px (2px in the lighter line menu) and
 round them. The option under the pointer or keyboard takes a neutral highlight,
 not the accent. Selection keeps accent text rather than painting a second
 highlight.

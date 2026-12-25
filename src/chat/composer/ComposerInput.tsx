@@ -213,9 +213,18 @@ export function ComposerInput({
 
   return (
     <div className="relative">
-      {/* The message field is the composer's own surface: no field border or focus fill; the frame draws the divider below it. */}
+      {/* The message field is the composer's own surface: no field border at rest; the frame draws the divider below it. */}
+      {/* It keeps the line-field states: hover and press tint it neutrally, and keyboard focus paints the focus role along its
+          bottom edge. The wrapper paints them, so the textarea's edge fade never hides the focus mark on a long draft. */}
       {/* Clips only vertically: the textarea reaches past this box to the frame edge so its scrollbar sits flush. */}
-      <div ref={clip} className="overflow-x-visible overflow-y-clip">
+      <div
+        ref={clip}
+        className={cn(
+          "relative overflow-x-visible overflow-y-clip [--ui-control-fill:transparent] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:6%] [--ui-press-weight:12%]",
+          "has-[>textarea:enabled]:hover:bg-ui-hover-fill has-[>textarea:enabled]:active:bg-ui-press-fill",
+          "focus-within:after:absolute focus-within:after:inset-x-0 focus-within:after:bottom-0 focus-within:after:h-0.5 focus-within:after:bg-ui-focus",
+        )}
+      >
       <textarea
         ref={textarea}
         id={id}

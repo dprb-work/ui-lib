@@ -211,7 +211,8 @@ function placeReadout(
 }
 
 // Chart.js reports every change of the active marks, including replays after a resize. Once the reader dismisses
-// the readout, it stays hidden until fresh pointer input over the canvas.
+// the readout, it stays hidden until fresh pointer input over the canvas. Chart.destroy() reports nothing, so every
+// chart rebuild clears the readout itself.
 class ChartReadoutController {
   #latest: ChartReadout | null = null;
   #dismissed = false;
@@ -264,17 +265,27 @@ function ChartReadoutLayer({ readout, onDismiss }: { readout: ChartReadout; onDi
     element.style.setProperty("--ui-chart-tooltip-arrow-x", `${placement.arrowX}px`);
   }, [readout]);
 
-  // Fixed placement is only true for the page position it was measured at, so movement dismisses it.
+  // Fixed placement is only true for the page position and canvas size it was measured at, so movement, a container
+  // resize or hiding the canvas (a 0×0 size) dismisses it.
   useEffect(() => {
-    const view = readout.canvas.ownerDocument.defaultView;
+    const canvas = readout.canvas;
+    const view = canvas.ownerDocument.defaultView;
     if (!view) return;
     const dismissOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onDismiss();
     };
+    // ResizeObserver reports the canvas once on observe; every later report is a change.
+    let observed = false;
+    const resize = new ResizeObserver(() => {
+      if (observed) onDismiss();
+      observed = true;
+    });
+    resize.observe(canvas);
     view.addEventListener("keydown", dismissOnEscape);
     view.addEventListener("scroll", onDismiss, { capture: true, passive: true });
     view.addEventListener("resize", onDismiss);
     return () => {
+      resize.disconnect();
       view.removeEventListener("keydown", dismissOnEscape);
       view.removeEventListener("scroll", onDismiss, { capture: true });
       view.removeEventListener("resize", onDismiss);
@@ -350,6 +361,7 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
   useEffect(() => {
     function renderChart() {
       if (!canvas.current) return;
+      controller.update(null);
       chart.current?.destroy();
       const palette = resolvedChartTheme(props.palette);
       chart.current = new Chart(canvas.current, {
@@ -497,6 +509,7 @@ const HistogramChart = forwardRef<ChartHandle, PlotProps>(function HistogramChar
   useEffect(() => {
     function renderChart() {
       if (!canvas.current) return;
+      controller.update(null);
       chart.current?.destroy();
       const records = histogramRecords(sortedValues(props.records), props.min, props.max);
       const palette = resolvedChartTheme(props.palette);
@@ -582,6 +595,7 @@ const DensityChart = forwardRef<ChartHandle, PlotProps>(function DensityChart(pr
   useEffect(() => {
     function renderChart() {
       if (!canvas.current) return;
+      controller.update(null);
       chart.current?.destroy();
       const records = densityPoints(sortedValues(props.records), props.min, props.max);
       const palette = resolvedChartTheme(props.palette);
@@ -846,6 +860,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
         if (!canvasElement) return;
         // Skip Chart.js instantiation in non-canvas test environments like jsdom.
         if (!canvasElement.getContext("2d")) return;
+        controller.update(null);
         chart.current?.destroy();
 
         const scopeElement = host.current ?? canvasElement;

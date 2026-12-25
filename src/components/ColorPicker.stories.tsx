@@ -55,11 +55,34 @@ export const Interactive: Story = {
     await waitFor(() => expect(nextStep).toHaveAttribute("aria-pressed", "true"));
     await expect(teal).toHaveAttribute("aria-pressed", "false");
     await expect(hexValue).not.toHaveValue(tealHex);
+    await expect(getComputedStyle(nextStep).outlineStyle, "A keyboard-focused swatch draws its focus ring").toBe("solid");
 
-    await userEvent.click(canvas.getByRole("combobox", { name: "Accent color format" }));
+    const chosenHex = (hexValue as HTMLInputElement).value;
+    await userEvent.keyboard("{ArrowDown}");
+    const below = palette.getByRole("button", { name: "cyan 650" });
+    await expect(below, "ArrowDown moves to the same step of the next hue").toHaveFocus();
+    await expect(below, "Moving focus does not choose a color").toHaveAttribute("aria-pressed", "false");
+    await expect(hexValue, "Moving focus keeps the value").toHaveValue(chosenHex);
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(nextStep, "ArrowUp moves back").toHaveFocus();
+    const first = palette.getByRole("button", { name: "red 50" });
+    await userEvent.click(first);
+    await userEvent.keyboard("{ArrowUp}{ArrowLeft}");
+    await expect(first, "The first swatch keeps focus at the top-left edge").toHaveFocus();
+    await expect(first, "The first swatch stays the palette's tab stop").toHaveAttribute("tabindex", "0");
+    const last = palette.getByRole("button", { name: "taupe 950" });
+    await userEvent.click(last);
+    await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+    await expect(last, "The last swatch keeps focus at the bottom-right edge").toHaveFocus();
+    await expect(last, "The last swatch stays the palette's tab stop").toHaveAttribute("tabindex", "0");
+
+    const chooser = canvas.getByRole("combobox", { name: "Accent color format" });
+    const chooserWidth = chooser.getBoundingClientRect().width;
+    await userEvent.click(chooser);
     await userEvent.click(await body.findByRole("option", { name: "RGB" }, listboxWait));
     const rgbValue = canvas.getByRole("textbox", { name: "Accent color RGB value, click to copy" });
     await expect((rgbValue as HTMLInputElement).value).toMatch(/^\d{1,3} \d{1,3} \d{1,3}$/);
+    await expect(Math.abs(chooser.getBoundingClientRect().width - chooserWidth), "The format chooser keeps its width across formats").toBeLessThanOrEqual(0.5);
 
     await userEvent.click(canvas.getByRole("button", { name: "Reset externally" }));
     await expect(rgbValue).toHaveValue("15 118 110");

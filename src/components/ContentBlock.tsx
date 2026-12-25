@@ -157,6 +157,26 @@ function ExpandedBody({ expansion, aspectRatio, inlineWidth, onClose, children, 
     fit();
     return () => element.removeEventListener("load", fit, true);
   }, [expansion, children]);
+
+  // Square corners only when the expanded view fills the whole window; a smaller view keeps its rounded frame at every
+  // width. Layout effect after the fit, so the opening snapshot already has the fitted size and its corners.
+  useLayoutEffect(() => {
+    const panel = viewport.current?.parentElement;
+    if (!panel) return;
+    const mark = () => {
+      const { width, height } = panel.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      panel.toggleAttribute("data-full-screen", width >= clientWidth - 1 && height >= clientHeight - 1);
+    };
+    mark();
+    const resize = new ResizeObserver(mark);
+    resize.observe(panel);
+    window.addEventListener("resize", mark);
+    return () => {
+      resize.disconnect();
+      window.removeEventListener("resize", mark);
+    };
+  }, []);
   const close = (
     <IconButton label="Close" className={controlClassName} onClick={onClose}>
       <X aria-hidden="true" />
@@ -165,11 +185,12 @@ function ExpandedBody({ expansion, aspectRatio, inlineWidth, onClose, children, 
   return (
     <>
       {zoomable ? (
-        <ZoomViewport view={view} viewport={viewport} onViewChange={setView} zoomDirection={zoomDirection} style={size}>
+        <ZoomViewport view={view} viewport={viewport} onViewChange={setView} zoomDirection={zoomDirection} centered={expansion === "image"} style={size}>
           {children}
         </ZoomViewport>
       ) : (
         <div
+          ref={viewport}
           data-content-block-viewport="expanded"
           tabIndex={0} // NOSONAR(S6845): the expanded scroll area must be keyboard-focusable to scroll without a pointer
           style={size}
@@ -250,18 +271,50 @@ function nameSnapshot(surface: HTMLElement, name: string, image: boolean) {
   };
 }
 
-type PicturePlacement = { rect: DOMRect; radius: number };
+type PicturePlacement = { picture: DOMRect; visible: DOMRect; corners: readonly [number, number] };
+
+// Sub-pixel layout puts edges that touch a fraction apart.
+const edgeTolerance = 1;
 
 function innerRadius(style: CSSStyleDeclaration) {
   return Math.max(0, Number.parseFloat(style.borderTopLeftRadius) - Number.parseFloat(style.borderTopWidth));
 }
 
-// The picture fills its block's top edge, so its top corners follow the block's inner corner radius.
+// The part of the picture its viewport shows: a tall picture can run past the inline block's height cap.
+function visiblePart(picture: DOMRect, viewport: Element) {
+  const box = viewport.getBoundingClientRect();
+  const left = Math.max(picture.left, box.left + viewport.clientLeft);
+  const top = Math.max(picture.top, box.top + viewport.clientTop);
+  const right = Math.min(picture.right, box.left + viewport.clientLeft + viewport.clientWidth);
+  const bottom = Math.min(picture.bottom, box.top + viewport.clientTop + viewport.clientHeight);
+  return new DOMRect(left, top, right - left, bottom - top);
+}
+
+// A top corner of the picture that sits in the frame's inner top corner follows that corner's radius; a centered picture
+// narrower than its block has square corners, as the resting frame shows it.
+function pictureCorners(surface: HTMLElement, visible: DOMRect): readonly [number, number] {
+  const style = getComputedStyle(surface);
+  const frame = surface.getBoundingClientRect();
+  const radius = innerRadius(style);
+  const top = Math.abs(visible.top - frame.top - Number.parseFloat(style.borderTopWidth)) <= edgeTolerance;
+  const left = Math.abs(visible.left - frame.left - Number.parseFloat(style.borderLeftWidth)) <= edgeTolerance;
+  const right = Math.abs(frame.right - Number.parseFloat(style.borderRightWidth) - visible.right) <= edgeTolerance;
+  return [top && left ? radius : 0, top && right ? radius : 0];
+}
+
 function picturePlacement(surface: HTMLElement, viewport: Element | null): PicturePlacement | undefined {
-  const rect = lonePicture(viewport)?.getBoundingClientRect();
-  // A picture that has not loaded has no box to scale from or to; the browser's own resize then runs instead.
-  if (!rect?.width || !rect.height) return undefined;
-  return { rect, radius: innerRadius(getComputedStyle(surface)) };
+  const picture = lonePicture(viewport)?.getBoundingClientRect();
+  // A picture that has not loaded, or is scrolled out of view, has no box to move from or to; the browser's own resize
+  // then runs instead.
+  if (!viewport || !picture?.width || !picture.height) return undefined;
+  const visible = visiblePart(picture, viewport);
+  if (visible.width <= 0 || visible.height <= 0) return undefined;
+  return { picture, visible, corners: pictureCorners(surface, visible) };
+}
+
+function isWhole({ picture, visible }: PicturePlacement) {
+  return [visible.left - picture.left, visible.top - picture.top, picture.right - visible.right, picture.bottom - visible.bottom]
+    .every((crop) => crop <= edgeTolerance);
 }
 
 // The frame's inner rounded box as an inset() of the caption controls' box: the only area a control may paint in.
@@ -292,25 +345,51 @@ function groupAnimation(pseudoElement: string) {
 
 // The default group animation resizes width and height, which waits on the main thread and steps on a busy page; scaling a
 // group held at its final size runs off the main thread like the movement does.
-function scalePicture(name: string, from: PicturePlacement, to: PicturePlacement) {
-  const pseudoElement = `::view-transition-group(${name}-image)`;
-  const resize = groupAnimation(pseudoElement);
-  if (!resize) return;
-  resize.animation.cancel();
-  const scaleX = from.rect.width / to.rect.width;
-  const scaleY = from.rect.height / to.rect.height;
+function scalePicture(name: string, from: PicturePlacement, to: PicturePlacement, timing: EffectTiming) {
   const root = document.documentElement;
+  const scaleX = from.picture.width / to.picture.width;
+  const scaleY = from.picture.height / to.picture.height;
   root.animate({
     transform: [
-      `matrix(${scaleX}, 0, 0, ${scaleY}, ${from.rect.left}, ${from.rect.top})`,
-      `matrix(1, 0, 0, 1, ${to.rect.left}, ${to.rect.top})`,
+      `matrix(${scaleX}, 0, 0, ${scaleY}, ${from.picture.left}, ${from.picture.top})`,
+      `matrix(1, 0, 0, 1, ${to.picture.left}, ${to.picture.top})`,
     ],
-  }, { ...resize.timing, pseudoElement });
+  }, { ...timing, pseudoElement: `::view-transition-group(${name}-image)` });
   // The scale also scales the corners, so the starting radius is divided by it to look like the source block's.
-  const corner = [`${from.radius / scaleX}px ${from.radius / scaleY}px`, `${to.radius}px`];
-  root.animate({ borderTopLeftRadius: corner, borderTopRightRadius: corner }, {
-    ...resize.timing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
+  const corner = (index: 0 | 1) => [`${from.corners[index] / scaleX}px ${from.corners[index] / scaleY}px`, `${to.corners[index]}px`];
+  root.animate({ borderTopLeftRadius: corner(0), borderTopRightRadius: corner(1) }, {
+    ...timing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
   });
+}
+
+// A picture its viewport crops cannot scale as a whole without drawing outside the moving content pane. Its group is the
+// visible part instead and resizes; the snapshot inside keeps the whole picture's size and offset, so the group crops it
+// without stretching, and both ends match the resting views.
+function cropPicture(name: string, from: PicturePlacement, to: PicturePlacement, timing: EffectTiming) {
+  const root = document.documentElement;
+  const ends = (read: (placement: PicturePlacement) => number) => [`${read(from)}px`, `${read(to)}px`];
+  root.animate({
+    transform: [`matrix(1, 0, 0, 1, ${from.visible.left}, ${from.visible.top})`, `matrix(1, 0, 0, 1, ${to.visible.left}, ${to.visible.top})`],
+    width: ends(({ visible }) => visible.width),
+    height: ends(({ visible }) => visible.height),
+  }, { ...timing, pseudoElement: `::view-transition-group(${name}-image)` });
+  root.animate({
+    left: ends(({ picture, visible }) => picture.left - visible.left),
+    top: ends(({ picture, visible }) => picture.top - visible.top),
+    width: ends(({ picture }) => picture.width),
+    height: ends(({ picture }) => picture.height),
+  }, { ...timing, pseudoElement: `::view-transition-new(${name}-image)` });
+  root.animate({ borderTopLeftRadius: ends(({ corners }) => corners[0]), borderTopRightRadius: ends(({ corners }) => corners[1]) }, {
+    ...timing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
+  });
+}
+
+function movePicture(name: string, from: PicturePlacement, to: PicturePlacement) {
+  const resize = groupAnimation(`::view-transition-group(${name}-image)`);
+  if (!resize) return;
+  resize.animation.cancel();
+  if (isWhole(from) && isWhole(to)) scalePicture(name, from, to, resize.timing);
+  else cropPicture(name, from, to, resize.timing);
 }
 
 // At rest the frame's overflow keeps a focused control's ring inside the border, but the caption's end inset is narrower
@@ -326,18 +405,21 @@ function clipControls(name: string, from: string, to: string) {
 
 const morphTokens = ["background", "border", "surface"] as const;
 
-// Transition pseudo-elements inherit from the root, not from the block's theme scope, so the frame copies the block's colors.
+// Transition pseudo-elements inherit from the root, not from the block's theme scope, so the frame copies the block's colors
+// and, once the update shows the expanded view's shape, the corner animation that shape calls for.
 function lendThemeToRoot(source: HTMLElement) {
   const root = document.documentElement.style;
   const theme = getComputedStyle(source);
   for (const token of morphTokens) root.setProperty(`--ui-block-morph-${token}`, theme.getPropertyValue(`--color-ui-${token}`));
   return () => {
     for (const token of morphTokens) root.removeProperty(`--ui-block-morph-${token}`);
+    root.removeProperty("--ui-block-morph-corners");
   };
 }
 
 function morphBlock(source: HTMLElement, name: string, image: boolean, update: () => HTMLElement | null) {
   let cancelled = false;
+  const opening = source.dataset.contentBlock !== undefined;
   const viewportOf = (surface: HTMLElement) => surface.querySelector(":scope > [data-content-block-viewport]");
   const from = image ? picturePlacement(source, viewportOf(source)) : undefined;
   const fromControls = controlsClip(source);
@@ -355,7 +437,7 @@ function morphBlock(source: HTMLElement, name: string, image: boolean, update: (
     clearNames = () => {};
   };
   const transition = document.startViewTransition({
-    types: ["ui-content-block", source.dataset.contentBlock !== undefined ? "ui-content-block-open" : "ui-content-block-close"],
+    types: ["ui-content-block", opening ? "ui-content-block-open" : "ui-content-block-close"],
     update: () => {
       clear();
       const target = update();
@@ -363,11 +445,15 @@ function morphBlock(source: HTMLElement, name: string, image: boolean, update: (
       clearNames = nameSnapshot(target, name, image);
       to = image ? picturePlacement(target, viewportOf(target)) : undefined;
       toControls = controlsClip(target);
+      // Only an expanded view that fills the window has square corners, so only then do the moving panes square theirs.
+      if ((opening ? target : source).hasAttribute("data-full-screen")) {
+        document.documentElement.style.setProperty("--ui-block-morph-corners", "ui-content-block-square-corners");
+      }
     },
   });
   // The browser can skip the animation independently of skipTransition(); the DOM update still runs.
   void transition.ready.then(() => {
-    if (from && to) scalePicture(name, from, to);
+    if (from && to) movePicture(name, from, to);
     if (fromControls && toControls) clipControls(name, fromControls, toControls);
   }, (error: unknown) => {
     if (error instanceof DOMException && (error.name === "AbortError" || error.name === "InvalidStateError")) return;
@@ -503,7 +589,7 @@ export function ContentBlock({
       }
       overlayClassName="ui-content-block-backdrop fixed inset-0 z-40 bg-black/90 print:hidden"
       contentClassName={cn(
-        "ui-content-block-motion fixed inset-0 z-50 m-auto flex size-max flex-col overflow-hidden border border-ui-border bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden sm:rounded-lg print:hidden",
+        "ui-content-block-motion fixed inset-0 z-50 m-auto flex size-max flex-col overflow-hidden rounded-lg border border-ui-border bg-ui-background text-sm text-ui-foreground shadow-2xl outline-hidden data-full-screen:rounded-none print:hidden",
         expansion === "zoom" && "ui-content-block-zoom",
       )}
     >
@@ -526,16 +612,21 @@ export function ContentBlock({
       data-content-block
       className={cn(
         "flex max-h-[80dvh] min-w-0 flex-col overflow-hidden rounded-lg border border-ui-border bg-ui-background text-sm text-ui-foreground",
-        // A picture block hugs its picture, so the frame and picture share edges inline and expanded and move together;
-        // the caption truncates instead of widening it.
-        expansion === "image" && "w-fit max-w-full [&>[data-content-block-caption]]:[contain:inline-size]",
+        // The parent sets a picture block's width and the block centers its picture inside it, inline and expanded; the
+        // caption truncates instead of widening the block.
+        expansion === "image" && "[&>[data-content-block-caption]]:[contain:inline-size]",
         expansion === "zoom" && "ui-content-block-zoom",
         expanded && !printing && "invisible",
         className,
       )}
     >
       {/* A flex column, so content with its own scroller (min-h-0 overflow-auto) shrinks to the cap and owns its scrollbars. */}
-      <div ref={viewport} data-content-block-viewport="inline" inert={expanded && !printing} className="flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background">
+      <div
+        ref={viewport}
+        data-content-block-viewport="inline"
+        inert={expanded && !printing}
+        className={cn("flex min-h-0 min-w-0 flex-col overflow-auto bg-ui-background", expansion === "image" && "items-center-safe")}
+      >
         {children}
       </div>
       <CaptionBar {...caption} mode="inline" zoom={null} toggle={expand} />

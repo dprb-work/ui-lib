@@ -32,6 +32,10 @@ _Avoid_: Primary as a color name; any fixed hue as its definition.
 A UI component's semantic intent.
 _Avoid_: Hue, status, selected state.
 
+**Size owner**:
+In a pair of nested dynamic elements, the one that decides their size. The other adapts: it fills the space it is given (extrinsic) or it sizes from its content (intrinsic), never both against each other. In a carousel inside a dialog, the dialog is the size owner and the carousel fills it; a chat column is the size owner of an image `ContentBlock`, which centers its picture inside the width it is given.
+_Avoid_: Letting both elements size from each other.
+
 **Status**:
 A user-visible condition or outcome, such as running, failed or ready.
 _Avoid_: Tone, color, StatusPanel as the condition itself.

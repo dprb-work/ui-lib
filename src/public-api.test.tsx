@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -172,12 +172,13 @@ describe("retained consumer behavior", () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("luna");
     await waitFor(() => expect(trigger).toHaveFocus());
     await user.tab();
-    expect(screen.getByRole("slider", { name: "Reasoning level" })).toHaveFocus();
+    // The lowest level leaves nothing to lower, so the next stop is raising the level.
+    expect(screen.getByRole("button", { name: "More reasoning" })).toHaveFocus();
   });
 
   test("ModelControls still exposes reasoning choices and respects disabled state", async () => {
-    const changeComplete = Promise.resolve();
-    const onReasoningChange = vi.fn(() => changeComplete);
+    const user = userEvent.setup();
+    const onReasoningChange = vi.fn(() => Promise.resolve());
     const props = {
       value: "review",
       options: [{ value: "review", label: "Review model" }],
@@ -189,16 +190,16 @@ describe("retained consumer behavior", () => {
       },
     };
     const { rerender } = render(<chat.ModelControls {...props} />);
-    const slider = screen.getByRole("slider", { name: "Reasoning level" });
-    expect(slider).toHaveAttribute("aria-valuetext", "Low");
-    await act(() => {
-      fireEvent.change(slider, { target: { value: "1" } });
-      return changeComplete;
-    });
-    expect(onReasoningChange).toHaveBeenCalledWith("high");
+    const reasoning = screen.getByRole("group", { name: "Reasoning: Low" });
+    const less = within(reasoning).getByRole("button", { name: "Less reasoning" });
+    const more = within(reasoning).getByRole("button", { name: "More reasoning" });
+    expect(less).toBeDisabled();
+    await user.click(more);
+    expect(onReasoningChange).toHaveBeenCalledExactlyOnceWith("high");
 
     rerender(<chat.ModelControls {...props} disabled />);
-    expect(slider).toBeDisabled();
+    expect(less).toBeDisabled();
+    expect(more).toBeDisabled();
     expect(screen.getByRole("combobox", { name: "Model" })).toBeDisabled();
   });
 

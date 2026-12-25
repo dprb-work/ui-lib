@@ -9,24 +9,31 @@ export function inlineTableBlock(canvasElement: HTMLElement, name: string) {
   return block;
 }
 
-export async function openTableFilter(container: HTMLElement, firstControl: HTMLElement) {
+// Opens the table filter and checks that it covers the leading controls in the caption bar, up to the search toggle.
+export async function openTableFilter(container: HTMLElement, firstControl?: HTMLElement) {
   // The trusted pointer exists in browser tests, not in ordinary Storybook.
   const { userEvent } = await import("@vitest/browser/context");
   const canvas = within(container);
   const search = canvas.getByRole("button", { name: /search|filter/i });
-  const left = firstControl.getBoundingClientRect().left;
-  const pagerEnd = canvas.getByRole("button", { name: "Next" }).getBoundingClientRect().right;
+  const caption = search.closest<HTMLElement>("[data-content-block-caption]");
+  if (!caption) throw new Error("The search toggle is not in a caption bar");
+  const left = firstControl?.getBoundingClientRect().left;
   const edge = search.getBoundingClientRect().left;
   const tolerance = 1;
   await userEvent.click(search);
   const input = canvas.getByLabelText("Filter rows", { selector: "input" });
   await expect(input).toHaveFocus();
   const field = input.getBoundingClientRect();
-  await expect(Math.abs(field.left - left), "search starts at the first dropdown").toBeLessThanOrEqual(tolerance);
-  await expect(field.right, "search spans the pager").toBeGreaterThanOrEqual(pagerEnd - tolerance);
+  const bar = caption.getBoundingClientRect();
+  await expect(field.left, "search stays in the caption bar").toBeGreaterThanOrEqual(bar.left - tolerance);
+  if (left !== undefined) {
+    await expect(field.left, "search covers the first leading control").toBeLessThanOrEqual(left + tolerance);
+  }
+  await expect(field.top, "search stays in the caption bar").toBeGreaterThanOrEqual(bar.top - tolerance);
+  await expect(field.bottom, "search stays in the caption bar").toBeLessThanOrEqual(bar.bottom + tolerance);
+  await expect(field.right, "search reaches the toggle").toBeGreaterThanOrEqual(edge - tolerance);
   await expect(field.right, "the toggle stays uncovered").toBeLessThanOrEqual(edge + tolerance);
   await expect(Math.abs(search.getBoundingClientRect().left - edge), "the toggle stays in place").toBeLessThanOrEqual(tolerance);
-  await expect(canvas.queryByRole("combobox")).not.toBeInTheDocument();
-  await expect(canvas.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+  await expect(canvas.queryByRole("combobox"), "covered controls leave the accessibility tree").not.toBeInTheDocument();
   return input;
 }

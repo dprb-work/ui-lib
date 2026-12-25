@@ -1057,64 +1057,32 @@ function ReasoningFocusProbe({ theme }: { theme: Theme }) {
   return (
     <section data-theme={theme} aria-label={`${theme} reasoning focus`} className="grid w-[390px] max-w-full gap-4 bg-ui-background p-4 text-sm text-ui-foreground">
       <button type="button" data-testid="reasoning-parking">Interaction start</button>
-      <ReasoningStepper value={value} values={["low", "medium", "high"]} onChange={setValue} />
-      <p role="status">Committed: {value}</p>
+      <ReasoningStepper value={value} values={["low", "medium", "high", "xhigh"]} onChange={setValue} />
+      <p>Committed: {value}</p>
     </section>
   );
 }
 
-export const ReasoningThumbFocus: Story = {
+export const ReasoningStepperFocus: Story = {
   render: () => <>{themes.map((theme) => <ReasoningFocusProbe key={theme} theme={theme} />)}</>,
   play: async ({ canvasElement }) => {
-    const { cdp, userEvent } = await browser();
-    const session = cdp();
-    await session.send("DOM.enable");
-    await session.send("CSS.enable");
-    await session.send("DOM.getDocument", { depth: -1, pierce: true });
+    const { userEvent } = await browser();
     for (const theme of themes) {
       const scope = within(canvasElement).getByRole("region", { name: `${theme} reasoning focus` });
       const canvas = within(scope);
-      const control = canvas.getByRole("slider", { name: "Reasoning level" });
+      const more = canvas.getByRole("button", { name: "More reasoning" });
       await userEvent.hover(canvas.getByTestId("reasoning-parking"));
-      control.scrollIntoView({ block: "center" });
-      await keyboardFocus(control);
-      await expect(control).toHaveValue("1");
-      await expect(control).toHaveAttribute("aria-valuetext", "Medium");
-      // Chromium hides range thumbs in a user-agent shadow tree. Read the real
-      // painted thumb through CDP, not a source selector or unreliable pseudo CSSOM.
-      const point = topLevelPoint(control);
-      const location: unknown = await session.send("DOM.getNodeForLocation", { x: Math.round(point.x), y: Math.round(point.y), includeUserAgentShadowDOM: true });
-      if (!location || typeof location !== "object" || !("nodeId" in location) || typeof location.nodeId !== "number") throw new Error("Native thumb hit-testing returned no DOM node");
-      const described: unknown = await session.send("DOM.describeNode", { nodeId: location.nodeId });
-      if (!described || typeof described !== "object" || !("node" in described) || !described.node || typeof described.node !== "object" || !("attributes" in described.node) || !Array.isArray(described.node.attributes)) throw new Error("Native thumb hit-testing returned no element attributes");
-      await expect(described.node.attributes, "Hit the actual Chromium thumb, not the range host or track").toContain("thumb");
-      const response: unknown = await session.send("CSS.getComputedStyleForNode", { nodeId: location.nodeId });
-      if (!response || typeof response !== "object" || !("computedStyle" in response) || !Array.isArray(response.computedStyle)) throw new Error("Native thumb computed paint is unavailable");
-      const style = new Map<string, string>();
-      const entries: unknown[] = response.computedStyle;
-      for (const entry of entries) {
-        if (entry && typeof entry === "object" && "name" in entry && typeof entry.name === "string" && "value" in entry && typeof entry.value === "string") style.set(entry.name, entry.value);
-      }
-      const fill = color(style.get("background-color") ?? "transparent");
-      const boxShadow = style.get("box-shadow") ?? "none";
-      const paintedShadows = (boxShadow === "none" ? [] : boxShadow.split(/,(?![^()]*\))/)).flatMap((shadow) => {
-        const ink = shadow.match(/(?:rgba?|oklch|oklab|color|hsl|lab|lch)\([^)]*\)/)?.[0];
-        return ink && rgba(ink)[3] > 0 ? [{ shadow, ink: color(ink), lengths: shadowLengths(shadow) }] : [];
-      });
-      for (const [index, shadow] of paintedShadows.entries()) {
-        if (shadow.shadow.includes("inset")) continue;
-        const hasOuterBand = paintedShadows.slice(index + 1).some((outer) => !outer.shadow.includes("inset") && (outer.lengths[3] ?? 0) > (shadow.lengths[3] ?? 0));
-        await expect(shadow.ink === fill && (shadow.lengths[3] ?? 0) > 0 && hasOuterBand, "A surface-colored inner band must not float the focus ring away from the thumb").toBe(false);
-      }
-      const border = rgba(style.get("border-top-color") ?? "transparent");
-      const visibleBorder = Number.parseFloat(style.get("border-top-width") ?? "0") > 0 && border[3] > 0 && contrast(border, fill.split(",").map(Number)) >= 3;
-      const visibleShadow = paintedShadows.some((shadow) => contrast(shadow.ink.split(",").map(Number), fill.split(",").map(Number)) >= 3);
-      await expect(visibleBorder || visibleShadow, "Native thumb focus keeps a visible attached cue").toBe(true);
-      await userEvent.keyboard("{ArrowRight}");
-      await expect(control).toHaveValue("2");
-      await expect(control).toHaveAttribute("aria-valuetext", "High");
-      await expect(canvas.getByRole("status")).toHaveTextContent("Committed: high");
-      await expect(control).toHaveFocus();
+      more.scrollIntoView({ block: "center" });
+      more.blur();
+      await settled(more);
+      const restingFocusPaint = [nativeFocusPaint(more), nativeFocusPaint(more, "::after")].join("|");
+      await keyboardFocus(more);
+      await expect([nativeFocusPaint(more), nativeFocusPaint(more, "::after")].join("|"), "The stepper button gains a visible keyboard cue").not.toBe(restingFocusPaint);
+      await expect(canvas.getByRole("group", { name: "Reasoning: Medium" })).toBeVisible();
+      await userEvent.keyboard("{Enter}");
+      await expect(canvas.getByRole("group", { name: "Reasoning: High" })).toBeVisible();
+      await expect(canvas.getByText("Committed: high")).toBeVisible();
+      await expect(more, "Stepping keeps keyboard focus on the button").toHaveFocus();
     }
   },
 };

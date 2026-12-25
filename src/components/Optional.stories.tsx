@@ -58,13 +58,13 @@ export const InteractiveTable: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("1–10")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
-    await expect(canvas.getByText("11–20")).toBeVisible();
+    await expect(canvas.getByText("30 rows")).toBeVisible();
+    await expect(canvas.getAllByRole("row"), "every row renders; the body scrolls instead of paging").toHaveLength(1 + packageRows.length);
     await userEvent.click(canvas.getByRole("button", { name: /search|filter/i }));
     await userEvent.type(canvas.getByRole("textbox", { name: "Filter rows" }), "package-29");
     await expect(canvas.getByRole("cell", { name: "package-29" })).toBeVisible();
     await expect(canvas.queryByRole("cell", { name: "package-12" })).not.toBeInTheDocument();
+    await expect(canvasElement.querySelector("[data-content-block-caption]")).toHaveTextContent(/Package measurements\s*·\s*1 of 30/);
   },
 };
 

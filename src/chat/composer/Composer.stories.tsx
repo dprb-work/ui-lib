@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Mic } from "lucide-react";
 import { useRef, useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 
 import { IconButton } from "../../components/IconButton";
 
@@ -29,12 +30,12 @@ function SampleWaveform() {
   );
 }
 
-function ComposerExample() {
+function ComposerExample({ startRecording = false }: { startRecording?: boolean }) {
   const [value, setValue] = useState("");
   const [model, setModel] = useState("terra");
   const [reasoning, setReasoning] = useState("medium");
   const [submitted, setSubmitted] = useState<string | null>(null);
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState(startRecording);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const returnToDraft = () => {
     setRecording(false);
@@ -71,7 +72,7 @@ function ComposerExample() {
             onValueChange={setModel}
             reasoning={{
               value: reasoning,
-              values: ["low", "medium", "high"],
+              values: reasoningLevels,
               onValueChange: setReasoning,
             }}
           />
@@ -122,10 +123,56 @@ function ComposerExample() {
   );
 }
 
-export const Light: Story = { render: () => <ComposerExample /> };
+// A model's full reasoning range, from off (no meter bar lit) to max (every bar lit).
+const reasoningLevels = ["off", "low", "medium", "high", "xhigh", "max"];
+
+function meterBars(group: HTMLElement) {
+  return Array.from(group.querySelectorAll<HTMLElement>(":scope > [aria-hidden='true'] > span"), (bar) => getComputedStyle(bar).backgroundColor);
+}
+
+export const Light: Story = {
+  render: () => <ComposerExample />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const group = () => canvas.getByRole("group", { name: /^Reasoning: / });
+    const less = canvas.getByRole("button", { name: "Less reasoning" });
+    const more = canvas.getByRole("button", { name: "More reasoning" });
+    await expect(group()).toHaveAccessibleName("Reasoning: Medium");
+    // GIVEN the lowest level, whose meter lights no bar
+    await userEvent.click(less);
+    await userEvent.click(less);
+    await expect(group()).toHaveAccessibleName("Reasoning: Off");
+    await expect(less).toBeDisabled();
+    const unlit = meterBars(group());
+    await expect(unlit, "one bar per level above off").toHaveLength(reasoningLevels.length - 1);
+    await expect(new Set(unlit).size, "off lights no bar").toBe(1);
+    // WHEN the reader raises the level step by step, THEN the meter lights one more bar per step
+    for (const [step, label] of ["Low", "Medium", "High", "Extra high", "Max"].entries()) {
+      await userEvent.click(more);
+      await expect(group()).toHaveAccessibleName(`Reasoning: ${label}`);
+      await expect(meterBars(group()).filter((bar) => bar !== unlit[0]), `${label} lights ${step + 1} bars`).toHaveLength(step + 1);
+    }
+    await expect(more).toBeDisabled();
+  },
+};
 
 export const Dark: Story = {
   ...Light,
+  globals: { theme: "dark" },
+  parameters: { backgrounds: { default: "dark" } },
+};
+
+export const RecordingLight: Story = {
+  render: () => <ComposerExample startRecording />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("img", { name: "Sample speech activity" })).toBeVisible();
+    await expect(canvas.queryByRole("group", { name: /^Reasoning: / }), "recording replaces the model controls").not.toBeInTheDocument();
+  },
+};
+
+export const RecordingDark: Story = {
+  ...RecordingLight,
   globals: { theme: "dark" },
   parameters: { backgrounds: { default: "dark" } },
 };

@@ -21,6 +21,23 @@ function visibleItems() {
     .map((row) => Array.from(row.cells, (cell) => cell.textContent));
 }
 
+// The caption bar reads "<caption> · <count>" before its controls; the count is the table's only row readout.
+function captionBar(caption = items.caption) {
+  const bar = screen.getByRole("table", { name: caption }).closest("[data-content-block]")?.querySelector("[data-content-block-caption]");
+  if (!bar) throw new Error(`No caption bar for ${caption}`);
+  return bar;
+}
+
+function announcement() {
+  return document.querySelector('[aria-live="polite"]')?.textContent ?? "";
+}
+
+function expectNoPager() {
+  expect(screen.queryByRole("combobox", { name: /rows per page/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: /pages/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^(next|previous)$/i })).not.toBeInTheDocument();
+}
+
 const hadScrollIntoView = Object.hasOwn(Element.prototype, "scrollIntoView");
 beforeEach(() => {
   // jsdom lacks the scrolling API used by Radix's focused options.
@@ -46,65 +63,91 @@ describe("optional components", () => {
     expect(visibleItems()).toEqual(rows.map((row, index) => [String(index + 1), ...row]));
     expect(Boolean(table.queryByRole("button", { name: "Score" }))).toBe(enabled);
     expect(Boolean(screen.queryByRole("button", { name: /search|filter/i }))).toBe(enabled);
-    expect(Boolean(screen.queryByRole("button", { name: /next/i }))).toBe(enabled);
+    expectNoPager();
   });
 
-  test("pages by 25 and keeps input IDs when sorting the entire table and restoring input order", async () => {
-    // GIVEN
+  test("renders every row of a long table, sorts the entire table and restores input order with input IDs", async () => {
+    // GIVEN thirty rows, past any former page size
     const user = userEvent.setup();
     render(<DataTable {...items} />);
     const id = screen.getByRole("button", { name: "ID" });
     expect(id.closest("th")).toHaveAttribute("aria-sort", "ascending");
-    const sizes = screen.getByRole("combobox", { name: "Rows per page" });
-    expect(sizes).toHaveTextContent("25");
-    sizes.focus();
-    await user.keyboard("{Enter}");
-    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)).toEqual(["10", "25", "50", "100"]);
-    await user.keyboard("{Escape}");
-    expect(screen.getByText("1–25")).toBeVisible();
-    expect(visibleItems()).toHaveLength(25);
-    expect(screen.getByRole("button", { name: /previous/i })).toBeDisabled();
+    expect(visibleItems()).toEqual(items.rows.map((row, index) => [String(index + 1), ...row]));
+    expect(captionBar().textContent).toMatch(/Items\s*·\s*30 rows/);
+    expectNoPager();
 
     // WHEN
-    await user.click(screen.getByRole("button", { name: /next/i }));
-    expect(screen.getByText("26–30")).toBeVisible();
-    expect(visibleItems()[0]).toEqual(["26", "Row 26", "5"]);
-    expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: /previous/i }));
     await user.click(screen.getByRole("button", { name: "Score" }));
     expect(visibleItems()[0]).toEqual(["30", "Needle", "1"]);
+    expect(visibleItems()).toHaveLength(30);
     await user.click(id);
 
     // THEN
-    expect(visibleItems()).toEqual(items.rows.slice(0, 25).map((row, index) => [String(index + 1), ...row]));
+    expect(visibleItems()).toEqual(items.rows.map((row, index) => [String(index + 1), ...row]));
   });
 
-  test("Escape and the search toggle restore paging without discarding the filter", async () => {
+  test("the caption counts every row, or the shown rows of the total while a filter hides some", async () => {
+    // GIVEN forty services, twelve of them in the east (D-20261225-043: "40 rows" or "12 of 40")
+    const user = userEvent.setup();
+    const services = Array.from({ length: 40 }, (_, index) => [`Service ${index + 1}`, index < 12 ? "East" : "West"]);
+    const { unmount } = render(<DataTable caption="Services" headers={["Name", "Region"]} rows={services} />);
+    const bar = captionBar("Services");
+    expect(bar.textContent).toMatch(/Services\s*·\s*40 rows/);
+    expect(announcement(), "the count is not read out before the reader filters").toBe("");
+    expectNoPager();
+
+    // WHEN the reader filters to the east
+    await user.click(screen.getByRole("button", { name: /search|filter/i }));
+    await user.keyboard("east");
+
+    // THEN
+    expect(screen.getAllByRole("row")).toHaveLength(1 + 12);
+    expect(bar.textContent).toMatch(/Services\s*·\s*12 of 40/);
+    expect(announcement()).toBe("12 of 40");
+    // A filter that hides nothing reads like the unfiltered table.
+    await user.clear(screen.getByRole("textbox", { name: "Filter rows" }));
+    await user.keyboard("Service");
+    expect(bar.textContent).toMatch(/Services\s*·\s*40 rows/);
+    unmount();
+
+    render(<DataTable caption="Services" headers={["Name", "Region"]} rows={services.slice(0, 1)} />);
+    expect(captionBar("Services").textContent).toMatch(/Services\s*·\s*1 row(?!s)/);
+  });
+
+  test("a custom count label receives the shown and total row counts", async () => {
+    const user = userEvent.setup();
+    const count: DataTableLabels["count"] = (shown, total) => `${shown}/${total} items`;
+    render(<DataTable {...items} labels={{ count }} />);
+    expect(captionBar().textContent).toMatch(/30\/30 items/);
+
+    await user.click(screen.getByRole("button", { name: /search|filter/i }));
+    await user.keyboard("needle");
+
+    expect(captionBar().textContent).toMatch(/1\/30 items/);
+    expect(announcement()).toBe("1/30 items");
+  });
+
+  test("Escape and the search toggle keep the filter and its count", async () => {
     // GIVEN
     const user = userEvent.setup();
-    const labels: Partial<DataTableLabels> = { next: "More items", filter: "Find items" };
-    render(<DataTable {...items} labels={labels} pageSizes={[4, 8]} initialPageSize={4} />);
-    const next = () => screen.getByRole("button", { name: labels.next });
+    const labels: Partial<DataTableLabels> = { filter: "Find items" };
+    render(<DataTable {...items} labels={labels} />);
     const search = () => screen.getByRole("button", { name: /search|filter|find/i });
-    await user.click(next());
-    expect(visibleItems()[0]).toEqual(["5", "Row 5", "26"]);
 
     // WHEN
     await user.click(search());
     const filter = screen.getByLabelText("Find items", { selector: "input" });
     expect(filter).toHaveFocus();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: labels.next })).not.toBeInTheDocument();
     await user.keyboard("neeDLe");
     expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
+    expect(captionBar().textContent).toMatch(/Items\s*·\s*1 of 30/);
     await user.keyboard("{Escape}");
 
     // THEN
     expect(filter).not.toBeVisible();
     expect(search()).toHaveFocus();
     expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
-    expect(next()).toBeDisabled();
-    expect(screen.getByRole("combobox")).toHaveTextContent("4");
+    expect(captionBar().textContent).toMatch(/Items\s*·\s*1 of 30/);
     expect.soft(search()).toHaveAttribute("aria-expanded", "false");
     expect.soft(search()).not.toHaveAttribute("aria-pressed");
     expect.soft(search()).toHaveAccessibleDescription("neeDLe");
@@ -117,6 +160,7 @@ describe("optional components", () => {
     await user.clear(reopened);
     await user.keyboard("Absent");
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
+    expect(captionBar().textContent).toMatch(/Items\s*·\s*0 of 30/);
     await user.click(search());
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
@@ -124,8 +168,9 @@ describe("optional components", () => {
     await user.click(search());
     await user.clear(screen.getByRole("textbox", { name: labels.filter }));
     await user.click(search());
+    expect(visibleItems()).toHaveLength(30);
     expect(visibleItems()[0]).toEqual(["1", "Row 1", "30"]);
-    expect(next()).toBeEnabled();
+    expect(captionBar().textContent).toMatch(/Items\s*·\s*30 rows/);
     expect(search()).not.toHaveAccessibleDescription("Absent");
   });
 

@@ -14,6 +14,7 @@ The base entry point contains controls and interaction primitives:
 - `Image`, `Breadcrumbs`
 - `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `Skeleton`, `SkeletonText`, `SkeletonRegion`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
+- `PaneLayout`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
 Heavy components use separate entry points so consumers do not install or bundle
@@ -746,6 +747,30 @@ story ID for a replacement, and omits the base job only for a new scene.
 Decode standard output with Node’s `v8.deserialize`: each job carries its
 original fields plus `media` bytes. A missing story or failed render fails
 the batch. The command neither compares nor publishes captures.
+
+### Responsive panes
+
+Give `PaneLayout` a bounded height and a unique storage key. Supply ready panels;
+compose `Tabs` inside the sidebar when it has several views.
+
+```tsx
+<PaneLayout
+  className="h-dvh"
+  storageKey="workspace-widths"
+  menu={navigation}
+  main={editor}
+  sidebar={details}
+/>
+```
+
+At 1056 CSS pixels of available width, all three panels fit. From 736 to 1055,
+the menu stays beside the main panel and the sidebar gets its own page. Below
+736, each panel gets a page. Main opens first. Swipe or choose a page with the
+keyboard. Off-page panels keep their state but leave the focus order.
+
+Drag a divider or focus it and press Left or Right. The layout remembers widths
+in local storage when available. It temporarily narrows columns to keep at least
+480 pixels for the main panel while columns share a page.
 
 ### Input, select and tab defaults
 

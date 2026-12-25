@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type AnimationEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { ArrowDown } from "lucide-react";
@@ -56,6 +57,8 @@ const followFrameCapMs = 50;
 const settleDistance = 0.5;
 // Jumping to the latest uses the same speed cap, but a long distance never takes longer than this.
 const jumpDurationCapMs = 400;
+// Keys whose default action scrolls the transcript up.
+const upwardScrollKeys: Record<string, true> = { ArrowUp: true, PageUp: true, Home: true };
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -163,10 +166,9 @@ export function ChatTranscript<T extends { id: string; role: string }>({
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(initialPosition === "latest");
-  // The scrollTop the transcript itself last set, so the scroll event it causes is not taken for the reader's.
-  const written = useRef<number | null>(null);
-  // The scrollTop at the last scroll event, to tell an upward scroll.
-  const lastTop = useRef(0);
+  // The last scrollTop the transcript knows of: its own last write or the position at the last scroll event. The scroll
+  // event a write causes reports this position, and a reader scroll is measured from it, even mid-chase.
+  const knownTop = useRef(0);
   // The running scroll animation: a jump to the latest, then (or only) the follow chase.
   const scroll = useRef<{
     frame: number;
@@ -184,7 +186,7 @@ export function ChatTranscript<T extends { id: string; role: string }>({
 
   function setScrollTop(element: HTMLDivElement, top: number) {
     element.scrollTop = top;
-    written.current = element.scrollTop;
+    knownTop.current = element.scrollTop;
   }
 
   function setFollow(next: boolean) {
@@ -312,20 +314,16 @@ export function ChatTranscript<T extends { id: string; role: string }>({
   }, []);
 
   // Every scroll is the reader's (wheel, touch, keys, a focus move, find in page, an anchor, a scrollbar drag) except
-  // the transcript's own and a clamp, which the browser applies when the content or the viewport shrinks and which
-  // always lands on the bottom. Scroll anchoring is off (overflow-anchor: none), so content changing size above the
-  // viewport never moves scrollTop. Any upward scroll by the reader ends following at once; scrolling back near the
-  // bottom, or a clamp onto it, resumes following.
+  // the transcript's own, which lands on the known position, and a clamp, which the browser applies when the content
+  // or the viewport shrinks and which always lands on the bottom. Scroll anchoring is off (overflow-anchor: none), so
+  // content changing size above the viewport never moves scrollTop. Any upward scroll by the reader ends following at
+  // once; scrolling back near the bottom, or a clamp onto it, resumes following.
   function handleScroll(element: HTMLDivElement) {
     const top = element.scrollTop;
-    const own =
-      written.current !== null &&
-      Math.abs(top - written.current) <= positionTolerance;
     const clamped =
       top >= element.scrollHeight - element.clientHeight - positionTolerance;
-    const readerUpward = !own && !clamped && top < lastTop.current;
-    written.current = null;
-    lastTop.current = top;
+    const readerUpward = !clamped && top < knownTop.current - positionTolerance;
+    knownTop.current = top;
     if (follow.current) {
       if (readerUpward) setFollow(false);
     } else if (!readerUpward && isAtBottom(element)) {
@@ -343,6 +341,26 @@ export function ChatTranscript<T extends { id: string; role: string }>({
       next.delete(id);
       return next;
     });
+  }
+
+  // The chase sets scrollTop every frame, which cancels the browser's animated keyboard scroll before its first step,
+  // so a key that scrolls up ends following before its scroll starts. A control that handles the key prevents its
+  // default, and a text field keeps the key for its caret.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      !follow.current ||
+      event.defaultPrevented ||
+      !upwardScrollKeys[event.key] ||
+      event.currentTarget.scrollTop <= positionTolerance
+    )
+      return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable || target.closest("input, textarea, select"))
+    )
+      return;
+    setFollow(false);
   }
 
   return (
@@ -364,6 +382,7 @@ export function ChatTranscript<T extends { id: string; role: string }>({
           tabIndex={0}
           className="transcript__viewport"
           onScroll={(event) => handleScroll(event.currentTarget)}
+          onKeyDown={handleKeyDown}
         >
           <div ref={content} className="transcript__content">
             {history && <div className="transcript__history">{history}</div>}

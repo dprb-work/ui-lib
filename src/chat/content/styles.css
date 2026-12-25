@@ -30,6 +30,9 @@
   display: none;
 }
 .transcript__trace summary::before {
+  /* Engines without alternative text for content (Firefox before 128, Safari before 17.4) drop the next declaration
+     and keep this one, so the marker still shows there. */
+  content: "▸";
   content: "▸" / "";
   font-size: 0.625rem;
   transition: transform 120ms ease-out;

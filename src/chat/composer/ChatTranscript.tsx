@@ -5,7 +5,6 @@ import {
   useRef,
   useState,
   type AnimationEvent,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { ArrowDown } from "lucide-react";
@@ -57,8 +56,6 @@ const followFrameCapMs = 50;
 const settleDistance = 0.5;
 // Jumping to the latest uses the same speed cap, but a long distance never takes longer than this.
 const jumpDurationCapMs = 400;
-// Keys whose default action scrolls the transcript up.
-const upwardScrollKeys: Record<string, true> = { ArrowUp: true, PageUp: true, Home: true };
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -358,29 +355,6 @@ export function ChatTranscript<T extends { id: string; role: string }>({
     });
   }
 
-  // The chase sets scrollTop every frame, which cancels the browser's animated keyboard scroll before its first step,
-  // so a key that scrolls up ends following before its scroll starts. A control that handles the key prevents its
-  // default, a text field keeps the key for its caret, and Space on a control activates it instead of scrolling.
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const scrollsUp =
-      upwardScrollKeys[event.key] ||
-      (event.key === " " && event.shiftKey && event.target === event.currentTarget);
-    if (
-      !follow.current ||
-      event.defaultPrevented ||
-      !scrollsUp ||
-      event.currentTarget.scrollTop <= positionTolerance
-    )
-      return;
-    const target = event.target;
-    if (
-      target instanceof HTMLElement &&
-      (target.isContentEditable || target.closest("input, textarea, select"))
-    )
-      return;
-    setFollow(false);
-  }
-
   return (
     <section
       className={cn(
@@ -400,7 +374,6 @@ export function ChatTranscript<T extends { id: string; role: string }>({
           tabIndex={0}
           className="transcript__viewport"
           onScroll={(event) => handleScroll(event.currentTarget)}
-          onKeyDown={handleKeyDown}
         >
           <div ref={content} className="transcript__content">
             {history && <div className="transcript__history">{history}</div>}

@@ -38,7 +38,8 @@ export type ContentBlockProps = Omit<ComponentPropsWithoutRef<"section">, "title
 // Touch screens get 44px targets; the icons stay the same size.
 const controlClassName = "pointer-coarse:size-11";
 // CopyButton marks focus with its own 1px border; in the caption the ring is 2px inside that border, like Button's.
-const copyControlClassName = `${controlClassName} focus-visible:border-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)]`;
+// Forced colors drop the shadow, so there the border marks focus as before.
+const copyControlClassName = `${controlClassName} focus-visible:border-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--color-ui-focus)] forced-colors:focus-visible:border-ui-focus`;
 
 const maximumImageScale = 2;
 

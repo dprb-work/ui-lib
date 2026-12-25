@@ -1498,28 +1498,26 @@ export const ColorPickerLayout1440: Story = {
   play: async ({ canvasElement }) => checkColorPickerLayout(canvasElement, 1440),
 };
 
-// Every reference in every format, split across two stories: each format switch opens a menu on a page of palette pickers,
-// and all four references in one story run past the 30s test timeout under load.
-async function checkFormats(canvasElement: HTMLElement, first: number, end: number) {
+// One story per reference: each format switch opens a menu on a page of palette pickers, and two references in one story
+// already run past the 30s test timeout under load.
+async function checkFormats(canvasElement: HTMLElement, index: number) {
   const { userEvent } = await browser();
   colorChanges.clear();
   const [scope] = roundTwoScopes(canvasElement, "color");
   const canvas = within(scope);
   const group = await canvas.findByRole("group", { name: "Accent color" });
   const chooser = formatChooser(group, "Accent color");
-  let current: ColorFormat = "hex";
-  for (const [index, reference] of colorReferences.entries()) {
-    if (index < first || index >= end) continue;
-    if (index > 0) {
-      await userEvent.click(canvas.getByRole("button", { name: `Use ${reference.hex}` }));
-      await expect(valueField(group, "Accent color", current), `An external change to ${reference.hex} shows in the ${current} format`).toHaveValue(reference[current]);
-    }
-    for (const [format] of colorFormats) {
-      await chooseFormat(userEvent, chooser, format);
-      current = format;
-      await expect(valueField(group, "Accent color", format), `${reference.hex} in ${format}`).toHaveValue(reference[format]);
-      await expect(colorChangesOf("light Accent color"), "Choosing a format keeps the color").toEqual([]);
-    }
+  const reference = colorReferences[index];
+  if (index > 0) {
+    const [shown] = colorFormats.at(-1)!;
+    await chooseFormat(userEvent, chooser, shown);
+    await userEvent.click(canvas.getByRole("button", { name: `Use ${reference.hex}` }));
+    await expect(valueField(group, "Accent color", shown), `An external change to ${reference.hex} shows in the ${shown} format`).toHaveValue(reference[shown]);
+  }
+  for (const [format] of colorFormats) {
+    await chooseFormat(userEvent, chooser, format);
+    await expect(valueField(group, "Accent color", format), `${reference.hex} in ${format}`).toHaveValue(reference[format]);
+    await expect(colorChangesOf("light Accent color"), "Choosing a format keeps the color").toEqual([]);
   }
   return canvas;
 }
@@ -1527,7 +1525,8 @@ async function checkFormats(canvasElement: HTMLElement, first: number, end: numb
 export const ColorPickerFormats: Story = {
   render: () => <RoundTwoThemes kind="color" />,
   play: async ({ canvasElement }) => {
-    const canvas = await checkFormats(canvasElement, 0, 2);
+    await expect(colorReferences, "The four format stories cover every reference").toHaveLength(4);
+    const canvas = await checkFormats(canvasElement, 0);
     const locked = canvas.getByRole("group", { name: "Locked color" });
     for (const control of [
       within(locked).getByRole("button", { name: "red 500" }),
@@ -1539,10 +1538,24 @@ export const ColorPickerFormats: Story = {
   },
 };
 
-export const ColorPickerFormatsLaterReferences: Story = {
+export const ColorPickerFormatsSecondReference: Story = {
   render: () => <RoundTwoThemes kind="color" />,
   play: async ({ canvasElement }) => {
-    await checkFormats(canvasElement, 2, colorReferences.length);
+    await checkFormats(canvasElement, 1);
+  },
+};
+
+export const ColorPickerFormatsThirdReference: Story = {
+  render: () => <RoundTwoThemes kind="color" />,
+  play: async ({ canvasElement }) => {
+    await checkFormats(canvasElement, 2);
+  },
+};
+
+export const ColorPickerFormatsFourthReference: Story = {
+  render: () => <RoundTwoThemes kind="color" />,
+  play: async ({ canvasElement }) => {
+    await checkFormats(canvasElement, 3);
   },
 };
 

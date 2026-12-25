@@ -71,8 +71,9 @@ function Splitter({ side, id, width, max, resize }: {
       aria-valuemax={max}
       tabIndex={0} // NOSONAR(S6845): keyboard users resize adjacent columns with the arrow keys
       className={cn(
-        "absolute inset-y-0 w-3 cursor-col-resize touch-none select-none border-ui-border hover:border-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-focus active:border-ui-accent",
-        side === "menu" ? "right-0 border-r" : "left-0 border-l",
+        "absolute inset-y-0 w-3 cursor-col-resize touch-none select-none border-l border-ui-border hover:border-ui-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ui-focus active:border-ui-accent",
+        // The menu divider sits over Main's leading edge so it never covers the menu's scrollbar.
+        side === "menu" ? "left-full" : "left-0",
       )}
       onPointerDown={(event) => {
         if (event.button !== 0 || !event.isPrimary) return;
@@ -159,6 +160,8 @@ export function PaneLayout({ menu, main, sidebar, storageKey, className }: PaneL
     if (!element) return;
     const container = element.parentElement;
     if (!container) return;
+    // A new key resets the page to main; realign even when the width is unchanged.
+    alignedWidth.current = null;
     let previous: number | undefined;
     const observer = new ResizeObserver(([entry]) => {
       const next = Math.floor(entry.contentRect.width);

@@ -52,6 +52,10 @@ const meta = {
     await doc.fonts.ready;
     const width = range.getBoundingClientRect().width;
     await expect(range).toHaveTextContent("All");
+    // The caption's range trigger shows its whole value ("All", not "A…") at phone and desktop widths in both themes.
+    for (const element of [range, ...range.querySelectorAll<HTMLElement>("*:not(svg, svg *)")]) {
+      await expect(element.scrollWidth, `The range value is not truncated in <${element.localName}>`).toBeLessThanOrEqual(element.clientWidth);
+    }
     await expect(parseFloat(getComputedStyle(range).paddingLeft), "All has an inset in the inline chart").toBeGreaterThan(0);
     const plot = chart.getByRole("img", { name: "Daily model usage per account, stacked" });
     const legend = chart.getByRole("list", { name: "Series" });
@@ -138,7 +142,9 @@ const desktopWidth = 1440;
 export const DesktopLight: Story = { args: { width: desktopWidth }, globals: { theme: "light" } };
 export const DesktopDark: Story = { ...DesktopLight, globals: { theme: "dark" } };
 
-export const ValuesFilterCoversBothSelectors: Story = {
+const allRows = `${modelUsageLabels.length} rows`;
+
+export const ValuesFilterCoversTheRangeSelector: Story = {
   play: async ({ canvasElement }) => {
     // GIVEN
     // Viewport control is available only in the browser test runner.
@@ -148,7 +154,7 @@ export const ValuesFilterCoversBothSelectors: Story = {
     await userEvent.click(chart.getByRole("button", { name: "Show values" }));
     const range = chart.getByLabelText("Time range");
     await expect(range).toHaveTextContent("All");
-    await expect(chart.getByRole("combobox", { name: "Rows per page" })).toBeVisible();
+    await expect(chart.getByText(allRows)).toBeVisible();
 
     // WHEN
     await openTableFilter(canvasElement, range);
@@ -156,11 +162,11 @@ export const ValuesFilterCoversBothSelectors: Story = {
     // THEN
     await userEvent.keyboard("{Escape}");
     await expect(chart.getByRole("combobox", { name: "Time range" })).toHaveTextContent("All");
-    await expect(chart.getByRole("combobox", { name: "Rows per page" })).toHaveTextContent("25");
+    await expect(chart.getByText(allRows)).toBeVisible();
   },
 };
 
-async function checkTouchTargets(container: HTMLElement, width: number, controls: HTMLElement[], previous?: HTMLElement) {
+async function checkTouchTargets(container: HTMLElement, width: number, controls: HTMLElement[]) {
   const bounds = container.getBoundingClientRect();
   for (const control of controls) {
     const { left, right, top, bottom, width: w, height: h } = control.getBoundingClientRect();
@@ -171,25 +177,19 @@ async function checkTouchTargets(container: HTMLElement, width: number, controls
     await expect(right, `${label} right at ${width}px`).toBeLessThanOrEqual(Math.min(bounds.right, width));
     await expect(top, `${label} top`).toBeGreaterThanOrEqual(Math.max(bounds.top, 0));
     await expect(bottom, `${label} bottom`).toBeLessThanOrEqual(Math.min(bounds.bottom, window.innerHeight));
-    if (control !== previous) {
-      await expect(control).toBeEnabled();
-      await expect(control.contains(document.elementFromPoint(left + w / 2, top + h / 2)), `${label} receives input`).toBe(true);
-    }
+    await expect(control).toBeEnabled();
+    await expect(control.contains(document.elementFromPoint(left + w / 2, top + h / 2)), `${label} receives input`).toBe(true);
   }
 }
 
 async function checkValuesFooter(container: HTMLElement, width: number, mode: "inline" | "expanded") {
   const values = within(container);
   const range = values.getByRole("combobox", { name: "Time range" });
-  const previous = values.getByRole("button", { name: /previous/i });
-  const next = values.getByRole("button", { name: "Next" });
   const filter = values.getByRole("button", { name: "Filter rows" });
   const toggle = values.getByRole("button", { name: mode === "inline" ? "Expand" : "Close" });
-  const controls = [range, previous, next, filter, values.getByRole("button", { name: "Show graph" }),
-    values.getByRole("button", { name: /copy/i }), toggle];
-  if (mode === "expanded") controls.push(values.getByRole("combobox", { name: "Rows per page" }));
-  await checkTouchTargets(container, width, controls, previous);
-  return { range, previous, next, filter, toggle };
+  await checkTouchTargets(container, width, [range, filter, values.getByRole("button", { name: "Show graph" }),
+    values.getByRole("button", { name: /copy/i }), toggle]);
+  return { range, filter, toggle };
 }
 
 async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: number) {
@@ -225,11 +225,10 @@ async function checkExpandedTouchFooter(canvasElement: HTMLElement, width: numbe
     await document.activeViewTransition?.finished;
     const expanded = within(dialog);
     // THEN every action fits without scrolling the footer or shrinking a touch target.
-    const { range, previous, next, filter, toggle: close } = await checkValuesFooter(dialog, width, "expanded");
-    await browserUser.click(next);
-    await expect(expanded.getByText("26–45")).toBeVisible();
-    await browserUser.click(previous);
-    await expect(expanded.getByText("1–25")).toBeVisible();
+    const { range, filter, toggle: close } = await checkValuesFooter(dialog, width, "expanded");
+    // The expanded table holds every value row and counts them; there is no pager to step through.
+    await expect(within(expanded.getByRole("table")).getAllByRole("row")).toHaveLength(1 + modelUsageLabels.length);
+    await expect(expanded.getByText(allRows)).toBeVisible();
     await openTableFilter(dialog, range);
     await browserUser.keyboard("{Escape}");
     await expect(filter).toHaveFocus();

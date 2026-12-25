@@ -75,7 +75,7 @@ export function ChartOutput({
       ]}
       expansion={table ? "scroll" : "zoom"}
     >
-      <div className="flex h-[calc(17.5rem-var(--table-extra-height,0rem))] min-h-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
+      <div className="flex h-[17.5rem] min-h-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
         {table && data.viewport}
         {!table && valid.length === 0 && (
           <p className="text-sm text-ui-muted-foreground">

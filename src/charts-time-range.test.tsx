@@ -99,13 +99,6 @@ function valueRows(): string[][] {
     });
 }
 
-async function showAllPoints(user: UserEvent) {
-  screen.getByRole("combobox", { name: "Rows per page" }).focus();
-  await user.keyboard("{Enter}");
-  await user.click(screen.getByRole("option", { name: "50" }));
-}
-
-
 const hadScrollIntoView = Object.hasOwn(Element.prototype, "scrollIntoView");
 beforeEach(() => {
   // jsdom lacks the scrolling API used by Radix's focused options.
@@ -181,11 +174,9 @@ describe("chart time-range presets", { timeout: 20_000 }, () => {
     expectSelectedRange("All");
 
     await user.click(screen.getByRole("button", { name: "Show values" }));
-    await showAllPoints(user);
     expect(valueRows()).toEqual(lastDailyRows(DAILY_POINTS));
 
     await selectRange(user, "1M");
-    await showAllPoints(user);
     expect(valueRows()).toEqual(lastDailyRows(30));
 
     await selectRange(user, "1W");
@@ -212,10 +203,8 @@ describe("chart time-range presets", { timeout: 20_000 }, () => {
     await expectRangeOptions(user, ["1M", "1W", "1D", "All"]);
     expectSelectedRange("All");
     await user.click(screen.getByRole("button", { name: "Show values" }));
-    await showAllPoints(user);
     expect(valueRowLabels()).toEqual(labels);
     await selectRange(user, "1M");
-    await showAllPoints(user);
     expect(valueRowLabels()).toEqual(labels.slice(1));
     unmount();
 
@@ -225,7 +214,6 @@ describe("chart time-range presets", { timeout: 20_000 }, () => {
     await expectRangeOptions(user, ["1M", "1W", "1D"]);
     expectSelectedRange("1M");
     await user.click(screen.getByRole("button", { name: "Show values" }));
-    await showAllPoints(user);
     expect(valueRowLabels()).toEqual(labels);
   });
 

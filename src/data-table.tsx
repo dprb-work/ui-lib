@@ -3,12 +3,9 @@ import { TableBlock } from "./components/DataTable";
 export type DataTableLabels = {
   filter: string;
   filterPlaceholder: string;
-  rowsPerPage: string;
-  pages: string;
-  previous: string;
-  next: string;
   empty: (filter: string) => string;
-  count: (start: number, end: number, filtered: number, total: number) => string;
+  // The caption's row count, such as "40 rows", or "12 of 40" while a filter hides rows; also announced after filtering.
+  count: (shown: number, total: number) => string;
 };
 
 export type DataTableProps = {
@@ -16,18 +13,14 @@ export type DataTableProps = {
   headers: readonly string[];
   rows: readonly (readonly string[])[];
   interactive?: boolean;
-  pageSizes?: readonly number[];
-  initialPageSize?: number;
   labels?: Partial<DataTableLabels>;
   className?: string;
   toolbarClassName?: string;
   filterClassName?: string;
   filterInputClassName?: string;
-  pageSizeClassName?: string;
   scrollClassName?: string;
   tableClassName?: string;
   emptyClassName?: string;
-  paginationClassName?: string;
   countClassName?: string;
 };
 

@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import { cn } from "../../cn";
-import { TextareaInput } from "../../components/Inputs";
+import { useEdgeFade } from "../../components/useEdgeFade";
 
 export type ComposerCommand = {
   name: string;
@@ -114,7 +114,8 @@ export function ComposerInput({
 }: ComposerInputProps) {
   const listboxId = useId();
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const previousHeight = useRef<number | null>(null);
+  const clip = useRef<HTMLDivElement>(null);
+  const targetHeight = useRef<number | null>(null);
   const resizeAnimation = useRef<Animation | null>(null);
   const [cursor, setCursor] = useState(value.length);
   const [active, setActive] = useState(0);
@@ -126,36 +127,29 @@ export function ComposerInput({
   useImperativeHandle(inputRef, () => textarea.current!, []);
   const visible = open && completions.length > 0;
 
+  // The textarea always takes its natural height at once, so it never scrolls or shows a scrollbar mid-animation;
+  // only the clipping wrapper animates, and only when the line count changes, so typing never restarts it.
   useLayoutEffect(() => {
     const element = textarea.current;
-    if (!element) return;
-    const previous = resizeAnimation.current;
-    const time = previous?.currentTime ?? null;
-    const running = previous?.playState === "running";
-    const from = running ? element.getBoundingClientRect().height : previousHeight.current;
-    previous?.cancel();
+    const wrapper = clip.current;
+    if (!element || !wrapper) return;
     const height = element.getBoundingClientRect().height;
-    const unchanged = previousHeight.current === height;
-    previousHeight.current = height;
-    if (from === null || from === height) return;
+    const previousTarget = targetHeight.current;
+    targetHeight.current = height;
+    if (previousTarget === null || previousTarget === height) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reducedMotion.matches) return;
-
-    // Native field sizing owns resting height; repeated keystrokes keep the same timeline.
-    const animation = unchanged && running && previous ? previous : element.animate(
+    // Mid-animation the wrapper shows the animated height; at rest it already shows the new one, so start from the old target.
+    const running = resizeAnimation.current?.playState === "running";
+    const from = running ? wrapper.getBoundingClientRect().height : previousTarget;
+    resizeAnimation.current?.cancel();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    resizeAnimation.current = wrapper.animate(
       [{ height: `${from}px` }, { height: `${height}px` }],
       { duration: resizeDurationMs, easing: "ease-out" },
     );
-    if (animation === previous) {
-      animation.play();
-      animation.currentTime = time;
-    }
-    resizeAnimation.current = animation;
-    const cancel = () => animation.cancel();
-    reducedMotion.addEventListener("change", cancel);
-    return () => reducedMotion.removeEventListener("change", cancel);
   }, [value]);
+
+  useEdgeFade(textarea, "y", value);
 
   useLayoutEffect(() => () => resizeAnimation.current?.cancel(), []);
 
@@ -219,7 +213,19 @@ export function ComposerInput({
 
   return (
     <div className="relative">
-      <TextareaInput
+      {/* The message field is the composer's own surface: no field border at rest; the frame draws the divider below it. */}
+      {/* It keeps the line-field states: hover and press tint it neutrally, and keyboard focus paints the focus role along its
+          bottom edge. The wrapper paints them, so the textarea's edge fade never hides the focus mark on a long draft. */}
+      {/* Clips only vertically: the textarea reaches past this box to the frame edge so its scrollbar sits flush. */}
+      <div
+        ref={clip}
+        className={cn(
+          "relative overflow-x-visible overflow-y-clip [--ui-control-fill:transparent] [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-hover-weight:6%] [--ui-press-weight:12%]",
+          "has-[>textarea:enabled]:hover:bg-ui-hover-fill has-[>textarea:enabled]:active:bg-ui-press-fill",
+          "focus-within:after:absolute focus-within:after:inset-x-0 focus-within:after:bottom-0 focus-within:after:h-0.5 focus-within:after:bg-ui-focus",
+        )}
+      >
+      <textarea
         ref={textarea}
         id={id}
         rows={1}
@@ -238,11 +244,12 @@ export function ComposerInput({
         onKeyDown={keyDown}
         disabled={disabled}
         placeholder={placeholder}
-        className={cn("block min-h-0 max-h-[min(14rem,30dvh)] py-2 text-base leading-6 [scrollbar-gutter:stable]", className)}
+        className={cn("composer-input ui-edge-fade-y [--ui-edge-fade-size:0.25rem] [scrollbar-gutter:stable]", className)}
         aria-describedby={ariaDescribedBy}
         aria-autocomplete="list"
         aria-controls={visible ? listboxId : undefined}
       />
+      </div>
       <p className="sr-only" aria-live="polite">
         {visible
           ? `${completions[active]?.kind === "command" ? "Command" : "Skill"} completion ${active + 1} of ${completions.length}: ${completions[active]?.value ?? ""}${completions[active]?.description ? `. ${completions[active].description}` : ""}`

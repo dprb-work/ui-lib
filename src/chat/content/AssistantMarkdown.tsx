@@ -6,6 +6,7 @@ import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import { Tabs } from "../../components/Interactions";
 import { TableBlock } from "../../components/DataTable";
+import { linkClassName, linkTarget, NewTabHint } from "../../components/Link";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
 import { ChartOutput, type ChartPoint } from "./ChartOutput";
@@ -264,21 +265,16 @@ const components: Components = {
       <span {...props}>{children}</span>
     ),
   a: ({ href, node, children }) => {
-    const target = node?.children.some(containsCitation)
+    const destination = node?.children.some(containsCitation)
       ? undefined
       : safeHref(href);
-    return target ? (
-      <a
-        href={target}
-        {...(target.startsWith("#")
-          ? {}
-          : { target: "_blank", rel: "noopener noreferrer" })}
-        className="text-ui-accent underline underline-offset-2"
-      >
+    if (!destination) return <span>{children}</span>;
+    const target = linkTarget(destination);
+    return (
+      <a href={destination} {...target} className={linkClassName}>
         {children}
+        {target && <NewTabHint />}
       </a>
-    ) : (
-      <span>{children}</span>
     );
   },
   img: ({ alt }) => (
@@ -355,12 +351,35 @@ const components: Components = {
   hr: () => <hr className="border-ui-border" />,
 };
 
+// While a reply streams, a table arrives a character at a time. Its header stays hidden until the first row starts,
+// and its last row until it has every column or a closing pipe after some text. No end-of-stream signal is needed:
+// a finished row always passes, so only a table that ends with no rows at all stays hidden.
+function withoutPartialTableRow(content: string) {
+  const lines = content.split("\n");
+  const typing = lines.at(-1)?.trim() ?? "";
+  const tableEnd = typing === "" ? lines.length - 1 : lines.length;
+  let start = tableEnd;
+  while (start > 0 && lines[start - 1].trim().startsWith("|")) start -= 1;
+  if (start === tableEnd) return content;
+  const partial = typing !== "" && !isCompleteRow(typing, cellCount(lines[start]));
+  const rowsEnd = partial ? tableEnd - 1 : tableEnd;
+  if (rowsEnd - start <= 2) return lines.slice(0, start).join("\n");
+  return partial ? lines.slice(0, -1).join("\n") : content;
+}
+
+function isCompleteRow(row: string, columns: number) {
+  return cellCount(row) >= columns || (row.endsWith("|") && /[^|\s]/.test(row));
+}
+
+function cellCount(row: string) {
+  return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").length;
+}
 // rehype-katex renders remark-math's `$` syntax and fenced ```math blocks; content with neither never fetches KaTeX.
 const mathSyntax = /\$|^\s*(?:`{3,}|~{3,})\s*math\b/m;
 
 export function AssistantMarkdown({ content }: { content: string }) {
   const math = useMath(mathSyntax.test(content));
-  // Re-parsing identical content replaces table rows and resets the current page.
+  // Re-parsing identical content replaces table rows and resets their sort and filter.
   const body = useMemo(() => (
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}
@@ -369,7 +388,7 @@ export function AssistantMarkdown({ content }: { content: string }) {
         skipHtml
         urlTransform={(value) => safeHref(value) ?? ""}
       >
-        {normalizeMdc(content)}
+        {normalizeMdc(withoutPartialTableRow(content))}
       </Markdown>
   ), [content, math]);
   return (

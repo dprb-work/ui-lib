@@ -91,7 +91,7 @@ export const GeneratesConsumerUtilitiesFromPackageReference: Story = {
         await expectColor(getComputedStyle(plainSurface).backgroundColor, theme === "light" ? "#ffffff" : "#0a111f");
         await expectColor(getComputedStyle(plainAccent).color, getComputedStyle(accentText).color);
         await expect(getComputedStyle(gap).display).toBe("flex");
-        await expect(Math.abs(label.getBoundingClientRect().left - icon.getBoundingClientRect().right - rem * 0.375)).toBeLessThanOrEqual(0.5);
+        await expect(Math.abs(label.getBoundingClientRect().left - icon.getBoundingClientRect().right - rem * 0.5)).toBeLessThanOrEqual(0.5);
         await expectColor(getComputedStyle(variant).backgroundColor, getComputedStyle(surface).backgroundColor);
         variant.setAttribute("data-consumer", "selected");
         await expectColor(getComputedStyle(variant).backgroundColor, theme === "light" ? "rgb(170 122 53 / 50%)" : "rgb(155 107 41 / 50%)");

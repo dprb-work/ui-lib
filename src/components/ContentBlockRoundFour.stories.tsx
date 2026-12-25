@@ -2,7 +2,7 @@ import { composeStory, type Meta, type StoryObj } from "@storybook/react-vite";
 import { Bold, Italic, RefreshCw } from "lucide-react";
 import { Toolbar } from "radix-ui";
 import { useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { ChartOutput } from "../chat/content/ChartOutput";
@@ -11,9 +11,6 @@ import { Button } from "./Button";
 import catalogMeta, { Code, Table } from "./ContentBlock.stories";
 import { IconButton } from "./IconButton";
 import { Dialog } from "./Interactions";
-
-// The portaled page-size listbox can mount after its trigger click under the gate's parallel browser workers.
-const listboxWait = { timeout: 10_000 };
 
 const CatalogCode = composeStory(Code, catalogMeta);
 const CatalogTable = composeStory(Table, catalogMeta);
@@ -92,10 +89,6 @@ function horizontalScroller(table: HTMLElement, viewportElement: HTMLElement) {
 // D-20261129-036: content tables reach the right and bottom edges of the ContentBlock viewport with no gap,
 // end at the horizontal scrollbar when one shows, and keep header and body columns aligned.
 async function expectTableReachesEdges(container: HTMLElement, overflowsSideways: boolean) {
-  if (container.getAttribute("role") === "dialog") {
-    await userEvent.click(within(container).getByRole("combobox", { name: "Rows per page" }));
-    await userEvent.click(await within(document.body).findByRole("option", { name: "50" }, listboxWait));
-  }
   const table = within(container).getByRole("table");
   const viewportElement = table.closest<HTMLElement>("[data-content-block-viewport]");
   await expect(viewportElement, "the table renders inside a ContentBlock viewport").not.toBeNull();

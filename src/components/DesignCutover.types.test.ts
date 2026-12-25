@@ -8,5 +8,5 @@ test("public field appearances exclude removed spellings", () => {
   // THEN only the current spellings and omission are admitted
   expectTypeOf<TextInputProps["appearance"]>().toEqualTypeOf<"line" | "box" | undefined>();
   expectTypeOf<TextareaInputProps["appearance"]>().toEqualTypeOf<"line" | "box" | undefined>();
-  expectTypeOf<SelectInputProps["appearance"]>().toEqualTypeOf<"line" | "box" | "button" | undefined>();
+  expectTypeOf<SelectInputProps["appearance"]>().toEqualTypeOf<"line" | "box" | undefined>();
 });

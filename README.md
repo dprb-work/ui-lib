@@ -501,9 +501,9 @@ inline aspect ratio. Close replaces Expand; Escape, a click outside, Close, or t
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
 padding. The frame and caption morph between the inline and expanded positions
-as panes: the larger view (the expanded one when opening, the inline one when
-closing) stays at its own size while the frame grows over it or crops it, so
-nothing stretches. A lone picture and zoomable content scale instead, keeping
+as panes: the expanded view stays at its own size while the content and caption
+panes grow over it on open and crop it on close, so nothing stretches. A lone
+picture and zoomable content scale instead, keeping
 their proportions. The caption buttons stay at the caption's end and cross-fade.
 The backdrop fades independently while the page stays still. Reduced motion or
 missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),

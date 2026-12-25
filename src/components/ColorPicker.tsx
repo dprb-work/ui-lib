@@ -41,6 +41,26 @@ function paintedHex(context: CanvasRenderingContext2D, cssColor: string): string
   return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
+// Null without a 2D canvas (jsdom), where the swatches stay unread.
+function paintedSwatchHexes(swatches: ArrayLike<Element>): string[] | null {
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  return Array.from(swatches, (swatch) => paintedHex(context, getComputedStyle(swatch).backgroundColor));
+}
+
+// Every picker paints the same ramps, so the swatch hexes that match a value to its swatch are read once per resolved theme and shared.
+const paletteHexesByTheme = new Map<string, readonly string[]>();
+
+function paletteHexes(palette: HTMLElement): readonly string[] {
+  const theme = getComputedStyle(palette).colorScheme;
+  const known = paletteHexesByTheme.get(theme);
+  if (known) return known;
+  const hexes = paintedSwatchHexes(palette.querySelectorAll("button"));
+  if (!hexes) return [];
+  paletteHexesByTheme.set(theme, hexes);
+  return hexes;
+}
+
 export function ColorPicker({
   value,
   onValueChange,
@@ -60,11 +80,9 @@ export function ColorPicker({
   const selectedIndex = hexes.indexOf(value.toLowerCase());
   const tabIndex = activeIndex ?? Math.max(selectedIndex, 0);
 
+  // An open picker keeps its theme's table: the ramps in palette.css are the same in light and dark, and reopening resolves the theme again.
   useEffect(() => {
-    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const squares = gridRef.current?.querySelectorAll("button");
-    if (!context || !squares) return;
-    setHexes(Array.from(squares, (square) => paintedHex(context, getComputedStyle(square).backgroundColor)));
+    if (gridRef.current) setHexes(paletteHexes(gridRef.current));
   }, []);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -98,10 +116,9 @@ export function ColorPicker({
             aria-label={`${hue} ${step}`}
             aria-pressed={index === selectedIndex}
             tabIndex={index === tabIndex ? 0 : -1}
-            onClick={() => {
+            onClick={(event) => {
               setActiveIndex(index);
-              // The swatch colors are read in the mount effect and stay unread without a 2D canvas.
-              const hex = hexes[index];
+              const [hex] = paintedSwatchHexes([event.currentTarget]) ?? [];
               if (hex) onValueChange(hex);
             }}
             className={cn(

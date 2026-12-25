@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export type ClipboardStatus = "idle" | "copied" | "failed";
+type ClipboardStatus = "idle" | "copied" | "failed";
 
 export type UseClipboardOptions = {
   resetAfter?: number;

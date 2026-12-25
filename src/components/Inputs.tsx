@@ -64,7 +64,7 @@ export type SelectInputProps = {
 };
 
 // Everything that differs between the two appearances, shared by every field that offers them (text, select, combobox).
-export const fieldAppearance = {
+const fieldAppearance = {
   line: {
     field: "ui-field ui-field-line h-7",
     textarea: "ui-field ui-field-line min-h-7 resize-none [field-sizing:content]",
@@ -87,7 +87,7 @@ function inputClassName(appearance: InputAppearance, className: string | undefin
 }
 
 
-export function InputError({ id, children }: { id: string; children: ReactNode }) {
+function InputError({ id, children }: { id: string; children: ReactNode }) {
   return (
     <span id={id} aria-hidden="true" className="m-0 flex min-w-0 items-start gap-ui-icon-text text-xs leading-4 text-ui-danger">
       <CircleX aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />

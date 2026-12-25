@@ -39,16 +39,21 @@ function MessageBoundary<T extends { id: string; role: string }>({
 
 const MemoizedMessageBoundary = memo(MessageBoundary) as typeof MessageBoundary;
 
+// A reader scrolling back within this many pixels of the bottom returns to following.
 const followThreshold = 48;
-// A scroll within this long after reader input counts as the reader's own.
-const readerInputWindowMs = 600;
-const scrollKeys: Record<string, true> = { ArrowUp: true, ArrowDown: true, PageUp: true, PageDown: true, Home: true, End: true, " ": true };
+// Scroll positions this many pixels apart count as one: browsers snap scrollTop to device pixels.
+const positionTolerance = 1;
 // Matches the entry keyframe names in styles.css.
 const entryAnimationPrefix = "transcript-entry";
 // Following eases toward the growing bottom: each frame closes the remaining distance with this time constant, never
 // faster than the speed cap, so a block that appears at once still scrolls in smoothly.
 const followEaseMs = 100;
-const followSpeedCap = 1200; // px per second
+// Pixels per second.
+const followSpeedCap = 1200;
+// A frame after a long pause, such as a hidden tab, moves at most this many milliseconds' worth.
+const followFrameCapMs = 50;
+// A scroll animation stops once it is this many pixels from its target.
+const settleDistance = 0.5;
 // Jumping to the latest uses the same speed cap, but a long distance never takes longer than this.
 const jumpDurationCapMs = 400;
 
@@ -85,8 +90,9 @@ export type TranscriptEntryProps = {
 };
 
 /**
- * A block that appears inside a message while it streams, such as a chart or a table. It enters with the transcript's
- * entry motion when it mounts with `entering`, and renders in place otherwise (history, re-renders).
+ * A block that appears inside a message after the message mounted, such as the assistant footer once a reply finishes
+ * streaming. It enters with the transcript's entry motion when it mounts with `entering`, and renders in place
+ * otherwise (history, re-renders).
  */
 export function TranscriptEntry({ entering, className, children }: TranscriptEntryProps) {
   const [active, setActive] = useState(entering);
@@ -157,10 +163,10 @@ export function ChatTranscript<T extends { id: string; role: string }>({
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const follow = useRef(initialPosition === "latest");
-  // The furthest scrollTop reached since following began.
-  const followPeak = useRef(0);
-  // When the reader last scrolled by wheel, touch, scroll key or a press on the viewport.
-  const lastInput = useRef(-Infinity);
+  // The scrollTop the transcript itself last set, so the scroll event it causes is not taken for the reader's.
+  const written = useRef<number | null>(null);
+  // The scrollTop at the last scroll event, to tell an upward scroll.
+  const lastTop = useRef(0);
   // The running scroll animation: a jump to the latest, then (or only) the follow chase.
   const scroll = useRef<{
     frame: number;
@@ -176,6 +182,16 @@ export function ChatTranscript<T extends { id: string; role: string }>({
   const [following, setFollowing] = useState(initialPosition === "latest");
   const [entering, setEntering] = useState<ReadonlySet<string>>(new Set());
 
+  function setScrollTop(element: HTMLDivElement, top: number) {
+    element.scrollTop = top;
+    written.current = element.scrollTop;
+  }
+
+  function setFollow(next: boolean) {
+    follow.current = next;
+    setFollowing(next);
+  }
+
   function stepScroll(now: number) {
     const element = viewport.current;
     const motion = scroll.current;
@@ -186,28 +202,30 @@ export function ChatTranscript<T extends { id: string; role: string }>({
     }
     const target = element.scrollHeight - element.clientHeight;
     // The browser clamps scrollTop when content shrinks; continue from where the viewport really is.
-    if (Math.abs(element.scrollTop - motion.position) > 1)
+    if (Math.abs(element.scrollTop - motion.position) > positionTolerance)
       motion.position = element.scrollTop;
+    // A frame's timestamp is when the frame began, which can precede the performance.now() an animation started at;
+    // clamping keeps the first frame from moving backward.
     if (motion.jump) {
-      const progress = Math.min(1, (now - motion.jump.start) / motion.jump.duration);
+      const progress = Math.min(1, Math.max(0, (now - motion.jump.start) / motion.jump.duration));
       motion.position =
         motion.jump.from + (target - motion.jump.from) * easeOutCubic(progress);
       if (progress === 1) motion.jump = null;
     } else {
       const distance = target - motion.position;
-      if (distance <= 0.5) {
-        element.scrollTop = target;
+      if (distance <= settleDistance) {
+        setScrollTop(element, target);
         scroll.current = null;
         return;
       }
-      const elapsed = Math.min(now - motion.last, 50);
+      const elapsed = Math.min(Math.max(0, now - motion.last), followFrameCapMs);
       motion.position += Math.min(
         distance * (1 - Math.exp(-elapsed / followEaseMs)),
         (followSpeedCap * elapsed) / 1000,
       );
     }
     motion.last = now;
-    element.scrollTop = motion.position;
+    setScrollTop(element, motion.position);
     motion.frame = requestAnimationFrame(stepScroll);
   }
 
@@ -229,18 +247,16 @@ export function ChatTranscript<T extends { id: string; role: string }>({
 
   // Keeps a followed transcript at its growing bottom.
   function followBottom(element: HTMLDivElement) {
-    if (prefersReducedMotion()) element.scrollTop = element.scrollHeight;
+    if (prefersReducedMotion()) setScrollTop(element, element.scrollHeight);
     else startScroll(element, null);
   }
 
   // Scrolls to the latest and follows from there.
   function jumpToLatest(element: HTMLDivElement) {
-    follow.current = true;
-    setFollowing(true);
-    followPeak.current = element.scrollTop;
+    setFollow(true);
     const distance = element.scrollHeight - element.clientHeight - element.scrollTop;
-    if (prefersReducedMotion() || distance <= 0.5) {
-      element.scrollTop = element.scrollHeight;
+    if (prefersReducedMotion() || distance <= settleDistance) {
+      setScrollTop(element, element.scrollHeight);
       return;
     }
     startScroll(element, {
@@ -258,16 +274,14 @@ export function ChatTranscript<T extends { id: string; role: string }>({
     const previousMessages = last?.messages ?? [];
     const sent = last !== null && followKey !== last.followKey;
     if (!last) {
-      if (follow.current) element.scrollTop = element.scrollHeight;
+      if (follow.current) setScrollTop(element, element.scrollHeight);
     } else if (sent) {
       jumpToLatest(element);
     } else if (isPrepend(messages, previousMessages)) {
-      element.scrollTop += element.scrollHeight - last.scrollHeight;
+      setScrollTop(element, element.scrollTop + element.scrollHeight - last.scrollHeight);
     } else if (follow.current) {
       followBottom(element);
     }
-    if (follow.current)
-      followPeak.current = Math.max(followPeak.current, element.scrollTop);
 
     const appended = last ? appendedIds(messages, previousMessages, sent) : [];
     if (appended.length > 0)
@@ -293,33 +307,30 @@ export function ChatTranscript<T extends { id: string; role: string }>({
     return () => {
       observer.disconnect();
       if (scroll.current) cancelAnimationFrame(scroll.current.frame);
+      scroll.current = null;
     };
   }, []);
 
-  function updateFollowing(element: HTMLDivElement) {
-    const next = isAtBottom(element);
-    follow.current = next;
-    followPeak.current = element.scrollTop;
-    setFollowing(next);
-  }
-
-  // While following, a position change without recent reader input is a layout shift (content
-  // growing, shrinking or clamping) and never ends following. Following ends only once the reader
-  // has scrolled up more than the follow threshold from the furthest point followed to.
+  // Every scroll is the reader's (wheel, touch, keys, a focus move, find in page, an anchor, a scrollbar drag) except
+  // the transcript's own and a clamp, which the browser applies when the content or the viewport shrinks and which
+  // always lands on the bottom. Scroll anchoring is off (overflow-anchor: none), so content changing size above the
+  // viewport never moves scrollTop. Any upward scroll by the reader ends following at once; scrolling back near the
+  // bottom, or a clamp onto it, resumes following.
   function handleScroll(element: HTMLDivElement) {
+    const top = element.scrollTop;
+    const own =
+      written.current !== null &&
+      Math.abs(top - written.current) <= positionTolerance;
+    const clamped =
+      top >= element.scrollHeight - element.clientHeight - positionTolerance;
+    const readerUpward = !own && !clamped && top < lastTop.current;
+    written.current = null;
+    lastTop.current = top;
     if (follow.current) {
-      followPeak.current = Math.max(followPeak.current, element.scrollTop);
-      const reading = performance.now() - lastInput.current < readerInputWindowMs;
-      if (!reading || element.scrollTop > followPeak.current - followThreshold) {
-        if (!reading) followBottom(element);
-        return;
-      }
+      if (readerUpward) setFollow(false);
+    } else if (!readerUpward && isAtBottom(element)) {
+      setFollow(true);
     }
-    updateFollowing(element);
-  }
-
-  function markInput() {
-    lastInput.current = performance.now();
   }
 
   // The attribute stays until every entry animation in the message has ended, so a later
@@ -327,6 +338,7 @@ export function ChatTranscript<T extends { id: string; role: string }>({
   function settleEntry(event: AnimationEvent<HTMLElement>, id: string) {
     if (entryMoving(event.currentTarget)) return;
     setEntering((current) => {
+      if (!current.has(id)) return current;
       const next = new Set(current);
       next.delete(id);
       return next;
@@ -352,12 +364,6 @@ export function ChatTranscript<T extends { id: string; role: string }>({
           tabIndex={0}
           className="transcript__viewport"
           onScroll={(event) => handleScroll(event.currentTarget)}
-          onWheel={markInput}
-          onTouchMove={markInput}
-          onPointerDown={markInput}
-          onKeyDown={(event) => {
-            if (scrollKeys[event.key]) markInput();
-          }}
         >
           <div ref={content} className="transcript__content">
             {history && <div className="transcript__history">{history}</div>}

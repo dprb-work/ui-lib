@@ -93,6 +93,17 @@ function MdcTabs({ children, label }: { children: ReactNode; label: string }) {
   );
 }
 
+// A disclosure with both a title and a summary shows both: the title names the content, the summary says what opens.
+function disclosureSummary({ title, summary }: Record<string, string>): ReactNode {
+  if (title && summary)
+    return (
+      <span>
+        <span className="font-medium">{title}</span> {summary}
+      </span>
+    );
+  return summary ?? title ?? "Show details";
+}
+
 function MdcBlock({
   node,
   children,
@@ -114,7 +125,7 @@ function MdcBlock({
       );
     case "disclosure":
       return (
-        <TraceRow summary={a.summary ?? a.title ?? "Show details"}>
+        <TraceRow summary={disclosureSummary(a)}>
           <div className="space-y-3">{children}</div>
         </TraceRow>
       );

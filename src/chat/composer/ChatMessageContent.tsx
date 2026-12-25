@@ -16,11 +16,28 @@ export type ChatMessageContentProps = {
   tool?: ReactNode;
 };
 
+// Longer summaries are cut, with the full text behind the disclosure.
+const summaryLength = 72;
+
+// The first line is the summary and the remaining lines open underneath. A first line too long for a summary, such as
+// minified JSON, a URL or a log line, is cut, and the full text opens underneath instead.
 function EventRow({ text }: { text: string }) {
   const trimmed = text.trim();
+  if (!trimmed) return null;
   const newline = trimmed.indexOf("\n");
+  const firstLine = newline === -1 ? trimmed : trimmed.slice(0, newline).trimEnd();
+  if (firstLine.length > summaryLength)
+    return (
+      <TraceRow summary={`${firstLine.slice(0, summaryLength)}…`}>
+        <pre>{trimmed}</pre>
+      </TraceRow>
+    );
   if (newline === -1) return <TraceRow summary={trimmed} />;
-  return <TraceRow summary={trimmed.slice(0, newline)}><pre>{trimmed}</pre></TraceRow>;
+  return (
+    <TraceRow summary={firstLine}>
+      <pre>{trimmed.slice(newline + 1).replace(/^\s*\n/, "")}</pre>
+    </TraceRow>
+  );
 }
 
 // Whether the message has streamed while mounted; a message rendered finished (history) never has.

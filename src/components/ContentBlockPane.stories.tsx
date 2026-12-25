@@ -26,10 +26,13 @@ const tolerance = 1;
 const samples = [0, 0.2, 0.5, 0.8, 1];
 const picture = { width: 240, height: 120 };
 const title = "Survey drawing with a caption longer than the inline picture and room for measurements";
+const inset = 24;
+// The parent sizes the block; this width leaves the block exactly as wide as the picture plus its 1px border.
+const snugWidth = picture.width + 2 + 2 * inset;
 
-function Example({ image = true, transparent = false }: { image?: boolean; transparent?: boolean }) {
+function Example({ image = true, transparent = false, width = 620 }: { image?: boolean; transparent?: boolean; width?: number }) {
   return (
-    <div style={{ padding: 24, paddingTop: 140, maxWidth: 620 }}>
+    <div style={{ padding: inset, paddingTop: 140, maxWidth: width }}>
       <ContentBlock label="Survey" title={title} expansion={image ? "image" : "scroll"}
         icon={<svg aria-hidden="true" viewBox="0 0 16 16"><rect width="16" height="16" fill="#ff00ff" /></svg>}
       >
@@ -161,13 +164,15 @@ export const PictureStaysInsideMovingFrame: Story = {
   }),
 };
 
+// The block is as wide as its picture, so the frame grows when it opens and the progress of both is defined.
 export const PictureSharesFrameEasing: Story = {
-  render: () => <Example />,
+  render: () => <Example width={snugWidth} />,
   play: async ({ canvasElement }) => roundTrip(canvasElement, async (motion) => {
     await motion.seek(0);
     const start = { frame: rect(motion, "frame"), image: rect(motion, "image") };
     await motion.seek(1);
     const end = { frame: rect(motion, "frame"), image: rect(motion, "image") };
+    await expect(Math.abs(end.frame.width - start.frame.width), "the frame changes width, so its progress is defined").toBeGreaterThan(tolerance);
     for (const fraction of [0.2, 0.8]) {
       await motion.seek(fraction);
       const progress = (part: "frame" | "image") => (rect(motion, part).width - start[part].width) / (end[part].width - start[part].width);
@@ -357,35 +362,51 @@ export const MovingBorderMatchesRestingWeight: Story = {
   }, true),
 };
 
+async function expectPictureSpansBlock(canvas: HTMLElement) {
+  const region = within(canvas).getByRole("region", { name: "Survey" }).getBoundingClientRect();
+  const image = within(canvas).getByRole("img", { name: "Survey picture" }).getBoundingClientRect();
+  await near(image.width, region.width - 2, "picture spans the block, so its top corners sit in the frame's rounded corners");
+}
+
+// A centered picture narrower than its block has square corners; only a picture as wide as the block shows rounded ones.
 export const PictureCornersStayRoundedWhileScaling: Story = {
-  render: () => <Example />,
-  play: async ({ canvasElement }) => roundTrip(canvasElement, async (motion) => {
-    for (const fraction of samples) {
-      await motion.seek(fraction);
-      const group = style(motion, "image");
-      const transform = new DOMMatrixReadOnly(group.transform);
-      const pair = style(motion, "image", "image-pair");
-      const radius = pair.borderTopLeftRadius.split(" ").map(parseFloat);
-      await near(radius[0] * transform.a, 7, "horizontal painted corner radius stays rounded, not stretched");
-      await near((radius[1] ?? radius[0]) * transform.d, 7, "vertical painted corner radius stays rounded, not stretched");
-      await expect(pair.overflowX, "picture is clipped to its rounded top corners").toBe("clip");
-      await expect(pair.borderTopRightRadius).toBe(pair.borderTopLeftRadius);
-    }
-  }),
+  render: () => <Example width={snugWidth} />,
+  play: async ({ canvasElement }) => {
+    await environment();
+    await expectPictureSpansBlock(canvasElement);
+    await roundTrip(canvasElement, async (motion) => {
+      for (const fraction of samples) {
+        await motion.seek(fraction);
+        const group = style(motion, "image");
+        const transform = new DOMMatrixReadOnly(group.transform);
+        const pair = style(motion, "image", "image-pair");
+        const radius = pair.borderTopLeftRadius.split(" ").map(parseFloat);
+        await near(radius[0] * transform.a, 7, "horizontal painted corner radius stays rounded, not stretched");
+        await near((radius[1] ?? radius[0]) * transform.d, 7, "vertical painted corner radius stays rounded, not stretched");
+        await expect(pair.overflowX, "picture is clipped to its rounded top corners").toBe("clip");
+        await expect(pair.borderTopRightRadius).toBe(pair.borderTopLeftRadius);
+      }
+    });
+  },
 };
 
-export const InlinePictureHugsFrameAndTruncatesCaption: Story = {
+export const InlinePictureCentersInBlockAndTruncatesCaption: Story = {
   render: () => <Example />,
   play: async ({ canvasElement }) => {
     // GIVEN
     await environment(true);
     const region = within(canvasElement).getByRole("region", { name: "Survey" });
+    const parent = region.parentElement;
+    if (!parent) throw new Error("The block needs a parent that sets its width");
     // WHEN
     const image = within(region).getByRole("img", { name: "Survey picture" }).getBoundingClientRect();
     const block = region.getBoundingClientRect();
+    const parentStyle = getComputedStyle(parent);
+    const parentWidth = parent.clientWidth - parseFloat(parentStyle.paddingLeft) - parseFloat(parentStyle.paddingRight);
     // THEN
-    await near(block.width, image.width + 2, "caption does not widen the picture block");
-    await near(image.left, block.left + 1, "picture shares frame left edge");
+    await near(block.width, parentWidth, "block fills the width its parent gives it");
+    await expect(block.width, "the picture is narrower than the block").toBeGreaterThan(image.width + 2 + 2 * tolerance);
+    await near(image.left + image.width / 2, block.left + block.width / 2, "picture is centered in the block");
     await near(image.top, block.top + 1, "picture shares frame top edge");
     const caption = within(region).getByText(title);
     const truncation = caption.parentElement;
@@ -395,7 +416,9 @@ export const InlinePictureHugsFrameAndTruncatesCaption: Story = {
     await roundTrip(canvasElement, async (motion) => {
       for (const fraction of samples) {
         await motion.seek(fraction);
-        await near(rect(motion, "image").left, rect(motion, "frame").left + 1, "shared left edge survives the morph");
+        const shown = rect(motion, "image");
+        const frame = rect(motion, "frame");
+        await near(shown.left + shown.width / 2, frame.left + frame.width / 2, "picture stays centered in the moving frame");
       }
     }, true);
   },

@@ -54,7 +54,8 @@ function MorphExample() {
           <text x="90" y="50" textAnchor="middle" fill="white">10 m</text>
         </svg>
       </ContentBlock>
-      <p data-morph-neighbor="after">Measurements after the drawing</p>
+      {/* Below the centered expanded frame, so the moving frame's border never crosses page text and the border check sees only the block's own content. */}
+      <p data-morph-neighbor="after" style={{ marginTop: 420 }}>Measurements after the drawing</p>
       <div style={{ height: "120vh" }} />
     </main>
   );

@@ -24,9 +24,7 @@ const maximumNaturalScale = 2;
 function PipelineImage({ tall = false }: { tall?: boolean }) {
   return (
     <ContentBlock label="Pipeline image" title="Pipeline image" expansion="image">
-      <div style={{ display: "grid", width: "100%", height: "100%", placeItems: "center" }}>
-        <Image src={tall ? tallImageUrl : imageUrl} alt="Pipeline diagram" tooltip={false} width={120} height={tall ? 480 : 60} />
-      </div>
+      <Image src={tall ? tallImageUrl : imageUrl} alt="Pipeline diagram" tooltip={false} width={120} height={tall ? 480 : 60} />
     </ContentBlock>
   );
 }

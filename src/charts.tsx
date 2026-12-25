@@ -1133,7 +1133,7 @@ const SeriesChart = forwardRef<ChartHandle, SeriesChartProps & { kind: SeriesPlo
         ]}
         data-ui-multi-series-chart=""
       >
-        <div className="flex h-[calc(23rem-var(--table-extra-height,0rem))] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
+        <div className="flex h-[23rem] min-h-0 min-w-0 flex-col in-data-[content-block-viewport=expanded]:h-full">
           {(forceMount || activeView === "graph") && (
             <div hidden={activeView !== "graph"} className="relative flex min-h-0 flex-1 flex-col p-3">
               <Plot

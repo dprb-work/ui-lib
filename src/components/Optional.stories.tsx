@@ -54,7 +54,6 @@ export const InteractiveTable: Story = {
       headers={["Package", "Bytes", "State"]}
       rows={packageRows}
       interactive
-      initialPageSize={10}
     />
   ),
   play: async ({ canvasElement }) => {

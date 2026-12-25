@@ -44,6 +44,11 @@ const variantClasses: Record<ButtonVariant, string> = {
     "border-2 border-ui-danger-ink bg-transparent text-ui-danger hover:border-ui-danger-hover hover:bg-ui-danger-hover hover:text-ui-on-danger active:border-ui-danger-press-fill active:bg-ui-danger-press-fill active:text-ui-on-danger [--ui-focus-ring:var(--color-ui-focus)] [--ui-button-border:2px] dark:border-ui-danger-hover dark:[--ui-focus-width:1px]",
 };
 
+// A select trigger is a button without being this component; this keeps one owner for button looks.
+export function buttonClasses(variant: ButtonVariant, size: ButtonSize) {
+  return cn(baseClasses, sizeClasses[size], variantClasses[variant]);
+}
+
 const toggleClasses =
   "border-ui-border bg-ui-muted text-ui-muted-foreground transition-none aria-[pressed=false]:enabled:hover:text-ui-foreground aria-pressed:bg-ui-surface aria-pressed:text-ui-foreground";
 

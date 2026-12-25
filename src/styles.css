@@ -439,8 +439,6 @@
     flex: auto;
     overflow-x: hidden;
     overflow-y: auto;
-    /* Only the vertical scroll stops here; horizontal wheel and swipe must still reach the section that scrolls sideways. */
-    overscroll-behavior: auto none;
   }
 
   .ui-data-table tr {

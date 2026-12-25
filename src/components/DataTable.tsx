@@ -1,9 +1,8 @@
 import {
-  columnFilteringFeature, createFilteredRowModel, createPaginatedRowModel, createSortedRowModel,
-  filterFn_includesString, globalFilteringFeature, rowPaginationFeature, rowSortingFeature,
-  tableFeatures, useTable, type ColumnDef,
+  columnFilteringFeature, createFilteredRowModel, createSortedRowModel, filterFn_includesString,
+  globalFilteringFeature, rowSortingFeature, tableFeatures, useTable, type ColumnDef,
 } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search, Table2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Table2 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../cn";
@@ -11,7 +10,7 @@ import type { DataTableLabels, DataTableProps } from "../data-table";
 import { Button } from "./Button";
 import { ContentBlock } from "./ContentBlock";
 import { IconButton } from "./IconButton";
-import { SelectInput, TextInput } from "./Inputs";
+import { TextInput } from "./Inputs";
 
 const interactiveThreshold = 10;
 const idWidthRem = 4;
@@ -23,21 +22,15 @@ const keyboardStep = 12;
 const minimumWidth = 64;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const features = tableFeatures({
-  columnFilteringFeature, globalFilteringFeature, rowSortingFeature, rowPaginationFeature,
+  columnFilteringFeature, globalFilteringFeature, rowSortingFeature,
   filteredRowModel: createFilteredRowModel(), filterFns: { includesString: filterFn_includesString },
-  sortedRowModel: createSortedRowModel(), paginatedRowModel: createPaginatedRowModel(),
+  sortedRowModel: createSortedRowModel(),
 });
 const defaultLabels: DataTableLabels = {
   filter: "Filter rows",
   filterPlaceholder: "Filter rows",
-  rowsPerPage: "Rows per page",
-  pages: "Table pages",
-  previous: "Previous",
-  next: "Next",
   empty: (filter) => filter ? `No rows match “${filter}”.` : "No rows.",
-  count: (start, end, filtered, total) => filtered === total
-    ? `Showing ${start}–${end} of ${total} rows.`
-    : `Showing ${start}–${end} of ${filtered} filtered rows (${total} total).`,
+  count: (shown, total) => shown === total ? `${total} ${total === 1 ? "row" : "rows"}` : `${shown} of ${total}`,
 };
 
 // Markdown keeps its rendered nodes; charts can sort a measurement independently of its unit.
@@ -162,7 +155,7 @@ function SearchField({ label, placeholder, value, change, close, className }: {
 }
 
 export function useDataTable(props: TableProps) {
-  const { caption, headers, rows, interactive = rows.length >= interactiveThreshold, pageSizes = [10, 25, 50, 100], initialPageSize = 25 } = props;
+  const { caption, headers, rows, interactive = rows.length >= interactiveThreshold } = props;
   const labels = { ...defaultLabels, ...props.labels };
   const captionId = useId();
   const columns = useMemo(() => columnsFor(headers), [headers]);
@@ -170,24 +163,15 @@ export function useDataTable(props: TableProps) {
   const [sizing, setSizing] = useState<{ widths: number[]; natural: number[] } | null>(null);
   const resize = (widths: number[], start: number[]) => setSizing((current) => ({ widths, natural: current?.natural ?? start }));
   const [searching, setSearching] = useState(false);
-  // Rows that stream in must not be read out one by one; the count speaks once the reader pages or filters.
+  // Rows that stream in must not be read out one by one; the count speaks once the reader filters.
   const [announcing, setAnnouncing] = useState(false);
   const table = useTable({
     features, columns, data: rows, globalFilterFn: "includesString",
-    manualFiltering: !interactive, manualSorting: !interactive, manualPagination: !interactive,
+    manualFiltering: !interactive, manualSorting: !interactive,
     enableSortingRemoval: false,
-    initialState: { sorting: [{ id: "0", desc: false }], pagination: { pageIndex: 0, pageSize: initialPageSize } },
+    initialState: { sorting: [{ id: "0", desc: false }] },
   });
-  const { pageIndex, pageSize } = table.state.pagination;
-  const filtered = table.getFilteredRowModel().rows.length;
-  const start = filtered === 0 ? 0 : pageIndex * pageSize + 1;
-  const end = Math.min((pageIndex + 1) * pageSize, filtered);
-  // Each page size reads as the range it would show from the current top row; sizes past the first that shows every
-  // remaining row would repeat its range, so the selected size stands in for that one.
-  const remaining = filtered - start + 1;
-  const covering = pageSizes.findIndex((size) => size >= remaining);
-  const offered = covering === -1 ? pageSizes : [...pageSizes.slice(0, covering), Math.max(pageSize, pageSizes[covering])];
-  const rangeOptions = offered.map((size) => ({ value: String(size), label: `${start}–${Math.min(start + size - 1, filtered)}` }));
+  const count = labels.count(table.getFilteredRowModel().rows.length, rows.length);
   const filter = String(table.state.globalFilter ?? "");
   const changeFilter = (value: string) => {
     setAnnouncing(true);
@@ -204,17 +188,6 @@ export function useDataTable(props: TableProps) {
           {/* Preserve every covered control's footprint while the query is visible. */}
           <div className={cn("flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
             {leading}
-            <nav aria-label={labels.pages} className={cn("flex items-center tabular-nums", props.paginationClassName)}>
-              <IconButton label={labels.previous} className="pointer-coarse:size-11" disabled={!table.getCanPreviousPage()} onClick={() => { setAnnouncing(true); table.previousPage(); }}><ChevronLeft /></IconButton>
-              <SelectInput appearance="button" menuSide="top" menuAlign="center" label={`${start}–${end}, ${labels.rowsPerPage}`}
-                options={rangeOptions} value={String(pageSize)}
-                className={cn("ui-table-page-size h-8 min-w-10 justify-center px-2 font-normal pointer-coarse:h-11", props.pageSizeClassName)}
-                onValueChange={(value) => {
-                  setAnnouncing(true);
-                  table.setPageSize(Number(value));
-                }} />
-              <IconButton label={labels.next} className="pointer-coarse:size-11" disabled={!table.getCanNextPage()} onClick={() => { setAnnouncing(true); table.nextPage(); }}><ChevronRight /></IconButton>
-            </nav>
           </div>
           {searching && (
             <div className={cn("absolute inset-0", props.filterClassName)}>
@@ -230,11 +203,11 @@ export function useDataTable(props: TableProps) {
           <Search />
         </IconButton>
         {filter && <span id={filterDescriptionId} className="sr-only">{filter}</span>}
-        <span className="sr-only" aria-live="polite">{announcing && labels.count(start, end, filtered, rows.length)}</span>
+        <span className="sr-only" aria-live="polite">{announcing && count}</span>
       </div>
     );
   };
-  // Sample the first source row, not the current page, so sorting never resizes columns.
+  // Sample the first source row, not the current sort order, so sorting never resizes columns.
   const initialWidths = useMemo(() => [
     idWidthRem,
     ...headers.map((header, index) => {
@@ -313,11 +286,7 @@ export function useDataTable(props: TableProps) {
       </table>
     </section>
   );
-  const metadata = [
-    <span key="count" className={cn("ui-table-count", props.countClassName)}>
-      {rows.length} {rows.length === 1 ? "row" : "rows"}
-    </span>,
-  ];
+  const metadata = [<span key="count" className={cn("ui-table-count", props.countClassName)}>{count}</span>];
   return { controls, metadata, viewport };
 }
 

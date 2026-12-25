@@ -188,13 +188,21 @@ Import `DataTable`, `DataTableProps` and `DataTableLabels` from
 `caption`, column `headers` and formatted string `rows`. The table supplies
 its own ContentBlock and a one-based ID column. Sort by ID to restore input order.
 
-Search, sort and paging start at 10 rows. Set `interactive` to override either
-way. The initial page holds 25 rows. On phones, expand to change the page size.
-Open search in the caption bar. Escape or the search toggle returns to paging
-without clearing the filter; reopen the field and erase its text to restore all
-rows. A dot marks an applied filter even while the field is closed. Drag a header
+Search and sort start at 10 rows. Set `interactive` to override either way.
+Tables have no pager: every row renders, and the body scrolls inside the height
+its parent gives the block. The caption shows the row count, such as `40 rows`,
+or `12 of 40` while a filter hides rows; override it with `labels.count`. Open
+search in the caption bar. Escape or the search toggle closes the field without
+clearing the filter; reopen the field and erase its text to restore all rows. A
+dot marks an applied filter even while the field is closed. Drag a header
 boundary or focus it and use the arrow keys to trade width between adjacent
-columns, even on static tables.
+columns, even on static tables. A column narrowed below its starting share
+shows its cells on one line, cut off with an ellipsis.
+
+To migrate from the pager, delete the `pageSizes`, `initialPageSize`,
+`pageSizeClassName` and `paginationClassName` props and the `rowsPerPage`,
+`pages`, `previous` and `next` labels. A custom `labels.count` now receives
+`(shown, total)` instead of `(start, end, filtered, total)`.
 
 When upgrading chat or charts, install the table peer too. Verify the consuming
 app builds from a clean install and open both a Markdown table and chart values
@@ -371,6 +379,11 @@ Fields accept `appearance="line" | "box"`:
 
 `TextInput`, `TextareaInput`, and `NumberInput` default to `line`;
 `SelectInput` defaults to `box`, and `Combobox` always uses `box`.
+`SelectInput` also accepts `appearance="button"` for a compact picker in a
+toolbar: the trigger is a ghost button showing the selected label, without a
+chevron, and its menu matches the line select. `ModelControls` uses it as an
+icon picker: the `label` names the trigger, the selected model stays in it as
+visually hidden text, and the open menu marks the selected option.
 The former `default` and `subtle` appearance values are removed. Choose the
 replacement by context rather than preserving the old value mechanically.
 
@@ -639,8 +652,10 @@ skip historical message rendering. Replace a message object when its content cha
 `ChatMessageContent` composes rich text, reasoning, attachments, and tool content.
 
 `ComposerFrame`, `ComposerInput`, `ComposerRecordingBar`, `ComposerSubmitButton`,
-and `ModelControls` accept controlled values and callbacks. `ModelControls` owns
-its reasoning slider and shows model names in the dropdown, not on the trigger.
+and `ModelControls` accept controlled values and callbacks. `ModelControls` shows
+the model picker as an icon button and owns the reasoning stepper: less and more
+buttons around a meter with one bar per level above the lowest. Model names
+appear in the dropdown, not on the trigger.
 Open the list with Enter, Space, Up or Down before typing to match a model.
 Press Enter to confirm or Escape to keep the current model.
 Use nonempty model IDs and pass `value=""` when no model is selected.
@@ -648,12 +663,14 @@ The application owns drafts, submission, model options,
 permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
 
-`ComposerInput` starts at one line with `1rem` text, grows with its content up to
-`min(14rem, 30dvh)`, then scrolls. Height changes animate briefly without
-per-frame JavaScript; reduced motion skips or cancels that animation. Applications
-own bottom docking so growth moves upward rather than moving the action row down.
-Give the input an accessible label, which may be visually hidden. The action row
-keeps `0.5rem` of space below the input divider.
+`ComposerInput` is a borderless field on the composer's own surface. It starts
+at one line with `1rem` text, grows with its content up to `min(14rem, 30dvh)`,
+then scrolls with edge fades and a scrollbar flush with the frame edge. Height
+changes animate briefly, only when the line count changes; reduced motion skips
+that animation. Applications own bottom docking so growth moves upward rather
+than moving the action row down. Give the input an accessible label, which may
+be visually hidden. The frame draws a divider below the input, and the action
+row keeps `0.5rem` of space below it.
 
 Use `ComposerFrame.footer` to replace the normal controls/actions row with
 `ComposerRecordingBar` during recording. The bar accepts `waveform` content,

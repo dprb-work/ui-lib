@@ -375,7 +375,7 @@ const mathSyntax = /\$|^\s*(?:`{3,}|~{3,})\s*math\b/m;
 
 export function AssistantMarkdown({ content }: { content: string }) {
   const math = useMath(mathSyntax.test(content));
-  // Re-parsing identical content replaces table rows and resets the current page.
+  // Re-parsing identical content replaces table rows and resets their sort and filter.
   const body = useMemo(() => (
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}

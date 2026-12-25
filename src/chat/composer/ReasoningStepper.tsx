@@ -31,7 +31,8 @@ export function ReasoningStepper({ value, values, onChange, disabled, className 
     try {
       await onChange(next);
     } finally {
-      setPending(null);
+      // A later step may already be pending; only the step that set it clears it.
+      setPending((current) => current === next ? null : current);
     }
   }
 
@@ -46,7 +47,7 @@ export function ReasoningStepper({ value, values, onChange, disabled, className 
         <Minus aria-hidden="true" />
       </IconButton>
       {/* A rising meter with one bar per step above the lowest level, so the lowest level (such as off) lights none. */}
-      <span aria-hidden="true" title={`Reasoning: ${label}`} className={cn("flex h-4 items-end gap-0.5 px-1", disabled && "opacity-50")}>
+      <span aria-hidden="true" className={cn("flex h-4 items-end gap-0.5 px-1", disabled && "opacity-50")}>
         {values.slice(1).map((level, step) => (
           <span
             key={level}

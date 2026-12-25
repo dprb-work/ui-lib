@@ -184,13 +184,14 @@ export function useDataTable(props: TableProps) {
     const filterDescriptionId = `${captionId}-filter-${mode}`;
     return (
       <div data-mode={mode} data-searching={searching || undefined} className={cn("ui-table-controls flex shrink-0 items-center", props.toolbarClassName)}>
-        <div className="relative">
+        {/* One grid cell holds the leading controls and the query, so the query keeps its own height when there are none. */}
+        <div className="grid items-center">
           {/* Preserve every covered control's footprint while the query is visible. */}
-          <div className={cn("flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
+          <div className={cn("col-start-1 row-start-1 flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
             {leading}
           </div>
           {searching && (
-            <div className={cn("absolute inset-0", props.filterClassName)}>
+            <div className={cn("col-start-1 row-start-1", props.filterClassName)}>
               <SearchField label={labels.filter} placeholder={labels.filterPlaceholder} value={filter}
                 change={changeFilter} close={close} className={props.filterInputClassName} />
             </div>

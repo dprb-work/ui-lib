@@ -149,7 +149,7 @@ A modal task with contained focus and focus return.
 _Avoid_: Popover; fullscreen as a separate interaction class.
 
 **Tooltip**:
-Brief supplemental, noninteractive help.
+Brief supplemental, noninteractive content: a label that explains a control, or a data readout of a heading and formatted values. What opens it, a control or a chart's active marks, sets its timing and placement, not its content.
 _Avoid_: Popover for controls, native title as the shared tooltip.
 
 **Drag**:

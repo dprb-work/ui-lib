@@ -17,7 +17,7 @@ import {
 import { cn } from "../cn";
 import { SelectionIndicator, selectionTrack, selectionTrigger } from "./SegmentedControl";
 import { useClipboard } from "./useClipboard";
-import { tooltipSurfaceClassName } from "./tooltipStyles";
+import { tooltipSurfaceClassName, type TooltipSize } from "./tooltipStyles";
 import { usePortalContainer } from "./portal-context";
 
 export type OverlaySide = "top" | "right" | "bottom" | "left";
@@ -129,6 +129,8 @@ export function TooltipProvider({
 export type TooltipProps = {
   label?: ReactNode | false;
   children: ReactElement;
+  /** `"data"` presents a heading and formatted values; timing and placement stay the trigger's. */
+  size?: TooltipSize;
   side?: OverlaySide;
   delayDuration?: number;
   className?: string;
@@ -142,6 +144,7 @@ let restoringFocus = false;
 export function Tooltip({
   label,
   children,
+  size = "label",
   side,
   delayDuration,
   className,
@@ -156,7 +159,7 @@ export function Tooltip({
       <RadixTooltip.Trigger asChild onFocus={(event) => { if (restoringFocus) event.preventDefault(); }}>{children}</RadixTooltip.Trigger>
       <RadixTooltip.Portal container={portalContainer}>
         <RadixTooltip.Content
-          className={cn(tooltipSurfaceClassName, "ui-tooltip-motion", defaults?.className, className)}
+          className={cn(tooltipSurfaceClassName[size], "ui-tooltip-motion", defaults?.className, className)}
           side={side ?? defaults?.side ?? "bottom"}
           sideOffset={defaults?.sideOffset ?? 4}
           collisionPadding={defaults?.collisionPadding ?? 8}

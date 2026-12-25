@@ -9,6 +9,7 @@ import {
   PointElement,
   Tooltip,
   type ChartDataset,
+  type Element as ChartElement,
   type ScriptableContext,
 } from "chart.js";
 import { ChartColumn, ChartLine, Table2 } from "lucide-react";
@@ -16,17 +17,19 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "./cn";
 import { ContentBlock } from "./components/ContentBlock";
 import { useDataTable } from "./components/DataTable";
 import { SelectInput } from "./components/Inputs";
+import { usePortalContainer } from "./components/portal-context";
 import { tooltipSurfaceClassName } from "./components/tooltipStyles";
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip);
@@ -38,14 +41,28 @@ type ChartTooltipPoint = {
   raw: unknown;
   datasetIndex?: number;
   dataset?: { label?: string; borderColor?: unknown };
+  element: ChartElement;
 };
 type ChartTooltipModel = {
   opacity: number;
-  caretX: number;
-  caretY: number;
   title: readonly string[];
   dataPoints: readonly ChartTooltipPoint[];
 };
+type ReadoutRow = { key: string; color: string; name?: string; value: string };
+// Anchor coordinates are canvas CSS pixels, so the readout can be placed again after the page moves.
+type ChartReadout = {
+  canvas: HTMLCanvasElement;
+  title: string;
+  rows: readonly ReadoutRow[];
+  x: number;
+  top: number;
+  bottom: number;
+};
+type ReadoutPlacement = { left: number; top: number; side: "top" | "bottom"; arrowX: number };
+
+const READOUT_GAP_PX = 10;
+const READOUT_VIEWPORT_MARGIN_PX = 6;
+const READOUT_ARROW_INSET_PX = 8;
 
 const SERIES_COLOR_TOKENS = [
   "--color-ui-series-1",
@@ -131,130 +148,159 @@ function formatValue(value: number, unit?: string) {
   return unit === "%" ? `${formatted}%` : `${formatted} ${unit}`;
 }
 
-function updateChartTooltip(
-  element: HTMLDivElement | null,
-  canvas: HTMLCanvasElement,
-  tooltip: ChartTooltipModel,
-  accent: string,
-  format: (value: number) => string,
-) {
-  if (!element || tooltip.opacity === 0 || tooltip.dataPoints.length === 0) {
-    if (element) element.style.opacity = "0";
-    return;
-  }
-
-  const raw = tooltip.dataPoints[0].raw;
-  const value = typeof raw === "number" ? raw : Number(raw);
-  const titleElement = element.children[0] as HTMLElement;
-  const valueRow = element.children[1] as HTMLElement;
-  const marker = valueRow.children[0] as HTMLElement;
-  const valueElement = valueRow.children[1] as HTMLElement;
-  titleElement.textContent = tooltip.title[0] ?? "";
-  marker.style.backgroundColor = accent;
-  valueElement.textContent = Number.isFinite(value) ? format(value) : String(value);
-
-  positionTooltip(element, canvas, tooltip);
+function readoutRow(point: ChartTooltipPoint, color: string, format: (value: number) => string): ReadoutRow {
+  const value = typeof point.raw === "number" ? point.raw : Number(point.raw);
+  return { key: "value", color, value: Number.isFinite(value) ? format(value) : String(point.raw) };
 }
 
-function positionTooltip(
-  element: HTMLDivElement,
-  canvas: HTMLCanvasElement,
-  tooltip: ChartTooltipModel,
-) {
-  const host = element.parentElement;
-  if (!host) return;
-  element.style.opacity = "1";
-  const halfWidth = element.offsetWidth / 2;
-  const minimumLeft = halfWidth + 6;
-  const maximumLeft = host.clientWidth - halfWidth - 6;
-  const desiredLeft = canvas.offsetLeft + tooltip.caretX;
-  const left = maximumLeft < minimumLeft ? host.clientWidth / 2 : Math.min(maximumLeft, Math.max(minimumLeft, desiredLeft));
-  const anchorY = canvas.offsetTop + tooltip.caretY;
-  const placeBelow = anchorY - element.offsetHeight - 10 < 0;
-  element.dataset.side = placeBelow ? "bottom" : "top";
-  element.style.left = `${left}px`;
-  element.style.top = `${anchorY}px`;
-  element.style.transform = placeBelow
-    ? "translate(-50%, 0.625rem)"
-    : "translate(-50%, calc(-100% - 0.625rem))";
-}
-
-function updateMultiSeriesTooltip(
-  element: HTMLDivElement | null,
-  canvas: HTMLCanvasElement,
-  tooltip: ChartTooltipModel,
+function seriesReadoutRows(
+  points: readonly ChartTooltipPoint[],
   seriesColors: readonly string[],
   format: (value: number) => string,
-) {
-  if (!element || tooltip.opacity === 0 || tooltip.dataPoints.length === 0) {
-    if (element) element.style.opacity = "0";
-    return;
+): ReadoutRow[] {
+  return points.map((point, index) => {
+    const colorIndex = point.datasetIndex ?? index;
+    const numeric = typeof point.raw === "number" ? point.raw : Number(point.raw);
+    return {
+      key: String(colorIndex),
+      color: typeof point.dataset?.borderColor === "string" ? point.dataset.borderColor : (seriesColors[colorIndex] ?? ""),
+      name: point.dataset?.label ?? "",
+      value: point.raw == null || !Number.isFinite(numeric) ? "—" : format(numeric),
+    };
+  });
+}
+
+function chartReadout(
+  canvas: HTMLCanvasElement,
+  model: ChartTooltipModel,
+  rows: (points: readonly ChartTooltipPoint[]) => ReadoutRow[],
+): ChartReadout | null {
+  if (model.opacity === 0 || model.dataPoints.length === 0) return null;
+  // A bar spans from its value to its base; a point is its own extent.
+  const extent = model.dataPoints.flatMap(({ element }) =>
+    element instanceof BarElement ? [element.y, element.getProps(["base"], true).base] : [element.y],
+  );
+  return {
+    canvas,
+    title: model.title[0] ?? "",
+    rows: rows(model.dataPoints),
+    x: model.dataPoints[0].element.x,
+    top: Math.min(...extent),
+    bottom: Math.max(...extent),
+  };
+}
+
+function placeReadout(
+  anchor: { x: number; top: number; bottom: number },
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+): ReadoutPlacement {
+  const roomAbove = anchor.top - READOUT_GAP_PX - size.height >= READOUT_VIEWPORT_MARGIN_PX;
+  const roomBelow = anchor.bottom + READOUT_GAP_PX + size.height <= viewport.height - READOUT_VIEWPORT_MARGIN_PX;
+  const side = roomAbove || !roomBelow ? "top" : "bottom";
+  const left = Math.max(
+    READOUT_VIEWPORT_MARGIN_PX,
+    Math.min(viewport.width - READOUT_VIEWPORT_MARGIN_PX - size.width, anchor.x - size.width / 2),
+  );
+  return {
+    left,
+    top: side === "top" ? anchor.top - READOUT_GAP_PX - size.height : anchor.bottom + READOUT_GAP_PX,
+    side,
+    arrowX: Math.min(size.width - READOUT_ARROW_INSET_PX, Math.max(READOUT_ARROW_INSET_PX, anchor.x - left)),
+  };
+}
+
+// Chart.js reports every change of the active marks, including replays after a resize. Once the reader dismisses
+// the readout, it stays hidden until fresh pointer input over the canvas.
+class ChartReadoutController {
+  #latest: ChartReadout | null = null;
+  #dismissed = false;
+  readonly #show: (readout: ChartReadout | null) => void;
+
+  constructor(show: (readout: ChartReadout | null) => void) {
+    this.#show = show;
   }
 
-  const titleElement = element.children[0] as HTMLElement;
-  const rowsContainer = element.children[1] as HTMLElement;
-  titleElement.textContent = tooltip.title[0] ?? "";
-  const doc = element.ownerDocument;
-  rowsContainer.replaceChildren(
-    ...tooltip.dataPoints.map((point, index) => {
-      const row = doc.createElement("span");
-      row.className = "flex items-center gap-2 text-[0.6875rem]";
+  update = (readout: ChartReadout | null) => {
+    this.#latest = readout;
+    if (!this.#dismissed || readout === null) this.#show(readout);
+  };
 
-      const marker = doc.createElement("span");
-      marker.className = "size-1.5 shrink-0 rounded-full";
-      const colorIndex = point.datasetIndex ?? index;
-      marker.style.backgroundColor =
-        typeof point.dataset?.borderColor === "string"
-          ? point.dataset.borderColor
-          : (seriesColors[colorIndex] ?? "");
+  dismiss = () => {
+    this.#dismissed = true;
+    this.#show(null);
+  };
 
-      const name = doc.createElement("span");
-      name.textContent = point.dataset?.label ?? "";
-
-      const valueElement = doc.createElement("span");
-      valueElement.className = "ml-auto font-medium tabular-nums";
-      const raw = point.raw;
-      const numeric = typeof raw === "number" ? raw : Number(raw);
-      valueElement.textContent = raw == null || !Number.isFinite(numeric) ? "—" : format(numeric);
-
-      row.append(marker, name, valueElement);
-      return row;
-    }),
-  );
-
-  positionTooltip(element, canvas, tooltip);
+  resume = () => {
+    if (!this.#dismissed) return;
+    this.#dismissed = false;
+    this.#show(this.#latest);
+  };
 }
 
-function MultiSeriesTooltipLayer({ tooltipRef }: { tooltipRef: RefObject<HTMLDivElement | null> }) {
-  return (
-    <div
-      ref={tooltipRef}
-      data-ui-chart-tooltip
-      data-side="top"
-      aria-hidden="true"
-      className={`${tooltipSurfaceClassName} pointer-events-none absolute left-0 top-0 z-10 grid min-w-36 gap-1 opacity-0 transition-opacity duration-100 motion-reduce:transition-none`}
-    >
-      <span className="font-medium" />
-      <span className="grid gap-0.5" />
-    </div>
-  );
+function useChartReadout() {
+  const [readout, setReadout] = useState<ChartReadout | null>(null);
+  const [controller] = useState(() => new ChartReadoutController(setReadout));
+  return { readout, controller };
 }
 
-function ChartTooltipLayer({ tooltipRef }: { tooltipRef: RefObject<HTMLDivElement | null> }) {
-  return (
+function ChartReadoutLayer({ readout, onDismiss }: { readout: ChartReadout; onDismiss: () => void }) {
+  const portalContainer = usePortalContainer();
+  const surface = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = surface.current;
+    if (!element) return;
+    const canvasBox = readout.canvas.getBoundingClientRect();
+    const viewport = element.ownerDocument.documentElement;
+    const placement = placeReadout(
+      { x: canvasBox.left + readout.x, top: canvasBox.top + readout.top, bottom: canvasBox.top + readout.bottom },
+      { width: element.offsetWidth, height: element.offsetHeight },
+      { width: viewport.clientWidth, height: viewport.clientHeight },
+    );
+    element.dataset.side = placement.side;
+    element.style.left = `${placement.left}px`;
+    element.style.top = `${placement.top}px`;
+    element.style.setProperty("--ui-chart-tooltip-arrow-x", `${placement.arrowX}px`);
+  }, [readout]);
+
+  // Fixed placement is only true for the page position it was measured at, so movement dismisses it.
+  useEffect(() => {
+    const view = readout.canvas.ownerDocument.defaultView;
+    if (!view) return;
+    const dismissOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onDismiss();
+    };
+    view.addEventListener("keydown", dismissOnEscape);
+    view.addEventListener("scroll", onDismiss, { capture: true, passive: true });
+    view.addEventListener("resize", onDismiss);
+    return () => {
+      view.removeEventListener("keydown", dismissOnEscape);
+      view.removeEventListener("scroll", onDismiss, { capture: true });
+      view.removeEventListener("resize", onDismiss);
+    };
+  }, [onDismiss, readout.canvas]);
+
+  return createPortal(
     <div
-      ref={tooltipRef}
-      data-ui-chart-tooltip
-      data-side="top"
+      ref={surface}
+      data-ui-chart-tooltip=""
+      data-state="instant-open"
       aria-hidden="true"
-      className={`${tooltipSurfaceClassName} pointer-events-none absolute left-0 top-0 z-10 grid min-w-24 gap-0.5 opacity-0 transition-opacity duration-100 motion-reduce:transition-none`}
+      className={cn(tooltipSurfaceClassName.data, "ui-tooltip-motion pointer-events-none fixed left-0 top-0")}
     >
-      <span className="font-medium" />
-      <span className="flex items-center gap-1.5 text-[0.6875rem]">
-        <span className="size-1.5 rounded-full" />
-        <span />
+      <span className="font-medium">{readout.title}</span>
+      <span className="grid gap-0.5">
+        {readout.rows.map((row) => (
+          <span key={row.key} className="flex items-center gap-2 text-[0.6875rem]">
+            <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: row.color }} />
+            {row.name !== undefined && <span className="min-w-0">{row.name}</span>}
+            <span className="ml-auto pl-2 font-medium">{row.value}</span>
+          </span>
+        ))}
       </span>
-    </div>
+    </div>,
+    portalContainer ?? readout.canvas.ownerDocument.body,
   );
 }
 
@@ -297,7 +343,7 @@ function linePointRadius({ dataset, dataIndex }: ScriptableContext<"line">): num
 
 export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(function CartesianChart(props, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const tooltip = useRef<HTMLDivElement>(null);
+  const { readout, controller } = useChartReadout();
   const chart = useRef<Chart | undefined>(undefined);
   useImperativeHandle(ref, () => ({ resize: () => chart.current?.resize() }));
 
@@ -340,7 +386,7 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
             tooltip: {
               enabled: false,
               external: props.compact ? undefined : ({ chart: activeChart, tooltip: model }) => {
-                updateChartTooltip(tooltip.current, activeChart.canvas, model, palette.accent, value => formatValue(value, props.unit));
+                controller.update(chartReadout(activeChart.canvas, model, (points) => [readoutRow(points[0], palette.accent, (value) => formatValue(value, props.unit))]));
               },
             },
           },
@@ -388,12 +434,12 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
       window.removeEventListener("afterprint", renderChart);
       chart.current?.destroy();
     };
-  }, [props.compact, props.max, props.min, props.palette, props.records, props.type, props.unit, props.xLabel, props.yLabel]);
+  }, [controller, props.compact, props.max, props.min, props.palette, props.records, props.type, props.unit, props.xLabel, props.yLabel]);
 
   return (
     <div className={props.className} data-ui-chart {...chartA11y(props.ariaLabel)}>
-      <canvas ref={canvas} />
-      {!props.compact && <ChartTooltipLayer tooltipRef={tooltip} />}
+      <canvas ref={canvas} onPointerDown={controller.resume} onPointerMove={controller.resume} />
+      {readout && <ChartReadoutLayer readout={readout} onDismiss={controller.dismiss} />}
     </div>
   );
 });
@@ -444,7 +490,7 @@ function histogramRecords(values: readonly number[], min: number, max: number) {
 
 const HistogramChart = forwardRef<ChartHandle, PlotProps>(function HistogramChart(props, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const tooltip = useRef<HTMLDivElement>(null);
+  const { readout, controller } = useChartReadout();
   const chart = useRef<Chart | undefined>(undefined);
   useImperativeHandle(ref, () => ({ resize: () => chart.current?.resize() }));
 
@@ -480,7 +526,7 @@ const HistogramChart = forwardRef<ChartHandle, PlotProps>(function HistogramChar
             tooltip: {
               enabled: false,
               external: props.compact ? undefined : ({ chart: activeChart, tooltip: model }) => {
-                updateChartTooltip(tooltip.current, activeChart.canvas, model, palette.accent, value => `${formatValue(value)} observation${value === 1 ? "" : "s"}`);
+                controller.update(chartReadout(activeChart.canvas, model, (points) => [readoutRow(points[0], palette.accent, (value) => `${formatValue(value)} observation${value === 1 ? "" : "s"}`)]));
               },
             },
           },
@@ -517,19 +563,19 @@ const HistogramChart = forwardRef<ChartHandle, PlotProps>(function HistogramChar
     renderChart();
     const observer = watchTheme(renderChart);
     return () => { observer.disconnect(); chart.current?.destroy(); };
-  }, [props.compact, props.max, props.min, props.palette, props.records, props.unit, props.yLabel]);
+  }, [controller, props.compact, props.max, props.min, props.palette, props.records, props.unit, props.yLabel]);
 
   return (
     <div className={props.className} data-ui-chart {...chartA11y(props.ariaLabel)}>
-      <canvas ref={canvas} />
-      {!props.compact && <ChartTooltipLayer tooltipRef={tooltip} />}
+      <canvas ref={canvas} onPointerDown={controller.resume} onPointerMove={controller.resume} />
+      {readout && <ChartReadoutLayer readout={readout} onDismiss={controller.dismiss} />}
     </div>
   );
 });
 
 const DensityChart = forwardRef<ChartHandle, PlotProps>(function DensityChart(props, ref) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const tooltip = useRef<HTMLDivElement>(null);
+  const { readout, controller } = useChartReadout();
   const chart = useRef<Chart | undefined>(undefined);
   useImperativeHandle(ref, () => ({ resize: () => chart.current?.resize() }));
 
@@ -565,7 +611,7 @@ const DensityChart = forwardRef<ChartHandle, PlotProps>(function DensityChart(pr
             tooltip: {
               enabled: false,
               external: props.compact ? undefined : ({ chart: activeChart, tooltip: model }) => {
-                updateChartTooltip(tooltip.current, activeChart.canvas, model, palette.accent, value => `Density ${formatValue(value)}`);
+                controller.update(chartReadout(activeChart.canvas, model, (points) => [readoutRow(points[0], palette.accent, (value) => `Density ${formatValue(value)}`)]));
               },
             },
           },
@@ -602,12 +648,12 @@ const DensityChart = forwardRef<ChartHandle, PlotProps>(function DensityChart(pr
     renderChart();
     const observer = watchTheme(renderChart);
     return () => { observer.disconnect(); chart.current?.destroy(); };
-  }, [props.compact, props.max, props.min, props.palette, props.records, props.unit, props.yLabel]);
+  }, [controller, props.compact, props.max, props.min, props.palette, props.records, props.unit, props.yLabel]);
 
   return (
     <div className={props.className} data-ui-chart {...chartA11y(props.ariaLabel)}>
-      <canvas ref={canvas} />
-      {!props.compact && <ChartTooltipLayer tooltipRef={tooltip} />}
+      <canvas ref={canvas} onPointerDown={controller.resume} onPointerMove={controller.resume} />
+      {readout && <ChartReadoutLayer readout={readout} onDismiss={controller.dismiss} />}
     </div>
   );
 });
@@ -788,7 +834,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
     } = props;
     const host = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const tooltip = useRef<HTMLDivElement>(null);
+    const { readout, controller } = useChartReadout();
     const chart = useRef<Chart | undefined>(undefined);
     useImperativeHandle(ref, () => ({ resize: () => chart.current?.resize() }));
 
@@ -830,12 +876,8 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
                 external: compact
                   ? undefined
                   : ({ chart: activeChart, tooltip: model }) => {
-                      updateMultiSeriesTooltip(
-                        tooltip.current,
-                        activeChart.canvas,
-                        model,
-                        resolvedColors,
-                        format,
+                      controller.update(
+                        chartReadout(activeChart.canvas, model, (points) => seriesReadoutRows(points, resolvedColors, format)),
                       );
                     },
               },
@@ -898,7 +940,7 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
         window.removeEventListener("afterprint", renderChart);
         chart.current?.destroy();
       };
-    }, [compact, customFormat, kind, labels, max, min, paletteOverrides, series, unit, xLabel, yLabel]);
+    }, [compact, controller, customFormat, kind, labels, max, min, paletteOverrides, series, unit, xLabel, yLabel]);
 
     return (
       <div ref={host} className={cn("flex min-w-0 flex-col gap-3", className)} data-ui-multi-series-plot="">
@@ -934,8 +976,13 @@ const SeriesPlot = forwardRef<ChartHandle, SeriesPlotProps & { kind: SeriesPlotK
           data-ui-chart
           {...chartA11y(ariaLabel)}
         >
-          <canvas ref={canvas} className="block max-w-full" />
-          {!compact && <MultiSeriesTooltipLayer tooltipRef={tooltip} />}
+          <canvas
+            ref={canvas}
+            className="block max-w-full"
+            onPointerDown={controller.resume}
+            onPointerMove={controller.resume}
+          />
+          {readout && <ChartReadoutLayer readout={readout} onDismiss={controller.dismiss} />}
         </div>
       </div>
     );

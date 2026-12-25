@@ -57,6 +57,27 @@ describe("AssistantMarkdown content boundary", () => {
     expect(html).not.toContain("<iframe");
   });
 
+  it("shows both the title and the summary of a disclosure, with its content underneath", async () => {
+    // GIVEN
+    const { container } = render(
+      <AssistantMarkdown content={':::disclosure{title="Build log" summary="3 warnings"}\nUnused import in a.ts\n:::'} />,
+    );
+    const summary = container.querySelector("summary");
+    if (!summary?.parentElement) throw new Error("the disclosure renders a summary");
+    const disclosure = summary.parentElement;
+
+    // THEN
+    expect(summary).toHaveTextContent("Build log 3 warnings");
+    expect(within(disclosure).getByText("Unused import in a.ts")).not.toBeVisible();
+
+    // WHEN
+    await userEvent.click(summary);
+
+    // THEN
+    expect(disclosure).toHaveAttribute("open");
+    expect(within(disclosure).getByText("Unused import in a.ts")).toBeVisible();
+  });
+
   it("does not embed remote images from Markdown or MDC", () => {
     const html = renderToStaticMarkup(
       <AssistantMarkdown

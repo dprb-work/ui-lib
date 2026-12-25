@@ -257,16 +257,13 @@ export const FullscreenFooterGroups: Story = {
     const dialog = await expand(canvasElement);
     const query = within(dialog);
     await expect(query.queryByRole("button", { name: "Click to zoom" })).not.toBeInTheDocument();
-    const zoom = ["Zoom in", "Zoom out", "Reset view"].map((name) => query.getByRole("button", { name }));
-    const normal = ["Show table", "Copy CSV", "Close"].map((name) => query.getByRole("button", { name }));
-    const area = dialog.getBoundingClientRect();
-    const midpoint = area.left + area.width / 2;
-    for (const button of zoom) await expect(button.getBoundingClientRect().right, "zoom controls belong on the left").toBeLessThan(midpoint);
-    for (const button of normal) await expect(button.getBoundingClientRect().left, "normal controls belong on the right").toBeGreaterThan(midpoint);
-    for (const group of [zoom, normal]) {
-      for (let index = 1; index < group.length; index += 1) {
-        await expect(group[index].getBoundingClientRect().left).toBeGreaterThanOrEqual(group[index - 1].getBoundingClientRect().right);
-      }
+    const buttons = ["Zoom in", "Zoom out", "Reset view", "Show table", "Copy CSV", "Close"]
+      .map((name) => query.getByRole("button", { name }));
+    const caption = dialog.querySelector<HTMLElement>("[data-content-block-caption]")!;
+    const title = within(caption).getByText("Weekly runs");
+    await expect(buttons[0].getBoundingClientRect().left, "zoom controls follow the caption text and spacer").toBeGreaterThanOrEqual(title.getBoundingClientRect().right);
+    for (let index = 1; index < buttons.length; index += 1) {
+      await expect(buttons[index].getBoundingClientRect().left, "caption order is zoom, action buttons, close").toBeGreaterThanOrEqual(buttons[index - 1].getBoundingClientRect().right);
     }
   },
 };

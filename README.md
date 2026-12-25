@@ -500,23 +500,25 @@ at least 20rem for controls when space permits. Zoomable charts grow at their
 inline aspect ratio. Close replaces Expand; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
-padding. The frame and caption morph between the inline and expanded positions;
-only the destination content and caption appear during the move. Each scales
-to fit without stretching or overlapping the other.
+padding. The frame and caption morph between the inline and expanded positions
+as panes: the expanded view stays at its own size while the content and caption
+panes grow over it on open and crop it on close, so nothing stretches. A lone
+picture and zoomable content scale instead, keeping
+their proportions. The caption buttons stay at the caption's end and cross-fade.
 The backdrop fades independently while the page stays still. Reduced motion or
 missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),
-Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
+Zoom in, Zoom out, and Reset view join the footer controls after the content's
+own controls and before the actions and Close. Zoom in and
 Zoom out are mutually exclusive toggles: select a direction, then click the
 content to zoom at that point; select the active toggle again to turn click zoom
 off. Selecting a toggle does not itself zoom. The wheel zooms around the pointer
 from 25% to 800%, drag pans, `0` resets, and `+`/`-` step. With
 `expansion="scroll"` (tables, code, pages) the expanded content scrolls.
-For images, declare `expansion="image"` to add **Fit image** alongside the zoom
-controls. Fit starts off. Turning it on resets zoom and scales each nested `img`
-to the expanded viewport, preserving its aspect ratio and capping it at twice
-its natural dimensions. Turning it off restores the image's authored size.
-Fit updates when images load or the viewport resizes; manual zoom remains
-available on top of the fitted size.
+For images, declare `expansion="image"`: the inline block hugs its picture and
+the caption truncates rather than widening it. The expanded view opens with each
+nested `img` or top-level `svg` fitted to the screen, preserving its aspect ratio
+and capped at twice its natural dimensions. Fit updates when images load or the
+viewport resizes; zoom works on top of the fitted size.
 Content may style its expanded layout with the
 `in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
 remain in the consumer.

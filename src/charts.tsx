@@ -1011,8 +1011,8 @@ function ChartTimeRangeMenu({
   onValueChange: (range: ChartTimeRange) => void;
 }) {
   return (
-    <SelectInput label="Time range" density="compact" appearance="line" value={value}
-      className="h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11"
+    <SelectInput label="Time range" density="compact" appearance="line" value={value} fitOptions
+      className="h-8 pl-2 text-ui-foreground pointer-coarse:h-11"
       onValueChange={(next) => onValueChange(timeRangeOptions[timeRangeOptions.findIndex((option) => option.value === next)].value)}
       options={timeRangeOptions.filter((option) => offersAll || option.value !== "all").map((option) => ({ value: option.value, label: option.shortLabel, ariaLabel: option.label }))} />
   );

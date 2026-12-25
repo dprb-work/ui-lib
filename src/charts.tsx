@@ -148,9 +148,16 @@ function formatValue(value: number, unit?: string) {
   return unit === "%" ? `${formatted}%` : `${formatted} ${unit}`;
 }
 
-function readoutRow(point: ChartTooltipPoint, color: string, format: (value: number) => string): ReadoutRow {
-  const value = typeof point.raw === "number" ? point.raw : Number(point.raw);
-  return { key: "value", color, value: Number.isFinite(value) ? format(value) : String(point.raw) };
+function singleValueReadout(
+  canvas: HTMLCanvasElement,
+  model: ChartTooltipModel,
+  color: string,
+  format: (value: number) => string,
+): ChartReadout | null {
+  return chartReadout(canvas, model, ([point]) => {
+    const value = typeof point.raw === "number" ? point.raw : Number(point.raw);
+    return [{ key: "value", color, value: Number.isFinite(value) ? format(value) : String(value) }];
+  });
 }
 
 function seriesReadoutRows(
@@ -398,7 +405,7 @@ export const CartesianChart = forwardRef<ChartHandle, CartesianChartProps>(funct
             tooltip: {
               enabled: false,
               external: props.compact ? undefined : ({ chart: activeChart, tooltip: model }) => {
-                controller.update(chartReadout(activeChart.canvas, model, (points) => [readoutRow(points[0], palette.accent, (value) => formatValue(value, props.unit))]));
+                controller.update(singleValueReadout(activeChart.canvas, model, palette.accent, (value) => formatValue(value, props.unit)));
               },
             },
           },
@@ -539,7 +546,7 @@ const HistogramChart = forwardRef<ChartHandle, PlotProps>(function HistogramChar
             tooltip: {
               enabled: false,
               external: props.compact ? undefined : ({ chart: activeChart, tooltip: model }) => {
-                controller.update(chartReadout(activeChart.canvas, model, (points) => [readoutRow(points[0], palette.accent, (value) => `${formatValue(value)} observation${value === 1 ? "" : "s"}`)]));
+                controller.update(singleValueReadout(activeChart.canvas, model, palette.accent, (value) => `${formatValue(value)} observation${value === 1 ? "" : "s"}`));
               },
             },
           },
@@ -625,7 +632,7 @@ const DensityChart = forwardRef<ChartHandle, PlotProps>(function DensityChart(pr
             tooltip: {
               enabled: false,
               external: props.compact ? undefined : ({ chart: activeChart, tooltip: model }) => {
-                controller.update(chartReadout(activeChart.canvas, model, (points) => [readoutRow(points[0], palette.accent, (value) => `Density ${formatValue(value)}`)]));
+                controller.update(singleValueReadout(activeChart.canvas, model, palette.accent, (value) => `Density ${formatValue(value)}`));
               },
             },
           },

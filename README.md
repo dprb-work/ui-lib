@@ -14,7 +14,7 @@ The base entry point contains controls and interaction primitives:
 - `Image`, `Breadcrumbs`
 - `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `Skeleton`, `SkeletonText`, `SkeletonRegion`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
-- `PaneLayout`
+- `PaneLayout`, `SignInLayout`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
 Heavy components use separate entry points so consumers do not install or bundle
@@ -747,6 +747,24 @@ story ID for a replacement, and omits the base job only for a new scene.
 Decode standard output with Node’s `v8.deserialize`: each job carries its
 original fields plus `media` bytes. A missing story or failed render fails
 the batch. The command neither compares nor publishes captures.
+
+### Sign-in layout
+
+Use `SignInLayout` for the lock, page heading and a single task column up to
+23rem wide. Anchor the column near the top rather than centering the whole
+form vertically. Short tasks align to the bottom of the reserved space.
+`loading` centers the supplied feedback instead; it does not replace children,
+announce progress or disable controls. Let the page scroll for longer tasks.
+
+```tsx
+<SignInLayout title={heading} loading={checking}>
+  {checking ? <StatusMessage role="status" kind="note">Checking this device…</StatusMessage> : form}
+</SignInLayout>
+```
+
+The app owns the fields, validation, announcements and submission. Put the
+full-width primary action below its alternative. Place `ThemeSwitch` outside
+the layout after any app actions, under the existing `ThemeProvider`.
 
 ### Responsive panes
 

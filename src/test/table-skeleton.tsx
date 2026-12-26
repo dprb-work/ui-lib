@@ -165,11 +165,13 @@ export async function expectTableSkeletonMatchesDataTable({ canvasElement }: { c
           await expectSameColor(await colorBytes(getComputedStyle(cell).color), await colorBytes(getComputedStyle(reference).color), `${scene}: header ${column} ink`);
         }
 
-        // THEN every placeholder row has the loaded row's height, columns, padding, dividers and zebra fill
+        // THEN every placeholder row has the loaded row's height, columns, padding, dividers and zebra fill; the ID
+        // column already knows its row ordinal, so it shows the loaded number, and every data cell shows a placeholder bar
         for (const [index, row] of skeleton.rows.entries()) {
           await expectRowsAlign(`${scene}: row ${index + 1}`, row, loaded.rows[index], skeletonOrigin, loadedOrigin);
+          await expect(row.cells[0].textContent.trim(), `${scene}: row ${index + 1} ID`).toBe(loaded.rows[index].cells[0].textContent.trim());
           for (const [column, cell] of Array.from(row.cells).entries()) {
-            await expect(cell.querySelector("[data-ui-skeleton]"), `${scene}: row ${index + 1} column ${column} shows a placeholder bar`).not.toBeNull();
+            if (column > 0) await expect(cell.querySelector("[data-ui-skeleton]"), `${scene}: row ${index + 1} column ${column} shows a placeholder bar`).not.toBeNull();
             await expect(padding(cell), `${scene}: row ${index + 1} column ${column} padding`).toEqual(padding(loaded.rows[index].cells[column]));
           }
         }

@@ -859,6 +859,7 @@ For standalone Node test runs, use
 Vitest browser screenshots go to `.scratch/playwright`. The optional
 Playwright Test visual checks write results to `.scratch/playwright/states`.
 Neither runner clears unrelated `.scratch` content or moves build caches.
+Both Vitest projects exclude ignored scratch, environment, package and build-output directories from test discovery.
 
 The dead-code check needs uv and Python 3.12 or later; `uv sync --locked`
 prepares its locked Vulture environment. The pnpm install prepares locked Knip.

@@ -7,6 +7,14 @@ import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
+const testExcludes = [
+  ...configDefaults.exclude,
+  ".scratch/**",
+  ".venv/**",
+  "coverage/**",
+  "dist/**",
+  "storybook-static/**",
+];
 
 export default defineConfig({
   root,
@@ -79,7 +87,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "jsdom",
-          exclude: [...configDefaults.exclude, "src/**/*.stories.tsx", "tests/**"],
+          exclude: [...testExcludes, "src/**/*.stories.tsx", "tests/**"],
           globals: true,
           setupFiles: "./src/test/setup.ts",
         },
@@ -93,6 +101,7 @@ export default defineConfig({
         ],
         test: {
           name: "storybook",
+          exclude: testExcludes,
           // Browser interactions can take 19 seconds under shared gate load.
           testTimeout: 30_000,
           browser: {

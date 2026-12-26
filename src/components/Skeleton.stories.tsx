@@ -4,8 +4,11 @@ import { type ReactNode, useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
+import { DataTable } from "../data-table";
+import { expectTableSkeletonMatchesDataTable } from "../test/table-skeleton";
 import { Switch } from "./BinaryControls";
 import { ContentBlock } from "./ContentBlock";
+import { TableBlock } from "./DataTable";
 import { Skeleton, SkeletonRegion, SkeletonText } from "./Skeleton";
 
 const meta = {
@@ -84,30 +87,37 @@ export const ChartCard: Story = {
 const runColumns = ["Run", "Branch", "Status", "Duration"];
 const runCellWidths = ["w-12", "w-36", "w-16", "w-14"];
 
-// Placeholder rows are a plain grid: the library's only table markup is DataTable, whose cells take text, not skeletons.
-export const TableRows: Story = {
-  render: () => (
-    <SkeletonRegion loading label="Loading pipeline runs" className="w-full max-w-[48rem] overflow-x-auto" skeleton={
-      <div className="w-full text-left text-sm leading-5">
-        <div className="grid grid-cols-4 border-b border-ui-border">
-          {runColumns.map((column) => (
-            <span key={column} className="px-3 py-2 font-semibold">{column}</span>
-          ))}
-        </div>
-        {Array.from({ length: 6 }, (_, row) => (
-          <div key={row} className="grid grid-cols-4 even:bg-ui-muted/40">
-            {runCellWidths.map((width, column) => (
-              <div key={runColumns[column]} className="px-3 py-2">
-                <SkeletonText lines={1} className={width} />
-              </div>
-            ))}
-          </div>
-        ))}
+const runRows = Array.from({ length: 6 }, (_, index) => [`#${1840 + index}`, "main", "Passed", "4m 12s"]);
+const runPlaceholders = runRows.map((row) => row.map((text, column) => ({
+  text,
+  content: <SkeletonText lines={1} className={`${runCellWidths[column]} max-w-full`} />,
+})));
+
+function TableRowsExample({ loading }: { loading: boolean }) {
+  return (
+    <SkeletonRegion loading={loading} label="Loading pipeline runs" className="w-full max-w-[48rem] overflow-x-auto" skeleton={
+      <div aria-hidden="true" inert>
+        <TableBlock caption="Pipeline runs" headers={runColumns} rows={runPlaceholders} />
       </div>
     }>
-      {null}
+      <DataTable caption="Pipeline runs" headers={runColumns} rows={runRows} />
     </SkeletonRegion>
-  ),
+  );
+}
+
+export const TableRows: Story = {
+  render: () => <TableRowsExample loading />,
+};
+
+export const LoadedTableRows: Story = {
+  render: () => <TableRowsExample loading={false} />,
+};
+
+// Test-owned: the TableRows placeholder against the loaded DataTable it stands in for.
+export const TableRowsMatchLoadedTable: Story = {
+  ...TableRows,
+  tags: ["!dev", "!autodocs"],
+  play: expectTableSkeletonMatchesDataTable,
 };
 
 const conversations = [

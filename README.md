@@ -264,10 +264,10 @@ for readable text and its tinted background. `--color-ui-success` remains
 the readable success text color. `text-ui-danger` uses danger ink, not the solid
 confirming fill. `text-ui-accent` uses the readable link role; action fills use
 `--color-ui-accent`.
-`--color-ui-focus` is the single colored focus role, Green 750 in both themes.
+`--color-ui-focus` is the single colored focus role, derived from the accent for each theme.
 Neutral focus edges remain neutral. Primary buttons pair `--color-ui-primary`
 with `--color-ui-on-primary`; hover and press mix toward
-`--color-ui-primary-deep`. Override this group together and check contrast.
+`--color-ui-primary-deep`. If you override these roles directly, check the group's contrast.
 
 **CSS-variable migration:** the old role, palette, series and icon-gap names
 are removed. Existing utility names do not change.
@@ -290,7 +290,9 @@ overrides in product CSS loaded after the library, at the application root or on
 a local container. Utilities and plain CSS read the same properties.
 Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
 
-Override accent fill, hover, on-accent and link together and verify their contrast.
+Set `--color-ui-accent` at the document root; hover, link, focus and primary-action
+roles derive from it. Success and chart series keep their independent colors.
+Verify text and focus contrast when choosing an accent.
 CSS variable references resolve where they are declared: replace palette stops
 at the root, where shared roles reference them. On a local container, override the
 role itself, or redeclare its relationship there. Dark theme values are scoped

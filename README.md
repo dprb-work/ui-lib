@@ -133,6 +133,17 @@ to these controls.
 Tooltips are arrowless by default. Set `arrowClassName` on `Tooltip` to render
 and style an optional arrow through a consumer-owned class.
 
+`size` describes the content, not what opens the tooltip. The default
+`"label"` is brief help; `size="data"` presents a readout, a heading followed by
+formatted values with aligned numbers, on the same surface. A control's data
+readout keeps the control's delay, keyboard focus and placement.
+
+```tsx
+<Tooltip size="data" label={<WeekdaySummary day="Thu" />}>
+  <Button>Thursday summary</Button>
+</Tooltip>
+```
+
 `Image` requires `alt`. It uses a nonempty `alt` as its default tooltip, retains
 that alt text for accessibility, and leaves decorative `alt=""` images
 unwrapped. Pass `tooltip={false}` to opt out, or a React node to override the
@@ -162,9 +173,12 @@ Tooltip owners are `TooltipProvider`, `Tooltip`, `IconButton`, `CopyButton`,
 `SelectInput`, and `Image`. When a shared interactive component
 gains contextual help, add its `tooltip?: ReactNode | false` prop and compose
 the canonical `Tooltip`; never add a native `title` or a second tooltip
-renderer. Chart tooltips remain chart-owned because Chart.js positions them
-against canvas data coordinates. They use the shared tooltip appearance tokens
-but do not inherit `TooltipProvider` defaults.
+renderer. Charts show the same data readout at their active marks instead of
+a trigger: immediately, without `TooltipProvider` delays, centered 10 px above
+the highest active mark with an arrow, flipped below the lowest mark when there
+is no room above, and kept 6 px inside the viewport. The readout stays put while
+the pointer moves within one category. Leaving the chart, Escape, scrolling or
+resizing clears it until the next pointer move. Compact charts show none.
 
 `ThemeProvider` resolves `system` against `prefers-color-scheme` with `"dark"`
 as the fallback when no system preference is available, applies the resolved

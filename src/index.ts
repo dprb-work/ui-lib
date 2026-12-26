@@ -67,6 +67,7 @@ export {
   type TooltipProps,
   type TooltipProviderProps,
 } from "./components/Interactions";
+export type { TooltipSize } from "./components/tooltipStyles";
 export {
   Popover,
   PopoverContent,

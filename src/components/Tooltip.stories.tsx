@@ -141,3 +141,42 @@ export const ReducedMotionKeyboardFocus: Story = {
     }
   },
 };
+
+const storageReadout = (
+  <span className="grid gap-0.5">
+    <span className="font-medium">Workspace storage</span>
+    <span>Documents 41.2 GB</span>
+    <span>Media 28.5 GB</span>
+    <span>Backups 12.3 GB</span>
+  </span>
+);
+
+export const DataReadout: Story = {
+  render: () => (
+    <Tooltip size="data" label={storageReadout}>
+      <Button>Storage 82%</Button>
+    </Tooltip>
+  ),
+  play: async ({ canvasElement }) => {
+    // GIVEN
+    const trigger = within(canvasElement).getByRole("button", { name: "Storage 82%" });
+
+    // WHEN
+    await userEvent.tab();
+    await expect(trigger).toHaveFocus();
+
+    // THEN no findByRole: keyboard focus opens the readout without the hover delay.
+    const readout = within(canvasElement.ownerDocument.body).getByRole("tooltip", { name: /Workspace storage/ });
+    const style = getComputedStyle(readout);
+    await expect(["left", "start"], "data readouts are left-aligned").toContain(style.textAlign);
+    await expect(style.fontVariantNumeric, "data readouts use tabular numbers").toContain("tabular-nums");
+    await waitFor(() => expect(readout).toHaveStyle({ opacity: "1" }));
+    await expect(readout).toBeVisible();
+    await expect(readout).toHaveAttribute("data-side", "bottom");
+    const gap = readout.getBoundingClientRect().top - trigger.getBoundingClientRect().bottom;
+    await expect(Math.abs(gap - 4), `the readout sits 4 px below its trigger (${gap} px)`).toBeLessThanOrEqual(1);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(canvasElement.ownerDocument.body).queryByRole("tooltip")).not.toBeInTheDocument());
+  },
+};

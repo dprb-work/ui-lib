@@ -132,10 +132,11 @@ describe("optional components", () => {
     const user = userEvent.setup({ delay: null });
     const labels: Partial<DataTableLabels> = { filter: "Find items" };
     render(<DataTable {...items} labels={labels} />);
-    const search = () => screen.getByRole("button", { name: /search|filter|find/i });
+    // The search button stays mounted while the field opens and closes, so one lookup serves every check and proves focus returns to that same button.
+    const search = screen.getByRole("button", { name: /search|filter|find/i });
 
     // WHEN
-    await user.click(search());
+    await user.click(search);
     const filter = screen.getByLabelText("Find items", { selector: "input" });
     expect(filter).toHaveFocus();
     await user.keyboard("neeDLe");
@@ -145,33 +146,34 @@ describe("optional components", () => {
 
     // THEN
     expect(filter).not.toBeVisible();
-    expect(search()).toHaveFocus();
+    expect(search).toHaveFocus();
     expect(visibleItems()).toEqual([["30", "Needle", "1"]]);
     expect(captionBar().textContent).toMatch(/Items\s*·\s*1 of 30/);
-    expect.soft(search()).toHaveAttribute("aria-expanded", "false");
-    expect.soft(search()).not.toHaveAttribute("aria-pressed");
-    expect.soft(search()).toHaveAccessibleDescription("neeDLe");
-    await user.click(search());
+    expect.soft(search).toHaveAttribute("aria-expanded", "false");
+    expect.soft(search).not.toHaveAttribute("aria-pressed");
+    expect.soft(search).toHaveAccessibleDescription("neeDLe");
+    await user.click(search);
     const reopened = screen.getByRole("textbox", { name: labels.filter });
     expect(reopened).toHaveValue("neeDLe");
-    expect.soft(search()).toHaveAttribute("aria-expanded", "true");
-    expect.soft(search()).not.toHaveAttribute("aria-pressed");
+    expect.soft(search).toHaveAttribute("aria-expanded", "true");
+    expect.soft(search).not.toHaveAttribute("aria-pressed");
     expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument();
     await user.clear(reopened);
     await user.keyboard("Absent");
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
     expect(captionBar().textContent).toMatch(/Items\s*·\s*0 of 30/);
-    await user.click(search());
+    await user.click(search);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.getByText("No rows match “Absent”.")).toBeVisible();
-    expect.soft(search()).toHaveAccessibleDescription("Absent");
-    await user.click(search());
+    expect.soft(search).toHaveAccessibleDescription("Absent");
+    await user.click(search);
     await user.clear(screen.getByRole("textbox", { name: labels.filter }));
-    await user.click(search());
-    expect(visibleItems()).toHaveLength(30);
-    expect(visibleItems()[0]).toEqual(["1", "Row 1", "30"]);
+    await user.click(search);
+    const restored = visibleItems();
+    expect(restored).toHaveLength(30);
+    expect(restored[0]).toEqual(["1", "Row 1", "30"]);
     expect(captionBar().textContent).toMatch(/Items\s*·\s*30 rows/);
-    expect(search()).not.toHaveAccessibleDescription("Absent");
+    expect(search).not.toHaveAccessibleDescription("Absent");
   });
 
   test("chat chart values keep their units and numeric order when sorted", async () => {

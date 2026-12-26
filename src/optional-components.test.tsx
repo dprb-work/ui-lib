@@ -129,7 +129,7 @@ describe("optional components", () => {
 
   test("Escape and the search toggle keep the filter and its count", async () => {
     // GIVEN
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const labels: Partial<DataTableLabels> = { filter: "Find items" };
     render(<DataTable {...items} labels={labels} />);
     const search = () => screen.getByRole("button", { name: /search|filter|find/i });

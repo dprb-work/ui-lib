@@ -249,10 +249,10 @@ for readable text and its tinted background. `--color-ui-success` remains
 the readable success text color. `text-ui-danger` uses danger ink, not the solid
 confirming fill. `text-ui-accent` uses the readable link role; action fills use
 `--color-ui-accent`.
-`--color-ui-focus` is the single colored focus role, Green 750 in both themes.
+`--color-ui-focus` is the single colored focus role, derived from the accent for each theme.
 Neutral focus edges remain neutral. Primary buttons pair `--color-ui-primary`
 with `--color-ui-on-primary`; hover and press mix toward
-`--color-ui-primary-deep`. Override this group together and check contrast.
+`--color-ui-primary-deep`. If you override these roles directly, check the group's contrast.
 
 **CSS-variable migration:** the old role, palette, series and icon-gap names
 are removed. Existing utility names do not change.

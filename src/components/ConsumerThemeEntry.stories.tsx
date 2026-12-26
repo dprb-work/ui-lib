@@ -86,7 +86,8 @@ export const GeneratesConsumerUtilitiesFromPackageReference: Story = {
         await expectColor(getComputedStyle(surface).backgroundColor, theme === "light" ? "rgb(255 255 255 / 75%)" : "rgb(10 17 31 / 75%)");
         await expectColor(getComputedStyle(palette).backgroundColor, "rgb(76 136 197 / 60%)");
         await expectColor(getComputedStyle(series).backgroundColor, theme === "light" ? "rgb(76 136 197 / 80%)" : "rgb(57 122 185 / 80%)");
-        await expectColor(getComputedStyle(accentText).color, theme === "light" ? "#3d7053" : "#6ba181");
+        // Accent-link derives from the accent; the consumer utility paints the library's resolved role.
+        await expectColor(getComputedStyle(accentText).color, getComputedStyle(root).getPropertyValue("--color-ui-accent-link").trim());
         await expectColor(getComputedStyle(dangerText).color, theme === "light" ? "#b2403d" : "#dc655f");
         await expectColor(getComputedStyle(plainSurface).backgroundColor, theme === "light" ? "#ffffff" : "#0a111f");
         await expectColor(getComputedStyle(plainAccent).color, getComputedStyle(accentText).color);

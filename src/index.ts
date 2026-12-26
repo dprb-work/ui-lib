@@ -27,6 +27,8 @@ export {
   type SwitchProps,
 } from "./components/BinaryControls";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
+export { PaneLayout, type PaneLayoutProps } from "./components/PaneLayout";
+export { SignInLayout, type SignInLayoutProps } from "./components/SignInLayout";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./components/Radio";
 export { Combobox, type ComboboxProps, type ComboboxOption } from "./components/Combobox";
 export { Image, type ImageProps } from "./components/Image";
@@ -66,6 +68,7 @@ export {
   type TooltipProps,
   type TooltipProviderProps,
 } from "./components/Interactions";
+export type { TooltipSize } from "./components/tooltipStyles";
 export {
   Popover,
   PopoverContent,

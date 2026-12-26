@@ -126,9 +126,9 @@ Secondary toggles use neutral selected text. Hover tints unselected choices;
 press feedback never paints a second pill. Keyboard focus stays distinct
 from selection.
 
-Colored focus uses `--color-ui-focus`, Green 750 in both themes. Unchecked
-switches use the foreground edge against their neutral track. A data-color
-swatch keeps its chosen paint and uses a contrasting inside edge.
+Colored focus derives from the accent: darker in light mode and lighter in dark
+mode. Unchecked switches use the foreground edge against their neutral track.
+A data-color swatch keeps its chosen paint and uses a contrasting inside edge.
 
 ### Interactions
 
@@ -153,7 +153,7 @@ A modal task with contained focus and focus return.
 _Avoid_: Popover; fullscreen as a separate interaction class.
 
 **Tooltip**:
-Brief supplemental, noninteractive help.
+Brief supplemental, noninteractive content: a label that explains a control, or a data readout of a heading and formatted values. What opens it, a control or a chart's active marks, sets its timing and placement, not its content.
 _Avoid_: Popover for controls, native title as the shared tooltip.
 
 **Drag**:

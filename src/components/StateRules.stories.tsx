@@ -287,7 +287,9 @@ async function expectFieldMark(session: CDPSession, input: HTMLElement, expected
     const offset = ((height - 1 - index) * pixels.width + Math.floor(pixels.width / 2)) * 4;
     return Array.from(pixels.data.slice(offset, offset + 4)).join(",");
   });
-  await expect(marks.some((mark) => expected.includes(mark)), `${input.getAttribute("aria-label") ?? input.id} paints the accepted underline or border color`).toBe(true);
+  // Gradient lines are dithered per pixel, so a color-mix role's channel may land one 8-bit step from its exact value.
+  const fieldMarkChannelStep = 1;
+  await expect(marks.some((mark) => expected.some((color) => mark.split(",").every((channel, index) => Math.abs(Number(channel) - Number(color.split(",")[index])) <= fieldMarkChannelStep))), `${input.getAttribute("aria-label") ?? input.id} paints the accepted underline or border color`).toBe(true);
 }
 
 export const ButtonFocus: Story = {

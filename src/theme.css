@@ -55,14 +55,14 @@
   --color-ui-tooltip: rgb(241 245 249);
   --color-ui-tooltip-foreground: rgb(15 23 42);
   --color-ui-accent: var(--color-ui-palette-green-650);
-  --color-ui-accent-hover: var(--color-ui-palette-green-600);
-  --color-ui-accent-link: var(--color-ui-palette-green-750);
+  --color-ui-accent-hover: color-mix(in oklab, var(--color-ui-accent) 85%, white);
+  --color-ui-accent-link: color-mix(in oklab, var(--color-ui-accent) 82%, black);
   /* Focus marks drawn in color (field lines and borders, checkbox ring, selected radio); neutral focus stays on its own control. */
-  --color-ui-focus: var(--color-ui-palette-green-750);
-  /* Primary action fill: a dark accent step with light ink; hover and press deepen toward primary-deep. */
-  --color-ui-primary: var(--color-ui-palette-green-750);
-  --color-ui-primary-deep: var(--color-ui-palette-green-950);
-  --color-ui-on-primary: var(--color-ui-palette-green-50);
+  --color-ui-focus: var(--color-ui-accent-link);
+  /* Primary actions keep a dark accent fill and light ink in both themes. */
+  --color-ui-primary: color-mix(in oklab, var(--color-ui-accent) 82%, black);
+  --color-ui-primary-deep: color-mix(in oklab, var(--color-ui-accent) 35%, black);
+  --color-ui-on-primary: color-mix(in oklab, var(--color-ui-accent) 4%, white);
   --color-ui-on-accent: rgb(15 23 42);
   --spacing-ui-icon-text: 0.5rem;
   --color-ui-success: var(--color-ui-success-ink);
@@ -112,11 +112,9 @@
   --color-ui-series-8: var(--color-ui-palette-magenta-700);
   --color-ui-series-9: var(--color-ui-palette-copper-700);
   --color-ui-series-10: var(--color-ui-palette-pearl-700);
-  --color-ui-accent: var(--color-ui-palette-green-650);
-  --color-ui-accent-hover: var(--color-ui-palette-green-600);
-  --color-ui-accent-link: var(--color-ui-palette-green-600);
-  /* Darkest green step that keeps 3:1 against the dark background (3.6:1). */
-  --color-ui-focus: var(--color-ui-palette-green-750);
+  --color-ui-accent-link: color-mix(in oklab, var(--color-ui-accent) 75%, white);
+  /* Lighten the accent so colored focus stays distinct from the dark background and surface. */
+  --color-ui-focus: color-mix(in oklab, var(--color-ui-accent) 85%, white);
   --color-ui-on-accent: rgb(15 23 42);
   --color-ui-success: var(--color-ui-success-ink);
   --color-ui-success-ink: var(--color-ui-palette-green-600);

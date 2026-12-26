@@ -14,6 +14,7 @@ The base entry point contains controls and interaction primitives:
 - `Image`, `Breadcrumbs`
 - `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `Skeleton`, `SkeletonText`, `SkeletonRegion`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
+- `PaneLayout`, `SignInLayout`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
 Heavy components use separate entry points so consumers do not install or bundle
@@ -132,6 +133,17 @@ to these controls.
 Tooltips are arrowless by default. Set `arrowClassName` on `Tooltip` to render
 and style an optional arrow through a consumer-owned class.
 
+`size` describes the content, not what opens the tooltip. The default
+`"label"` is brief help; `size="data"` presents a readout, a heading followed by
+formatted values with aligned numbers, on the same surface. A control's data
+readout keeps the control's delay, keyboard focus and placement.
+
+```tsx
+<Tooltip size="data" label={<WeekdaySummary day="Thu" />}>
+  <Button>Thursday summary</Button>
+</Tooltip>
+```
+
 `Image` requires `alt`. It uses a nonempty `alt` as its default tooltip, retains
 that alt text for accessibility, and leaves decorative `alt=""` images
 unwrapped. Pass `tooltip={false}` to opt out, or a React node to override the
@@ -161,9 +173,12 @@ Tooltip owners are `TooltipProvider`, `Tooltip`, `IconButton`, `CopyButton`,
 `SelectInput`, and `Image`. When a shared interactive component
 gains contextual help, add its `tooltip?: ReactNode | false` prop and compose
 the canonical `Tooltip`; never add a native `title` or a second tooltip
-renderer. Chart tooltips remain chart-owned because Chart.js positions them
-against canvas data coordinates. They use the shared tooltip appearance tokens
-but do not inherit `TooltipProvider` defaults.
+renderer. Charts show the same data readout at their active marks instead of
+a trigger: immediately, without `TooltipProvider` delays, centered 10 px above
+the highest active mark with an arrow, flipped below the lowest mark when there
+is no room above, and kept 6 px inside the viewport. The readout stays put while
+the pointer moves within one category. Leaving the chart, Escape, scrolling or
+resizing clears it until the next pointer move. Compact charts show none.
 
 `ThemeProvider` resolves `system` against `prefers-color-scheme` with `"dark"`
 as the fallback when no system preference is available, applies the resolved
@@ -249,10 +264,10 @@ for readable text and its tinted background. `--color-ui-success` remains
 the readable success text color. `text-ui-danger` uses danger ink, not the solid
 confirming fill. `text-ui-accent` uses the readable link role; action fills use
 `--color-ui-accent`.
-`--color-ui-focus` is the single colored focus role, Green 750 in both themes.
+`--color-ui-focus` is the single colored focus role, derived from the accent for each theme.
 Neutral focus edges remain neutral. Primary buttons pair `--color-ui-primary`
 with `--color-ui-on-primary`; hover and press mix toward
-`--color-ui-primary-deep`. Override this group together and check contrast.
+`--color-ui-primary-deep`. If you override these roles directly, check the group's contrast.
 
 **CSS-variable migration:** the old role, palette, series and icon-gap names
 are removed. Existing utility names do not change.
@@ -275,7 +290,9 @@ overrides in product CSS loaded after the library, at the application root or on
 a local container. Utilities and plain CSS read the same properties.
 Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
 
-Override accent fill, hover, on-accent and link together and verify their contrast.
+Set `--color-ui-accent` at the document root; hover, link, focus and primary-action
+roles derive from it. Success and chart series keep their independent colors.
+Verify text and focus contrast when choosing an accent.
 CSS variable references resolve where they are declared: replace palette stops
 at the root, where shared roles reference them. On a local container, override the
 role itself, or redeclare its relationship there. Dark theme values are scoped
@@ -761,6 +778,48 @@ Decode standard output with Node’s `v8.deserialize`: each job carries its
 original fields plus `media` bytes. A missing story or failed render fails
 the batch. The command neither compares nor publishes captures.
 
+### Sign-in layout
+
+Use `SignInLayout` for the lock, page heading and a single task column up to
+23rem wide. Anchor the column near the top rather than centering the whole
+form vertically. Short tasks align to the bottom of the reserved space.
+`loading` centers the supplied feedback instead; it does not replace children,
+announce progress or disable controls. Let the page scroll for longer tasks.
+
+```tsx
+<SignInLayout title={heading} loading={checking}>
+  {checking ? <StatusMessage role="status" kind="note">Checking this device…</StatusMessage> : form}
+</SignInLayout>
+```
+
+The app owns the fields, validation, announcements and submission. Put the
+full-width primary action below its alternative. Place `ThemeSwitch` outside
+the layout after any app actions, under the existing `ThemeProvider`.
+
+### Responsive panes
+
+Give `PaneLayout` a bounded height and a unique storage key. Supply ready panels;
+compose `Tabs` inside the sidebar when it has several views.
+
+```tsx
+<PaneLayout
+  className="h-dvh"
+  storageKey="workspace-widths"
+  menu={navigation}
+  main={editor}
+  sidebar={details}
+/>
+```
+
+At 1056 CSS pixels of available width, all three panels fit. From 736 to 1055,
+the menu stays beside the main panel and the sidebar gets its own page. Below
+736, each panel gets a page. Main opens first. Swipe or choose a page with the
+keyboard. Off-page panels keep their state but leave the focus order.
+
+Drag a divider or focus it and press Left or Right. The layout remembers widths
+in local storage when available. It temporarily narrows columns to keep at least
+480 pixels for the main panel while columns share a page.
+
 ### Input, select and tab defaults
 
 `TextInput`, `SelectInput` and `Tabs` own these defaults; consumers do not need a stylesheet override.
@@ -814,6 +873,7 @@ For standalone Node test runs, use
 Vitest browser screenshots go to `.scratch/playwright`. The optional
 Playwright Test visual checks write results to `.scratch/playwright/states`.
 Neither runner clears unrelated `.scratch` content or moves build caches.
+Both Vitest projects exclude ignored scratch, environment, package and build-output directories from test discovery.
 
 The dead-code check needs uv and Python 3.12 or later; `uv sync --locked`
 prepares its locked Vulture environment. The pnpm install prepares locked Knip.

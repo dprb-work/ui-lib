@@ -131,9 +131,10 @@
   font-family: var(--font-sans);
 }
 
+/* The readout sets the arrow offset so the arrow still points at its marks when the readout is clamped. */
 [data-ui-chart-tooltip]::after {
   position: absolute;
-  left: 50%;
+  left: var(--ui-chart-tooltip-arrow-x, 50%);
   width: 0.5rem;
   height: 0.5rem;
   background: var(--color-ui-tooltip);

@@ -1,3 +1,4 @@
+import { queryByAttribute } from "@testing-library/dom";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -44,15 +45,18 @@ describe("ColorSelector", () => {
     expect(firstSlot).toHaveAttribute("aria-expanded", "true");
     expect(firstSlot).not.toHaveAttribute("aria-pressed");
     const picker = within(screen.getByRole("dialog", { name: "Series color 1 picker" }));
-    const palette = within(picker.getByRole("group", { name: "Series color 1 palette" }));
-    // A role query would compute names for every palette square; the label query finds the one button, then its name is proven.
-    const blue = palette.getByLabelText("blue 500", { selector: "button" });
+    const palette = picker.getByRole("group", { name: "Series color 1 palette" });
+    // Role and label queries compute names or <label> lists for every palette square; the attribute query finds the one square, whose role and name are then proven.
+    const blue = queryByAttribute("aria-label", palette, "blue 500");
+    expect(blue).toHaveRole("button");
     expect(blue).toHaveAccessibleName("blue 500");
     expect(blue).toBeVisible();
     const value = picker.getByRole("textbox", { name: "Series color 1 Hex value, click to copy" });
     expect(value).toHaveValue("#123456");
     expect(value).toHaveAttribute("readonly");
-    await user.type(value, "#654321");
+    // Focus without a click: clicking the value copies it, which the copy test covers.
+    value.focus();
+    await user.keyboard("#654321");
     expect(value).toHaveValue("#123456");
 
     await user.keyboard("{Escape}");

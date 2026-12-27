@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ChatTranscript } from "./ChatTranscript";
 
@@ -10,6 +10,15 @@ type Message = {
 };
 
 describe("ChatTranscript", () => {
+  // jsdom has no matchMedia; the transcript reads the reduced-motion preference to choose instant or eased following.
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)", media: query }));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("renders only the message whose immutable object changes while streaming", () => {
     const historical = {
       id: "user-1",

@@ -4,12 +4,12 @@ import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
 import { Tabs } from "../../components/Interactions";
 import { TableBlock } from "../../components/TableBlock";
+import { linkClassName, NewTabHint } from "../../components/Link";
+import { linkTarget } from "../../components/link-target";
 import { AttachmentViewer } from "./AttachmentViewer";
 import { ArtifactCard } from "./ArtifactCard";
-import { ChatBlock } from "./ChatBlock";
 import { ChartOutput, type ChartPoint } from "./ChartOutput";
 import { Citation } from "./Citation";
 import { CodeBlock } from "./CodeBlock";
@@ -18,8 +18,10 @@ import { MathOutput } from "./MathOutput";
 import { safeHref } from "./chat-links";
 import { nodeText } from "./hast";
 import { katexOptions } from "./katex-options";
+import { useMath } from "./lazy-math";
 import { normalizeMdc } from "./normalize-mdc";
 import { remarkMdc } from "./remark-mdc";
+import { TraceRow } from "./TraceRow";
 
 function isChartPoint(point: unknown): point is ChartPoint {
   return point !== null && typeof point === "object" &&
@@ -93,6 +95,17 @@ function MdcTabs({ children, label }: { children: ReactNode; label: string }) {
   );
 }
 
+// A disclosure with both a title and a summary shows both: the title names the content, the summary says what opens.
+function disclosureSummary({ title, summary }: Record<string, string>): ReactNode {
+  if (title && summary)
+    return (
+      <span>
+        <span className="font-medium">{title}</span> {summary}
+      </span>
+    );
+  return summary ?? title ?? "Show details";
+}
+
 function MdcBlock({
   node,
   children,
@@ -114,16 +127,9 @@ function MdcBlock({
       );
     case "disclosure":
       return (
-        <ChatBlock title={a.title ?? "Details"}>
-          <details className="min-w-0">
-            <summary className="cursor-pointer p-3 text-sm font-medium">
-              {a.summary ?? "Show details"}
-            </summary>
-            <div className="space-y-3 border-t border-ui-border p-3">
-              {children}
-            </div>
-          </details>
-        </ChatBlock>
+        <TraceRow summary={disclosureSummary(a)}>
+          <div className="space-y-3">{children}</div>
+        </TraceRow>
       );
     case "tabs":
       return <MdcTabs label={a.title ?? "Content views"}>{children}</MdcTabs>;
@@ -229,6 +235,11 @@ function cellText(node: RootContent): string {
   return node.children.map(cellText).join("");
 }
 
+function hasClass(node: Element | undefined, name: string) {
+  const classes = node?.properties.className;
+  return Array.isArray(classes) && classes.includes(name);
+}
+
 function MarkdownTable({ children }: { children?: ReactNode }) {
   const [headers, ...rows] = elements(children).flatMap((group) =>
     elements(group.props.children).map((row) =>
@@ -255,21 +266,16 @@ const components: Components = {
       <span {...props}>{children}</span>
     ),
   a: ({ href, node, children }) => {
-    const target = node?.children.some(containsCitation)
+    const destination = node?.children.some(containsCitation)
       ? undefined
       : safeHref(href);
-    return target ? (
-      <a
-        href={target}
-        {...(target.startsWith("#")
-          ? {}
-          : { target: "_blank", rel: "noopener noreferrer" })}
-        className="text-ui-accent underline underline-offset-2"
-      >
+    if (!destination) return <span>{children}</span>;
+    const target = linkTarget(destination);
+    return (
+      <a href={destination} {...target} className={linkClassName}>
         {children}
+        {target && <NewTabHint />}
       </a>
-    ) : (
-      <span>{children}</span>
     );
   },
   img: ({ alt }) => (
@@ -288,6 +294,9 @@ const components: Components = {
           {children}
         </pre>
       );
+    // Only reached before KaTeX loads: rehype-katex otherwise replaces `$$` and ```math blocks.
+    if (hasClass(code, "language-math"))
+      return <div className="overflow-x-auto">{nodeText(code).replace(/\n$/, "")}</div>;
     const languageClass = Array.isArray(code.properties.className)
       ? code.properties.className.find(
           (value) => typeof value === "string" && value.startsWith("language-"),
@@ -312,11 +321,14 @@ const components: Components = {
       />
     );
   },
-  code: ({ children }) => (
-    <code className="rounded bg-ui-muted px-1 py-0.5 font-mono text-[.875em]">
-      {children}
-    </code>
-  ),
+  code: ({ node, children }) =>
+    hasClass(node, "math-inline") ? (
+      <span>{children}</span>
+    ) : (
+      <code className="rounded bg-ui-muted px-1 py-0.5 font-mono text-[.875em]">
+        {children}
+      </code>
+    ),
   h1: ({ children }) => (
     <h1 className="text-xl font-semibold tracking-tight">{children}</h1>
   ),
@@ -340,19 +352,46 @@ const components: Components = {
   hr: () => <hr className="border-ui-border" />,
 };
 
+// While a reply streams, a table arrives a character at a time. Its header stays hidden until the first row starts,
+// and its last row until it has every column or a closing pipe after some text. No end-of-stream signal is needed:
+// a finished row always passes, so only a table that ends with no rows at all stays hidden.
+function withoutPartialTableRow(content: string) {
+  const lines = content.split("\n");
+  const typing = lines.at(-1)?.trim() ?? "";
+  const tableEnd = typing === "" ? lines.length - 1 : lines.length;
+  let start = tableEnd;
+  while (start > 0 && lines[start - 1].trim().startsWith("|")) start -= 1;
+  if (start === tableEnd) return content;
+  const partial = typing !== "" && !isCompleteRow(typing, cellCount(lines[start]));
+  const rowsEnd = partial ? tableEnd - 1 : tableEnd;
+  if (rowsEnd - start <= 2) return lines.slice(0, start).join("\n");
+  return partial ? lines.slice(0, -1).join("\n") : content;
+}
+
+function isCompleteRow(row: string, columns: number) {
+  return cellCount(row) >= columns || (row.endsWith("|") && /[^|\s]/.test(row));
+}
+
+function cellCount(row: string) {
+  return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").length;
+}
+// rehype-katex renders remark-math's `$` syntax and fenced ```math blocks; content with neither never fetches KaTeX.
+const mathSyntax = /\$|^\s*(?:`{3,}|~{3,})\s*math\b/m;
+
 export function AssistantMarkdown({ content }: { content: string }) {
-  // Re-parsing identical content replaces table rows and resets the current page.
+  const math = useMath(mathSyntax.test(content));
+  // Re-parsing identical content replaces table rows and resets their sort and filter.
   const body = useMemo(() => (
       <Markdown
         remarkPlugins={[remarkGfm, remarkDirective, remarkMdc, remarkMath]}
-        rehypePlugins={[[rehypeKatex, katexOptions]]}
+        rehypePlugins={math ? [[math.rehypeKatex, katexOptions]] : []}
         components={components}
         skipHtml
         urlTransform={(value) => safeHref(value) ?? ""}
       >
-        {normalizeMdc(content)}
+        {normalizeMdc(withoutPartialTableRow(content))}
       </Markdown>
-  ), [content]);
+  ), [content, math]);
   return (
     <div className="min-w-0 space-y-3 break-words text-[.9375rem] leading-7 text-ui-foreground [&_.katex-display]:max-w-full [&_.katex-display]:overflow-x-auto">
       {body}

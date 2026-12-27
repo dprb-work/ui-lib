@@ -1,17 +1,16 @@
 import {
-  columnFilteringFeature, createFilteredRowModel, createPaginatedRowModel, createSortedRowModel,
-  filterFn_includesString, globalFilteringFeature, rowPaginationFeature, rowSortingFeature,
-  tableFeatures, useTable, type ColumnDef,
+  columnFilteringFeature, createFilteredRowModel, createSortedRowModel, filterFn_includesString,
+  globalFilteringFeature, rowSortingFeature, tableFeatures, useTable, type ColumnDef,
 } from "@tanstack/react-table";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Search } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "../cn";
 import type { DataTableLabels, DataTableProps } from "../data-table";
 import { Button } from "./Button";
+import { columnTemplate } from "./column-template";
 import { Boundary, SearchField } from "./DataTableParts";
 import { IconButton } from "./IconButton";
-import { SelectInput } from "./Inputs";
 
 const interactiveThreshold = 10;
 const idWidthRem = 4;
@@ -21,22 +20,15 @@ const cellPaddingRem = 2;
 const averageCharactersPerRem = 2;
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 const features = tableFeatures({
-  columnFilteringFeature, globalFilteringFeature, rowSortingFeature, rowPaginationFeature,
+  columnFilteringFeature, globalFilteringFeature, rowSortingFeature,
   filteredRowModel: createFilteredRowModel(), filterFns: { includesString: filterFn_includesString },
-  sortedRowModel: createSortedRowModel(), paginatedRowModel: createPaginatedRowModel(),
+  sortedRowModel: createSortedRowModel(),
 });
 const defaultLabels: DataTableLabels = {
   filter: "Filter rows",
   filterPlaceholder: "Filter rows",
-  rowsPerPage: "Rows per page",
-  pages: "Table pages",
-  previous: "Previous",
-  next: "Next",
-  empty: (filter) => `No rows match “${filter}”.`,
-  count: (start, end, filtered, total) => {
-    const suffix = filtered === total ? "" : ` (${total} total)`;
-    return `Showing ${start}–${end} of ${filtered} filtered rows${suffix}.`;
-  },
+  empty: (filter) => filter ? `No rows match “${filter}”.` : "No rows.",
+  count: (shown, total) => shown === total ? `${total} ${total === 1 ? "row" : "rows"}` : `${shown} of ${total}`,
 };
 
 // Markdown keeps its rendered nodes; charts can sort a measurement independently of its unit.
@@ -77,48 +69,42 @@ function columnsFor(headers: Row): ColumnDef<typeof features, Row>[] {
 }
 
 export function useDataTable(props: TableProps) {
-  const { caption, headers, rows, interactive = rows.length >= interactiveThreshold, pageSizes = [10, 25, 50, 100], initialPageSize = 25 } = props;
+  const { caption, headers, rows, interactive = rows.length >= interactiveThreshold } = props;
   const labels = { ...defaultLabels, ...props.labels };
   const captionId = useId();
   const columns = useMemo(() => columnsFor(headers), [headers]);
-  const [widths, resize] = useState<number[]>([]);
+  // Natural shares are the column widths before the first resize; a column narrowed below its natural share stops wrapping.
+  const [sizing, setSizing] = useState<{ widths: number[]; natural: number[] } | null>(null);
+  const resize = (widths: number[], start: number[]) => setSizing((current) => ({ widths, natural: current?.natural ?? start }));
   const [searching, setSearching] = useState(false);
+  // Rows that stream in must not be read out one by one; the count speaks once the reader filters.
+  const [announcing, setAnnouncing] = useState(false);
   const table = useTable({
     features, columns, data: rows, globalFilterFn: "includesString",
-    manualFiltering: !interactive, manualSorting: !interactive, manualPagination: !interactive,
+    manualFiltering: !interactive, manualSorting: !interactive,
     enableSortingRemoval: false,
-    initialState: { sorting: [{ id: "0", desc: false }], pagination: { pageIndex: 0, pageSize: initialPageSize } },
+    initialState: { sorting: [{ id: "0", desc: false }] },
   });
-  const { pageIndex, pageSize } = table.state.pagination;
-  const filtered = table.getFilteredRowModel().rows.length;
-  const start = filtered === 0 ? 0 : pageIndex * pageSize + 1;
-  const end = Math.min((pageIndex + 1) * pageSize, filtered);
+  const count = labels.count(table.getFilteredRowModel().rows.length, rows.length);
   const filter = String(table.state.globalFilter ?? "");
-  const changeFilter = (value: string) => table.setGlobalFilter(value);
+  const changeFilter = (value: string) => {
+    setAnnouncing(true);
+    table.setGlobalFilter(value);
+  };
   // A chart's range selector shares the search overlay without becoming table state.
   const controls = (mode: "inline" | "fullscreen", leading?: ReactNode) => {
     if (!interactive) return leading ?? null;
     const close = () => setSearching(false);
     return (
-      <div data-mode={mode} className={cn("ui-table-controls flex shrink-0 items-center", props.toolbarClassName)}>
-        <div className="relative">
+      <div data-mode={mode} data-searching={searching || undefined} className={cn("ui-table-controls flex shrink-0 items-center", props.toolbarClassName)}>
+        {/* One grid cell holds the leading controls and the query, so the query keeps its own height when there are none. */}
+        <div className="grid items-center">
           {/* Preserve every covered control's footprint while the query is visible. */}
-          <div className={cn("flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
+          <div className={cn("col-start-1 row-start-1 flex items-center", searching && "invisible")} aria-hidden={searching} inert={searching}>
             {leading}
-            <span className="ui-table-page-size">
-              <SelectInput density="compact" appearance="line" label={labels.rowsPerPage} value={String(pageSize)}
-                className={cn("h-8 w-12 pl-2 text-ui-foreground pointer-coarse:h-11", props.pageSizeClassName)}
-                onValueChange={(value) => table.setPageSize(Number(value))}
-                options={pageSizes.map((size) => ({ value: String(size), label: String(size) }))} />
-            </span>
-            <nav aria-label={labels.pages} className={cn("flex items-center tabular-nums", props.paginationClassName)}>
-              <IconButton label={labels.previous} className="pointer-coarse:size-11" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}><ChevronLeft /></IconButton>
-              <span className="min-w-10 text-center whitespace-nowrap">{start}–{end}</span>
-              <IconButton label={labels.next} className="pointer-coarse:size-11" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}><ChevronRight /></IconButton>
-            </nav>
           </div>
           {searching && (
-            <div className={cn("absolute inset-0", props.filterClassName)}>
+            <div className={cn("col-start-1 row-start-1", props.filterClassName)}>
               <SearchField label={labels.filter} placeholder={labels.filterPlaceholder} value={filter}
                 change={changeFilter} close={close} className={props.filterInputClassName} />
             </div>
@@ -132,11 +118,11 @@ export function useDataTable(props: TableProps) {
           onClick={searching ? close : () => setSearching(true)}>
           <Search />
         </IconButton>
-        <span className="sr-only" aria-live="polite">{labels.count(start, end, filtered, rows.length)}</span>
+        <span className="sr-only" aria-live="polite">{announcing && count}</span>
       </div>
     );
   };
-  // Sample the first source row, not the current page, so sorting never resizes columns.
+  // Sample the first source row, not the current sort order, so sorting never resizes columns.
   const initialWidths = useMemo(() => [
     idWidthRem,
     ...headers.map((header, index) => {
@@ -145,17 +131,33 @@ export function useDataTable(props: TableProps) {
       return Math.min(maxInitialWidthRem, Math.max(dataWidthRem, estimate));
     }),
   ], [headers, rows]);
-  const tracks = widths.length === columns.length ? widths : initialWidths;
+  const sized = sizing?.widths.length === columns.length ? sizing : null;
+  const tracks = sized ? sized.widths : initialWidths;
+  // Compare shares, not pixels: the inline and expanded views render the same tracks at different widths.
+  const share = (widths: number[], index: number) => widths[index] / widths.reduce((sum, width) => sum + width);
+  const narrowed = (index: number) => sized && share(sized.widths, index) < share(sized.natural, index) ? "" : undefined;
   const visible = table.getRowModel().rows;
+  const body = useRef<HTMLTableSectionElement>(null);
+  const [bodyScrolls, setBodyScrolls] = useState(false);
+  // Rows fill the full width unless the body scrolls; only then do head and body reserve the scrollbar's gutter to stay aligned.
+  useEffect(() => {
+    const element = body.current;
+    if (!element) return;
+    const measure = () => setBodyScrolls(element.scrollHeight > element.clientHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    return () => observer.disconnect();
+  }, [visible.length]);
   const viewport = (
-    <section aria-labelledby={`${captionId} ${captionId}-axis`} className={cn("flex min-h-0 flex-auto overflow-x-auto", props.scrollClassName)}
+    <section aria-labelledby={`${captionId} ${captionId}-axis`} className={cn("flex min-h-0 flex-auto overflow-x-auto overscroll-x-none", props.scrollClassName)}
       tabIndex={0} // NOSONAR(S6845): named viewport supports horizontal keyboard scrolling
     >
       <span hidden id={`${captionId}-axis`}>columns</span>
-      <table className={cn("ui-data-table", props.tableClassName)}
+      <table className={cn("ui-data-table", props.tableClassName)} data-body-scrolls={bodyScrolls || undefined}
         style={{
           minWidth: `var(--table-print-width, ${initialWidths.reduce((sum, width) => sum + width)}rem)`,
-          gridTemplateColumns: tracks.map((width) => `${width}fr`).join(" "),
+          gridTemplateColumns: columnTemplate(tracks),
         }}>
         <caption id={captionId} className="sr-only">{caption}</caption>
         <thead>
@@ -166,7 +168,8 @@ export function useDataTable(props: TableProps) {
               const Arrow = order === "desc" ? ChevronDown : ChevronUp;
               const direction = order === "desc" ? "descending" : "ascending";
               return (
-                <th scope="col" key={column.id} aria-label={text(header) || `Column ${index}`} aria-sort={order ? direction : "none"}>
+                <th scope="col" key={column.id} aria-label={text(header) || `Column ${index}`} aria-sort={order ? direction : "none"}
+                  data-narrowed={narrowed(index)}>
                   {display(header)}
                   {interactive && (
                     <Button variant="ghost" aria-label={text(header) || `Column ${index}`}
@@ -180,15 +183,16 @@ export function useDataTable(props: TableProps) {
             })}
           </tr>
         </thead>
-        <tbody aria-labelledby={captionId}
+        <tbody ref={body} aria-labelledby={captionId}
           tabIndex={0} // NOSONAR(S6845): named row group supports vertical keyboard scrolling
         >
           {visible.map((row) => (
             <tr key={row.id}>
-              <td>{row.index + 1}</td>
+              <td data-narrowed={narrowed(0)}>{row.index + 1}</td>
               {headers.map((_, index) => {
-                const content = display(row.original[index] ?? "");
-                return props.rowHeaders && index === 0 ? <th key={index} scope="row">{content}</th> : <td key={index}>{content}</td>; // NOSONAR(S6479): matrix column positions are fixed; sorting only reorders rows
+                const cell = row.original[index] ?? "";
+                const attributes = { "data-narrowed": narrowed(index + 1), title: narrowed(index + 1) === undefined ? undefined : text(cell) };
+                return props.rowHeaders && index === 0 ? <th key={index} scope="row" {...attributes}>{display(cell)}</th> : <td key={index} {...attributes}>{display(cell)}</td>; // NOSONAR(S6479): matrix column positions are fixed; sorting only reorders rows
               })}
             </tr>
           ))}
@@ -197,10 +201,6 @@ export function useDataTable(props: TableProps) {
       </table>
     </section>
   );
-  const metadata = [
-    <span key="count" className={cn("ui-table-count", props.countClassName)}>
-      {rows.length} {rows.length === 1 ? "row" : "rows"}
-    </span>,
-  ];
+  const metadata = [<span key="count" className={cn("ui-table-count", props.countClassName)}>{count}</span>];
   return { controls, metadata, viewport };
 }

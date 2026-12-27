@@ -12,8 +12,9 @@ The base entry point contains controls and interaction primitives:
 - `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`
 - `TextInput`, `TextareaInput`, `NumberInput`, `SelectInput`, `Combobox`, `ColorPicker`, `ColorSelector`
 - `Image`, `Breadcrumbs`
-- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`
+- `Badge`, `StatusPanel`, `StatusMessage`, `ContentBlock`, `Skeleton`, `SkeletonText`, `SkeletonRegion`
 - `Dialog`, `Tabs`, `Tooltip`, `TooltipProvider`, `OverlayLayer`, `PortalProvider`
+- `PaneLayout`, `SignInLayout`
 - `Popover`, `PopoverTrigger`, `PopoverContent`
 
 Heavy components use separate entry points so consumers do not install or bundle
@@ -62,6 +63,36 @@ corepack pnpm add @tanstack/react-table@9.3.1
 corepack pnpm add chart.js @tanstack/react-table@9.3.1
 ```
 
+An application that shows an optional entry only on some screens can keep it
+out of its first download with `React.lazy`. The entries export named
+components, so map the one you need to `default`:
+
+```tsx
+import { lazy, Suspense } from "react";
+
+const MultiSeriesLineChart = lazy(() =>
+  import("@dprb-work/ui-lib/charts").then((entry) => ({ default: entry.MultiSeriesLineChart })),
+);
+
+<Suspense fallback={null}>
+  <MultiSeriesLineChart {...chartProps} />
+</Suspense>;
+```
+
+What each entry adds to a bundle, measured as the whole entry with its peers,
+minified and gzipped, React excluded (24 Dec 2026). Importing fewer components
+costs less; the entries share the base controls, so their costs overlap:
+
+| Entry point | Whole entry with peers | Main contributors | Loaded on demand inside the entry |
+| --- | --- | --- | --- |
+| `@dprb-work/ui-lib` | about 66 KB | `radix-ui`, `lucide-react` | Nothing |
+| `@dprb-work/ui-lib/data-table` | about 69 KB | `@tanstack/react-table` (33 KB) | Nothing |
+| `@dprb-work/ui-lib/charts` | about 134 KB | `chart.js` (74 KB), `@tanstack/react-table` | Nothing |
+| `@dprb-work/ui-lib/chat` | about 200 KB before math | Markdown parsing (57 KB), `lowlight` (52 KB), `@tanstack/react-table` | KaTeX and `rehype-katex` (about 80 KB), on the first message that contains `$` or a `math` code block, or the first `MathOutput` |
+
+KaTeX's fonts load only when a formula uses them. Until KaTeX arrives, the TeX
+source shows as plain, selectable text in the formula's place.
+
 Wrap the application once to apply and persist the canonical three-way theme,
 and to give every popover, menu, tooltip and dialog one viewport-sized layer on
 top of the page:
@@ -102,6 +133,17 @@ to these controls.
 Tooltips are arrowless by default. Set `arrowClassName` on `Tooltip` to render
 and style an optional arrow through a consumer-owned class.
 
+`size` describes the content, not what opens the tooltip. The default
+`"label"` is brief help; `size="data"` presents a readout, a heading followed by
+formatted values with aligned numbers, on the same surface. A control's data
+readout keeps the control's delay, keyboard focus and placement.
+
+```tsx
+<Tooltip size="data" label={<WeekdaySummary day="Thu" />}>
+  <Button>Thursday summary</Button>
+</Tooltip>
+```
+
 `Image` requires `alt`. It uses a nonempty `alt` as its default tooltip, retains
 that alt text for accessibility, and leaves decorative `alt=""` images
 unwrapped. Pass `tooltip={false}` to opt out, or a React node to override the
@@ -131,9 +173,12 @@ Tooltip owners are `TooltipProvider`, `Tooltip`, `IconButton`, `CopyButton`,
 `SelectInput`, and `Image`. When a shared interactive component
 gains contextual help, add its `tooltip?: ReactNode | false` prop and compose
 the canonical `Tooltip`; never add a native `title` or a second tooltip
-renderer. Chart tooltips remain chart-owned because Chart.js positions them
-against canvas data coordinates. They use the shared tooltip appearance tokens
-but do not inherit `TooltipProvider` defaults.
+renderer. Charts show the same data readout at their active marks instead of
+a trigger: immediately, without `TooltipProvider` delays, centered 10 px above
+the highest active mark with an arrow, flipped below the lowest mark when there
+is no room above, and kept 6 px inside the viewport. The readout stays put while
+the pointer moves within one category. Leaving the chart, Escape, scrolling or
+resizing clears it until the next pointer move. Compact charts show none.
 
 `ThemeProvider` resolves `system` against `prefers-color-scheme` with `"dark"`
 as the fallback when no system preference is available, applies the resolved
@@ -158,13 +203,21 @@ Import `DataTable`, `DataTableProps` and `DataTableLabels` from
 `caption`, column `headers` and formatted string `rows`. The table supplies
 its own ContentBlock and a one-based ID column. Sort by ID to restore input order.
 
-Search, sort and paging start at 10 rows. Set `interactive` to override either
-way. The initial page holds 25 rows. On phones, expand to change the page size.
-Open search in the caption bar. Escape or the search toggle returns to paging
-without clearing the filter; reopen the field and erase its text to restore all
-rows. A dot marks an applied filter even while the field is closed. Drag a header
+Search and sort start at 10 rows. Set `interactive` to override either way.
+Tables have no pager: every row renders, and the body scrolls inside the height
+its parent gives the block. The caption shows the row count, such as `40 rows`,
+or `12 of 40` while a filter hides rows; override it with `labels.count`. Open
+search in the caption bar. Escape or the search toggle closes the field without
+clearing the filter; reopen the field and erase its text to restore all rows. A
+dot marks an applied filter even while the field is closed. Drag a header
 boundary or focus it and use the arrow keys to trade width between adjacent
-columns, even on static tables.
+columns, even on static tables. A column narrowed below its starting share
+shows its cells on one line, cut off with an ellipsis.
+
+To migrate from the pager, delete the `pageSizes`, `initialPageSize`,
+`pageSizeClassName` and `paginationClassName` props and the `rowsPerPage`,
+`pages`, `previous` and `next` labels. A custom `labels.count` now receives
+`(shown, total)` instead of `(start, end, filtered, total)`.
 
 When upgrading chat or charts, install the table peer too. Verify the consuming
 app builds from a clean install and open both a Markdown table and chart values
@@ -211,10 +264,10 @@ for readable text and its tinted background. `--color-ui-success` remains
 the readable success text color. `text-ui-danger` uses danger ink, not the solid
 confirming fill. `text-ui-accent` uses the readable link role; action fills use
 `--color-ui-accent`.
-`--color-ui-focus` is the single colored focus role, Green 750 in both themes.
+`--color-ui-focus` is the single colored focus role, derived from the accent for each theme.
 Neutral focus edges remain neutral. Primary buttons pair `--color-ui-primary`
 with `--color-ui-on-primary`; hover and press mix toward
-`--color-ui-primary-deep`. Override this group together and check contrast.
+`--color-ui-primary-deep`. If you override these roles directly, check the group's contrast.
 
 **CSS-variable migration:** the old role, palette, series and icon-gap names
 are removed. Existing utility names do not change.
@@ -237,7 +290,9 @@ overrides in product CSS loaded after the library, at the application root or on
 a local container. Utilities and plain CSS read the same properties.
 Use `var(--color-ui-surface)` in plain CSS, not a separate token copy.
 
-Override accent fill, hover, on-accent and link together and verify their contrast.
+Set `--color-ui-accent` at the document root; hover, link, focus and primary-action
+roles derive from it. Success and chart series keep their independent colors.
+Verify text and focus contrast when choosing an accent.
 CSS variable references resolve where they are declared: replace palette stops
 at the root, where shared roles reference them. On a local container, override the
 role itself, or redeclare its relationship there. Dark theme values are scoped
@@ -296,7 +351,10 @@ omit it or use `markers="false"` for the default:
 ```
 
 The marker setting does not change bar charts or the exact values table.
-Use `StatusMessage` for icon-plus-text status feedback. `StatusPanel` owns the gap between its
+Use `StatusMessage` for icon-plus-text status feedback. Pass
+`kind="note" | "important" | "warning" | "caution"` for that kind's icon in its
+role color; these are the callout kinds Reporter uses. Pass `icon` instead for
+any other marker, or together with `kind` to replace the kind's icon. `StatusPanel` owns the gap between its
 optional icon and title, and input error messages own their decorative error
 icon. These components use the shared `--spacing-ui-icon-text` theme token through
 `gap-ui-icon-text`; callers provide content and do not add a second gap or a literal space.
@@ -338,6 +396,11 @@ Fields accept `appearance="line" | "box"`:
 
 `TextInput`, `TextareaInput`, and `NumberInput` default to `line`;
 `SelectInput` defaults to `box`, and `Combobox` always uses `box`.
+`SelectInput` also accepts `appearance="button"` for a compact picker in a
+toolbar: the trigger is a ghost button showing the selected label, without a
+chevron, and its menu matches the line select. `ModelControls` uses it as an
+icon picker: the `label` names the trigger, the selected model stays in it as
+visually hidden text, and the open menu marks the selected option.
 The former `default` and `subtle` appearance values are removed. Choose the
 replacement by context rather than preserving the old value mechanically.
 
@@ -392,6 +455,11 @@ padding belongs to the component; page gutters and safe areas belong to the
 consumer's container. A component must not add external top/bottom spacing to
 separate itself from its neighbors.
 
+Space shows grouping. Padding and plain gaps between elements follow 4px steps,
+usually 8px. A separator glyph such as `·` or `/` already marks the break, so it
+takes 6px on each side; 8px plus the glyph's own width pulls the related items
+apart.
+
 Keep navigation, domain models, workflow policy and dense technical grids in the
 product. Local density must not shrink the library's phone-facing defaults.
 Root semantic-variable overrides and point-of-use classes follow the same
@@ -401,7 +469,8 @@ action emphasis, even when their hues overlap.
 
 Shared controls own hover, held-press and keyboard-focus presentation. Line
 fields mark focus on their underline; box fields mark it on their border.
-Buttons use an outside pseudo-element ring. Disabled controls fade.
+Buttons use an outside pseudo-element ring; a frame whose edge they sit flush
+against draws it inside them instead. Disabled controls fade.
 `Button` renders a spinner for `aria-busy={true}` or `aria-busy="true"` without
 implicitly disabling or fading the action; pass `disabled` separately when
 invocation is unavailable. Use `IconButton` for icon-only actions; `Button`
@@ -430,15 +499,15 @@ their border. Their background and text keep the valid field's paint.
 Pass `error` to show an explanation, or only `aria-invalid`
 (`invalid` on `SelectInput`) when the application shows no message.
 
-Open option lists (`SelectInput` and `Combobox`) inset their options by 4px and
+Open option lists (`SelectInput` and `Combobox`) inset their options by 4px (2px in the lighter line menu) and
 round them. The option under the pointer or keyboard takes a neutral highlight,
 not the accent. Selection keeps accent text rather than painting a second
 highlight.
 
 In forced-colors mode, `Switch` uses a system-color thumb while its track and
-focus remain system-adjusted. `ColorSelector` preserves authored data-color
-paint and the contrasting inside focus edge only on each swatch; the picker
-still follows forced colors.
+focus remain system-adjusted. `ColorSelector` slots and `ColorPicker` palette
+swatches keep their authored paint, and each slot keeps its contrasting inside
+focus edge; the rest of the picker follows forced colors.
 
 Compose wrapped text with `CopyButton` when a value needs a copy action.
 
@@ -466,27 +535,40 @@ Inline, the block is at most 80% of the viewport height and the content
 owns its scrolling; the wheel never zooms. `expansion` adds an Expand control
 that centers the same box in the window. It fits the content up to 90% of the
 window in each dimension, or the whole window below 640px. The panel reserves
-at least 20rem for controls when space permits. Zoomable charts grow at their
+at least 20rem for controls when space permits and is never narrower than the
+inline block. Its corners stay rounded unless it fills the whole window.
+Zoomable charts grow at their
 inline aspect ratio. Close replaces Expand; Escape, a click outside, Close, or the
 browser's back action close it, and focus returns to Expand. The backdrop is
 90% black; the inner viewport has its own opaque background and no container
-padding. The frame and caption morph between the inline and expanded positions;
-only the destination content and caption appear during the move. Each scales
-to fit without stretching or overlapping the other.
+padding. The frame and caption morph between the inline and expanded positions
+as panes: the expanded view stays at its own size while the content and caption
+panes grow over it on open and crop it on close, so nothing stretches. A lone
+picture and zoomable content scale instead, keeping
+their proportions. A picture that the inline height cap cuts off grows from its
+visible part and stays inside the moving content pane.
+The caption buttons stay at the caption's end and cross-fade. Controls in the
+caption sit flush against the block's border, so their focus ring is a 2px ring
+inside the control, in the focus color, instead of an outside ring the border
+would cut.
 The backdrop fades independently while the page stays still. Reduced motion or
 missing native View Transition support switches immediately. With `expansion="zoom"` (charts, diagrams),
-Zoom in, Zoom out, and Reset view appear at the left of the footer. Zoom in and
+Zoom in, Zoom out, and Reset view join the footer controls after the content's
+own controls and before the actions and Close. Zoom in and
 Zoom out are mutually exclusive toggles: select a direction, then click the
 content to zoom at that point; select the active toggle again to turn click zoom
 off. Selecting a toggle does not itself zoom. The wheel zooms around the pointer
 from 25% to 800%, drag pans, `0` resets, and `+`/`-` step. With
 `expansion="scroll"` (tables, code, pages) the expanded content scrolls.
-For images, declare `expansion="image"` to add **Fit image** alongside the zoom
-controls. Fit starts off. Turning it on resets zoom and scales each nested `img`
-to the expanded viewport, preserving its aspect ratio and capping it at twice
-its natural dimensions. Turning it off restores the image's authored size.
-Fit updates when images load or the viewport resizes; manual zoom remains
-available on top of the fitted size.
+For images, declare `expansion="image"`. The parent is the block's size owner:
+it sets the width, and `ContentBlock` adds no minimum of its own. The block
+centers its picture inside that width on the content background, inline and
+expanded, so a narrower picture never sticks out, and the caption truncates
+rather than widening the block. Content beside the picture that should span the
+width sets `self-stretch`. The expanded view opens with each
+nested `img` or top-level `svg` fitted to the screen, preserving its aspect ratio
+and capped at twice its natural dimensions. Fit updates when images load or the
+viewport resizes; zoom works on top of the fitted size.
 Content may style its expanded layout with the
 `in-data-[content-block-viewport=expanded]:` variant. Links and domain behavior
 remain in the consumer.
@@ -518,13 +600,18 @@ column to protect text. Sorting shows a chevron only on the sorted column;
 column rules distinguish cells without horizontal row rules.
 
 `ColorPicker` is controlled by `value` and `onValueChange` using opaque
-`#rrggbb` strings. Its first line shows the `label`, a format choice (Hex, RGB,
-HSL or OKLCH) and one editable value field in that format. Below it, a single
-swatch is the native color input, so clicking it opens the browser's color
-picker, followed by RGB sliders. Invalid drafts stay in the field without
-changing the selected color. Supply `label` for the controls' accessible names.
-Compose it with `Popover` when selection should open on click; the consumer owns
-persistence.
+`#rrggbb` strings. It picks from a fixed palette of 494 swatches: one row for
+each of the 26 ramps in `src/palette.css`, one swatch per step from 50 to 950.
+Arrow keys move between swatches, and choosing one reports the hex value the
+browser painted for it. Below the palette, a format choice (Hex, RGB, HSL or
+OKLCH) and a read-only value show the color in that format. Clicking the value,
+or pressing Enter on it, copies it and announces the result. The picker takes
+no typed color. `label` is not shown: it names the picker's fieldset through
+`aria-label` and prefixes the names of the palette, format choice and value.
+This layout suits a picker that opens upward from its trigger. Set `mirrored`
+when it opens downward: the value row moves above the palette, next to the
+trigger, and the format menu opens downward. Compose it with `Popover` when
+selection should open on click; the consumer owns persistence.
 
 `ColorSelector` composes `Popover`, `ColorPicker`, and the shared `Tooltip` into
 a controlled row of opaque `#rrggbb` color slots. Its public API is
@@ -532,7 +619,9 @@ a controlled row of opaque `#rrggbb` color slots. Its public API is
 `disabled`, and `className`. Slot buttons are named `${label} ${index + 1}`
 (or `Color ${index + 1}` when no label is supplied), have 24px hit areas, and
 open their picker with click, Enter, or Space. Escape closes the picker and
-returns focus to its slot. The open slot is expanded, not selected.
+returns focus to its slot. The open slot is expanded, not selected. The
+selector sets the picker's `mirrored` whenever its popover opens on any side
+other than above the slot.
 Consumers may bind swatch presentation to existing CSS tokens with
 `--ui-color-selector-1`, `--ui-color-selector-2`, and so on at the group.
 The controlled hex values still supply the picker; the optional CSS slots let
@@ -550,6 +639,17 @@ content never joins the page's own layout, and the one opened last stacks on top
 `DocumentFragment` container instead. Put it around a rendered subtree that must
 stay inside a shadow root or another host boundary. For one `PopoverContent`,
 its `portalContainer` prop takes precedence over either container.
+
+`Skeleton` is a placeholder block for content that is still loading; pass its
+shape in `className` (`h-4 w-32`, `size-8 rounded-full`). `SkeletonText` draws
+`lines` text lines (default 3, the last one shorter), each one line box tall at
+the inherited font size and line height, so put it where the text will go.
+`SkeletonRegion` wraps the loading region: it sets `aria-busy` while `loading`,
+shows `skeleton` only after `delayMs` (default 200), announces `label` through a
+visually hidden status while the skeleton shows, and renders `children` the
+moment loading ends. `useSkeletonDelay(loading, delayMs)` is the same delay for
+a region you build yourself. Skeletons pulse in opacity and stand still under
+reduced motion.
 
 ### Chat presentation
 
@@ -583,8 +683,10 @@ skip historical message rendering. Replace a message object when its content cha
 `ChatMessageContent` composes rich text, reasoning, attachments, and tool content.
 
 `ComposerFrame`, `ComposerInput`, `ComposerRecordingBar`, `ComposerSubmitButton`,
-and `ModelControls` accept controlled values and callbacks. `ModelControls` owns
-its reasoning slider and shows model names in the dropdown, not on the trigger.
+and `ModelControls` accept controlled values and callbacks. `ModelControls` shows
+the model picker as an icon button and owns the reasoning stepper: less and more
+buttons around a meter with one bar per level above the lowest. Model names
+appear in the dropdown, not on the trigger.
 Open the list with Enter, Space, Up or Down before typing to match a model.
 Press Enter to confirm or Escape to keep the current model.
 Use nonempty model IDs and pass `value=""` when no model is selected.
@@ -592,12 +694,14 @@ The application owns drafts, submission, model options,
 permission checks, audio capture, transcription, disposal, and session lifecycle.
 The application container also owns width and page gutters.
 
-`ComposerInput` starts at one line with `1rem` text, grows with its content up to
-`min(14rem, 30dvh)`, then scrolls. Height changes animate briefly without
-per-frame JavaScript; reduced motion skips or cancels that animation. Applications
-own bottom docking so growth moves upward rather than moving the action row down.
-Give the input an accessible label, which may be visually hidden. The action row
-keeps `0.5rem` of space below the input divider.
+`ComposerInput` is a borderless field on the composer's own surface. It starts
+at one line with `1rem` text, grows with its content up to `min(14rem, 30dvh)`,
+then scrolls with edge fades and a scrollbar flush with the frame edge. Height
+changes animate briefly, only when the line count changes; reduced motion skips
+that animation. Applications own bottom docking so growth moves upward rather
+than moving the action row down. Give the input an accessible label, which may
+be visually hidden. The frame draws a divider below the input, and the action
+row keeps `0.5rem` of space below it.
 
 Use `ComposerFrame.footer` to replace the normal controls/actions row with
 `ComposerRecordingBar` during recording. The bar accepts `waveform` content,
@@ -674,6 +778,48 @@ Decode standard output with Node’s `v8.deserialize`: each job carries its
 original fields plus `media` bytes. A missing story or failed render fails
 the batch. The command neither compares nor publishes captures.
 
+### Sign-in layout
+
+Use `SignInLayout` for the lock, page heading and a single task column up to
+23rem wide. Anchor the column near the top rather than centering the whole
+form vertically. Short tasks align to the bottom of the reserved space.
+`loading` centers the supplied feedback instead; it does not replace children,
+announce progress or disable controls. Let the page scroll for longer tasks.
+
+```tsx
+<SignInLayout title={heading} loading={checking}>
+  {checking ? <StatusMessage role="status" kind="note">Checking this device…</StatusMessage> : form}
+</SignInLayout>
+```
+
+The app owns the fields, validation, announcements and submission. Put the
+full-width primary action below its alternative. Place `ThemeSwitch` outside
+the layout after any app actions, under the existing `ThemeProvider`.
+
+### Responsive panes
+
+Give `PaneLayout` a bounded height and a unique storage key. Supply ready panels;
+compose `Tabs` inside the sidebar when it has several views.
+
+```tsx
+<PaneLayout
+  className="h-dvh"
+  storageKey="workspace-widths"
+  menu={navigation}
+  main={editor}
+  sidebar={details}
+/>
+```
+
+At 1056 CSS pixels of available width, all three panels fit. From 736 to 1055,
+the menu stays beside the main panel and the sidebar gets its own page. Below
+736, each panel gets a page. Main opens first. Swipe or choose a page with the
+keyboard. Off-page panels keep their state but leave the focus order.
+
+Drag a divider or focus it and press Left or Right. The layout remembers widths
+in local storage when available. It temporarily narrows columns to keep at least
+480 pixels for the main panel while columns share a page.
+
 ### Input, select and tab defaults
 
 `TextInput`, `SelectInput` and `Tabs` own these defaults; consumers do not need a stylesheet override.
@@ -681,6 +827,8 @@ the batch. The command neither compares nor publishes captures.
 `TextInput` accepts native input props and forwards its `ref` to the input. Its `type` accepts `"text"` or `"search"`. Search inputs retain native search semantics without an added search icon. They share the line or box appearance, focus, disabled and invalid-input treatment. Consumers own accessible labels, query state, routing and page layout.
 
 `SelectInput` owns select behavior through Radix: pass an accessible `label`, `options` with `{ value, label, disabled? }`, and controlled `value` with `onValueChange`, or `defaultValue`. It supports `name`, `required`, `disabled`, and `density="standard" | "compact"`. Use `appearance="line"` inside running text or dense rows; it renders an inline wrapper aligned to the text baseline. Use the default `box` in forms and for standalone selects.
+
+Set `fitOptions` to size the trigger to its longest option, so choosing another option never moves what sits beside it. `menuSide="top" | "bottom"` (default `bottom`) sets the side the menu opens on; the menu flips only when that side has no room.
 
 `NativeSelect` is removed. Migrate native `option` children to `SelectInput`
 `options` and replace `onChange(event)` with `onValueChange(value)`. Put parent
@@ -725,6 +873,7 @@ For standalone Node test runs, use
 Vitest browser screenshots go to `.scratch/playwright`. The optional
 Playwright Test visual checks write results to `.scratch/playwright/states`.
 Neither runner clears unrelated `.scratch` content or moves build caches.
+Both Vitest projects exclude ignored scratch, environment, package and build-output directories from test discovery.
 
 The dead-code check needs uv and Python 3.12 or later; `uv sync --locked`
 prepares its locked Vulture environment. The pnpm install prepares locked Knip.

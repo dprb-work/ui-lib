@@ -101,6 +101,28 @@
     @apply bg-ui-press-fill;
   }
 
+  /* The line appearance opens a lighter menu: tighter frame, small shadow and shorter rows. */
+  .ui-flyout-line {
+    @apply p-0.5;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  }
+
+  .ui-option-line {
+    @apply min-h-7 pr-3 pl-2;
+  }
+
+  /* A line text field fades its overflowing text out over the last 0.5rem before the underline ends, instead of
+     cutting it mid-character. The bottom 0.25rem (padding and underline) stays unmasked, so the line stays whole.
+     useEdgeFade sets --ui-edge-fade-end only while text runs past the end. */
+  .ui-field-line.ui-edge-fade-x {
+    --ui-edge-fade-stop: calc(100% - var(--radius-sm));
+    mask:
+      linear-gradient(to right,
+        #000 calc(var(--ui-edge-fade-stop) - var(--ui-edge-fade-size)),
+        rgb(0 0 0 / calc(1 - var(--ui-edge-fade-end))) var(--ui-edge-fade-stop)),
+      linear-gradient(#000 0 0) bottom / 100% 0.25rem no-repeat;
+  }
+
 }
 
 [data-ui-chart] {
@@ -109,9 +131,10 @@
   font-family: var(--font-sans);
 }
 
+/* The readout sets the arrow offset so the arrow still points at its marks when the readout is clamped. */
 [data-ui-chart-tooltip]::after {
   position: absolute;
-  left: 50%;
+  left: var(--ui-chart-tooltip-arrow-x, 50%);
   width: 0.5rem;
   height: 0.5rem;
   background: var(--color-ui-tooltip);
@@ -204,6 +227,14 @@
   view-transition-class: ui-content-block-caption;
 }
 
+[data-content-block-controls] {
+  view-transition-class: ui-content-block-controls;
+}
+
+[data-content-block-viewport] :is(img, svg) {
+  view-transition-class: ui-content-block-image;
+}
+
 /* The page stays live and still; only this block and its backdrop get snapshots. */
 :root:active-view-transition-type(ui-content-block) {
   view-transition-name: none;
@@ -217,6 +248,8 @@
 ::view-transition-group(.ui-content-block-frame),
 ::view-transition-group(.ui-content-block-viewport),
 ::view-transition-group(.ui-content-block-caption),
+::view-transition-group(.ui-content-block-controls),
+::view-transition-group(.ui-content-block-image),
 ::view-transition-group(.ui-content-block-backdrop) {
   animation-duration: 180ms;
   animation-timing-function: ease-in-out;
@@ -226,54 +259,91 @@
   z-index: 0;
 }
 
+/* The frame draws only the border, above the panes: at fractional positions the content and caption snapshots can
+   cover the border's device pixels, so the border would vanish in motion and reappear when the block settles. */
 ::view-transition-group(.ui-content-block-frame) {
-  z-index: 1;
+  z-index: 6;
 }
 
 ::view-transition-group(.ui-content-block-viewport) {
   z-index: 2;
 }
 
-::view-transition-group(.ui-content-block-caption) {
+::view-transition-group(.ui-content-block-image) {
+  transform-origin: 0 0;
   z-index: 3;
 }
 
+::view-transition-group(.ui-content-block-caption) {
+  z-index: 4;
+}
+
+::view-transition-group(.ui-content-block-controls) {
+  z-index: 5;
+}
+
+/* The old and new buttons cross-fade at their own size, pinned to the caption's end. */
+::view-transition-old(.ui-content-block-controls),
+::view-transition-new(.ui-content-block-controls) {
+  animation-duration: 180ms;
+  width: auto;
+  height: auto;
+  inset: 0 0 auto auto;
+}
+
+::view-transition-image-pair(.ui-content-block-image) {
+  height: 100%;
+  overflow: clip;
+}
+
+/* The panes fill the frame inside its 1px border, so their corners follow the border's inner edge. Only an expanded view
+   that fills the window has square corners; the morph lends --ui-block-morph-corners to the root for it, so only then do
+   the moving panes square their corners on the way. */
 ::view-transition-image-pair(.ui-content-block-frame),
 ::view-transition-image-pair(.ui-content-block-viewport),
 ::view-transition-image-pair(.ui-content-block-caption) {
   height: 100%;
   overflow: clip;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem - 1px);
+  animation: var(--ui-block-morph-corners, none) 180ms ease-in-out both;
+  animation-direction: var(--ui-content-block-corner-direction, normal);
+}
+
+:root:active-view-transition-type(ui-content-block-close) {
+  --ui-content-block-corner-direction: reverse;
 }
 
 ::view-transition-image-pair(.ui-content-block-frame) {
-  background: var(--color-ui-background);
-  /* Straddle the edge so fractional snapshot offsets leave one solid pixel. */
-  outline: 2px solid var(--color-ui-border);
+  border-radius: 0.5rem;
+  /* The compositor draws the moving frame at fractional offsets and drops the part of an edge pixel that lies outside
+     its layer, so a border on the layer's own edge lost up to half its left and top ink. This transparent spread extends
+     the layer past the border. */
+  box-shadow: 0 0 0 1px transparent;
+  /* Drawn where the live 1px border sits, so the moving frame is no heavier than the resting one. */
+  outline: 1px solid var(--ui-block-morph-border);
   outline-offset: -1px;
 }
 
 ::view-transition-image-pair(.ui-content-block-viewport) {
+  background: var(--ui-block-morph-background);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
 
 ::view-transition-image-pair(.ui-content-block-caption) {
-  background: var(--color-ui-surface);
+  background: var(--ui-block-morph-surface);
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
 
-/* The image pair draws the frame. Only the destination content and caption move. */
+/* The image pair draws the frame; the old and new frame snapshots never show. */
 ::view-transition-old(.ui-content-block-frame),
 ::view-transition-new(.ui-content-block-frame),
-::view-transition-old(.ui-content-block-viewport),
-::view-transition-old(.ui-content-block-caption) {
+::view-transition-old(.ui-content-block-image) {
   display: none;
 }
 
-::view-transition-new(.ui-content-block-viewport),
-::view-transition-new(.ui-content-block-caption) {
+::view-transition-new(.ui-content-block-image) {
   animation: none;
   mix-blend-mode: normal;
   width: 100%;
@@ -281,21 +351,45 @@
   object-fit: contain;
 }
 
+/* Content and caption move as panes: the expanded snapshot stays at its own size, pinned top-left, while the pane grows
+   over it on open and crops it on close; nothing scales. */
+::view-transition-old(.ui-content-block-viewport),
+::view-transition-new(.ui-content-block-viewport),
+::view-transition-old(.ui-content-block-caption),
+::view-transition-new(.ui-content-block-caption) {
+  animation: none;
+  mix-blend-mode: normal;
+  width: auto;
+  height: auto;
+  object-fit: none;
+  object-position: left top;
+}
+
+:root:active-view-transition-type(ui-content-block-open)::view-transition-old(.ui-content-block-viewport),
+:root:active-view-transition-type(ui-content-block-open)::view-transition-old(.ui-content-block-caption),
+:root:active-view-transition-type(ui-content-block-close)::view-transition-new(.ui-content-block-viewport),
+:root:active-view-transition-type(ui-content-block-close)::view-transition-new(.ui-content-block-caption) {
+  display: none;
+}
+
+/* Zoomable content keeps its inline proportions when expanded, so it scales between the two sizes instead of being
+   cropped by a growing pane: drawn content stays whole at every frame and never shows an empty pane. */
+.ui-content-block-zoom > [data-content-block-viewport] {
+  view-transition-class: ui-content-block-viewport ui-content-block-zoom;
+}
+
+::view-transition-old(.ui-content-block-zoom),
+::view-transition-new(.ui-content-block-zoom) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
 @media (width < 40rem) {
   .ui-content-block-motion {
     --ui-block-max-width: 100vw;
     --ui-block-max-height: 100dvh;
-  }
-
-  :root:active-view-transition-type(ui-content-block-close) {
-    --ui-content-block-corner-direction: reverse;
-  }
-
-  ::view-transition-image-pair(.ui-content-block-frame),
-  ::view-transition-image-pair(.ui-content-block-viewport),
-  ::view-transition-image-pair(.ui-content-block-caption) {
-    animation: ui-content-block-square-corners 180ms ease-in-out both;
-    animation-direction: var(--ui-content-block-corner-direction, normal);
   }
 }
 
@@ -399,8 +493,11 @@
 
   .ui-data-table :is(thead, tbody) {
     grid-template-columns: inherit;
-    scrollbar-gutter: stable;
     scrollbar-width: thin;
+  }
+
+  .ui-data-table[data-body-scrolls] :is(thead, tbody) {
+    scrollbar-gutter: stable;
   }
 
   .ui-data-table thead {
@@ -429,6 +526,13 @@
   .ui-data-table :is(th, td) {
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .ui-data-table [data-narrowed] {
+    overflow: hidden;
+    overflow-wrap: normal;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .ui-data-table thead th {
@@ -466,10 +570,6 @@
     flex-shrink: 0;
   }
 
-  .ui-data-table tbody :is(th, td):last-child {
-    padding-right: 1.25rem;
-  }
-
   .ui-data-table td[colspan] {
     grid-column: 1 / -1;
   }
@@ -482,87 +582,40 @@
     background: var(--color-ui-surface);
   }
 
+  /* The utility resolves the fill in the row's own theme scope; the root variable carries light colors into dark blocks. */
   @media (hover: hover) {
     .ui-data-table tbody tr:hover,
     .ui-data-table thead th:hover {
-      background: var(--color-ui-hover-fill);
+      @apply bg-ui-hover-fill;
     }
   }
 }
 
-/* Query the caption, not the shrink-to-fit fullscreen dialog. */
-[data-content-block-caption]:has(.ui-table-controls) {
-  container: table-footer / inline-size;
-  flex-wrap: wrap;
-  padding-inline: 0;
-  gap: 0.5rem 0;
-}
-
-[data-content-block-caption]:has(.ui-table-controls) > :first-child {
-  padding-inline: 0.75rem;
-  align-self: stretch;
-}
-
+/* The summary and the table controls share one row; the summary truncates before the controls shrink. */
 [data-content-block-controls]:has(.ui-table-controls) {
+  flex-shrink: 0;
   gap: 0;
-  padding-inline-end: 0.25rem;
-  justify-content: safe flex-end;
 }
 
-/* Use the same row height for the summary, controls and plot height reservation. */
-[data-content-block-viewport="inline"]:has(+ [data-content-block-caption] .ui-table-controls + button + button) {
-  container: table-footer / inline-size;
+/* An open filter takes the stretch between the summary and the controls, asking for 8rem. When the bar is narrower,
+   the summary gives up its width first and then the field, so the buttons after the field never move. The summary's
+   large shrink factor is what makes it yield first: flex shrinks items in proportion to factor times size. */
+[data-content-block-caption]:has(.ui-table-controls[data-searching]) > :first-child {
+  flex: 0 1000 auto;
 }
 
-@container table-footer (width < 34rem) {
-  [data-content-block-viewport="inline"] > div,
-  [data-content-block-caption] > :first-child {
-    --table-control-height: 2rem;
+[data-content-block-controls]:has(.ui-table-controls[data-searching]),
+.ui-table-controls[data-searching] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
-    @media (pointer: coarse) {
-      --table-control-height: 2.75rem;
-    }
-  }
-
-  [data-content-block-viewport="inline"] > div {
-    --table-extra-height: calc(var(--table-control-height) + 0.5rem);
-  }
-
-  [data-content-block-caption] > :first-child {
-    min-height: var(--table-control-height);
-  }
-
-  .ui-table-controls[data-mode="inline"] .ui-table-page-size {
-    display: none;
-  }
-
-  [data-content-block-controls] {
-    flex-basis: 100%;
-    min-width: 0;
-    overflow-x: auto;
-  }
-
-  [data-content-block-controls] > button {
-    flex-shrink: 0;
-  }
-
-  @media (pointer: coarse) {
-    /* Keep touch actions with the summary and give paging its own row. */
-    [data-content-block-controls]:has(.ui-table-controls) {
-      display: contents;
-    }
-
-    [data-content-block-caption] > :first-child {
-      padding-inline: 0.25rem 0;
-    }
-
-    @layer components {
-      .ui-table-controls {
-        flex-basis: 100%;
-        order: 1;
-      }
-    }
-  }
+/* The field's cell may shrink below the covered leading controls, which stay in it invisibly to keep their footprint. */
+.ui-table-controls[data-searching] > :first-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-start: 0.5rem;
 }
 
 
@@ -571,5 +624,25 @@
   .ui-data-table :is(thead, tbody) {
     overflow: visible;
     --table-print-width: 0;
+  }
+}
+
+/* Skeleton: an opacity pulse, so it runs on the compositor; every placeholder mounts together and pulses in step.
+   Reduced motion leaves the blocks still. */
+@layer components {
+  .ui-skeleton {
+    animation: ui-skeleton-pulse 1.5s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-skeleton {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ui-skeleton-pulse {
+  50% {
+    opacity: 0.6;
   }
 }

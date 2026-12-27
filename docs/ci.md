@@ -13,6 +13,10 @@ push hook.
 The hosted workflow runs these as steps of the single `aggregate` job, which
 also provides the required aggregate check. The step ids match the table names.
 
+Both Linux workflows use the repository or organization variable `CI_RUNNER`
+as their base label. `ubicloud-standard-2` selects Ubicloud x64; an unset
+variable restores GitHub `ubuntu-latest`.
+
 Prose is `README.md`, `AGENTS.md`, `CONTEXT.md` and Markdown under `docs/`.
 `verify:fast` runs the base dependency check, dead-code check, type-aware Oxlint,
 strict TypeScript 7, unit tests and the library build. `verify` adds the browser-backed Storybook tests

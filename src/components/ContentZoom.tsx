@@ -110,10 +110,12 @@ export type ZoomViewportProps = {
   viewport: RefObject<HTMLDivElement | null>;
   onViewChange: ViewChange;
   zoomDirection: "in" | "out" | null;
+  /** Center the content across the width too, for a picture narrower than the view; other content fills the width. */
+  centered: boolean;
   children: ReactNode;
 };
 
-export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, style, children }: ZoomViewportProps) {
+export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, centered, style, children }: ZoomViewportProps) {
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<Gesture | null>(null);
   // A drag that panned must not also count as a click-to-zoom click.
@@ -224,7 +226,7 @@ export function ZoomViewport({ view, viewport, onViewChange, zoomDirection, styl
       onClick={onClick}
     >
       <div className="size-full origin-top-left" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})` }}>
-        <div className="grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-center-safe [&>svg]:size-full">{children}</div>
+        <div className={cn("grid size-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] items-center-safe [&>svg]:size-full", centered && "justify-items-center-safe")}>{children}</div>
       </div>
     </div>
   );

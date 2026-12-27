@@ -27,6 +27,8 @@ export {
   type SwitchProps,
 } from "./components/BinaryControls";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
+export { PaneLayout, type PaneLayoutProps } from "./components/PaneLayout";
+export { SignInLayout, type SignInLayoutProps } from "./components/SignInLayout";
 export { RadioGroup, type RadioGroupProps, type RadioOption } from "./components/Radio";
 export { Combobox, type ComboboxProps, type ComboboxOption } from "./components/Combobox";
 export { Image, type ImageProps } from "./components/Image";
@@ -41,7 +43,16 @@ export {
   TextInput,
   type TextInputProps,
 } from "./components/Inputs";
-export { StatusMessage, type StatusMessageProps } from "./components/StatusMessage";
+export {
+  Skeleton,
+  SkeletonRegion,
+  SkeletonText,
+  type SkeletonProps,
+  type SkeletonRegionProps,
+  type SkeletonTextProps,
+} from "./components/Skeleton";
+export { useSkeletonDelay } from "./components/skeleton-delay";
+export { StatusMessage, type StatusMessageKind, type StatusMessageProps } from "./components/StatusMessage";
 export { StatusPanel, type StatusPanelProps } from "./components/StatusPanel";
 export {
   CopyButton,
@@ -57,6 +68,7 @@ export {
   type TooltipProps,
   type TooltipProviderProps,
 } from "./components/Interactions";
+export type { TooltipSize } from "./components/tooltipStyles";
 export {
   Popover,
   PopoverContent,

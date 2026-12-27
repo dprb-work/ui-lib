@@ -14,27 +14,24 @@ function ImageBlock({ expansion = "image" }: { expansion?: ContentBlockExpansion
 }
 
 describe("ContentBlock image expansion", () => {
-  test("offers Fit image only in the expanded image view, off initially, alongside zoom", async () => {
+  test("opens without a Fit image toggle and keeps zoom controls available", async () => {
+    // GIVEN
     const user = userEvent.setup();
     render(<ImageBlock />);
-    expect(screen.queryByRole("button", { name: "Fit image" })).not.toBeInTheDocument();
 
+    // WHEN
     await user.click(screen.getByRole("button", { name: "Expand" }));
+
+    // THEN
     const dialog = screen.getByRole("dialog", { name: "Pipeline image" });
-    const fit = within(dialog).getByRole("button", { name: "Fit image" });
-    expect(fit).toHaveAttribute("aria-pressed", "false");
+    expect(within(dialog).queryByRole("button", { name: "Fit image" })).not.toBeInTheDocument();
     for (const name of ["Zoom in", "Zoom out", "Reset view", "Close"]) {
       expect(within(dialog).getByRole("button", { name })).toBeVisible();
     }
-
-    fit.focus();
-    await user.keyboard(" ");
-    expect(fit).toHaveAttribute("aria-pressed", "true");
-    await user.keyboard(" ");
-    expect(fit).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("turning fit on resets an already zoomed view", async () => {
+  test("resets zoom back to the initially fitted view", async () => {
+    // GIVEN
     const user = userEvent.setup();
     render(<ImageBlock />);
     await user.click(screen.getByRole("button", { name: "Expand" }));
@@ -42,18 +39,24 @@ describe("ContentBlock image expansion", () => {
     const reset = within(dialog).getByRole("button", { name: "Reset view" });
     expect(reset).toBeDisabled();
 
+    // WHEN
     await user.keyboard("+");
     await waitFor(() => expect(reset).toBeEnabled());
-    await user.click(within(dialog).getByRole("button", { name: "Fit image" }));
+    await user.click(reset);
+
+    // THEN
     expect(reset).toBeDisabled();
-    expect(within(dialog).getByRole("button", { name: "Fit image" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).queryByRole("button", { name: "Fit image" })).not.toBeInTheDocument();
   });
 
   test.each(["scroll", "zoom"] as const)("does not offer Fit image for %s expansion even with image content", async (expansion) => {
     const user = userEvent.setup();
+    // GIVEN
     render(<ImageBlock expansion={expansion} />);
+    // WHEN
     await user.click(screen.getByRole("button", { name: "Expand" }));
     const dialog = screen.getByRole("dialog", { name: "Pipeline image" });
+    // THEN
     expect(within(dialog).getByRole("img", { name: "Pipeline diagram" })).toBeVisible();
     expect(within(dialog).queryByRole("button", { name: "Fit image" })).not.toBeInTheDocument();
   });

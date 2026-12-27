@@ -4,6 +4,7 @@ import type {} from "@vitest/browser-playwright";
 
 import { ContentBlock, Image } from "../index";
 import imageUrl from "../test/fixtures/content-block-image.svg";
+import tallImageUrl from "../test/fixtures/content-block-tall-image.svg";
 import { resizeViewport } from "../test/viewport";
 
 const meta = {
@@ -21,12 +22,10 @@ const short = { width: 1440, height: 390 };
 const geometryTolerance = 1;
 const maximumNaturalScale = 2;
 
-function PipelineImage() {
+function PipelineImage({ tall = false }: { tall?: boolean }) {
   return (
     <ContentBlock label="Pipeline image" title="Pipeline image" expansion="image">
-      <div style={{ display: "grid", width: "100%", height: "100%", placeItems: "center" }}>
-        <Image src={imageUrl} alt="Pipeline diagram" tooltip={false} width={120} height={60} />
-      </div>
+      <Image src={tall ? tallImageUrl : imageUrl} alt="Pipeline diagram" tooltip={false} width={120} height={tall ? 480 : 60} />
     </ContentBlock>
   );
 }
@@ -45,16 +44,21 @@ async function expandImage(canvasElement: HTMLElement) {
   await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
   const viewport = dialog.querySelector<HTMLElement>('[data-content-block-viewport="expanded"]');
   if (!viewport) throw new Error("Expanded content viewport is missing");
-  const fit = within(dialog).getByRole("button", { name: "Fit image" });
-  return { dialog, image, viewport, fit };
+  await document.activeViewTransition?.finished;
+  await expect(within(dialog).queryByRole("button", { name: "Fit image" })).not.toBeInTheDocument();
+  return { dialog, image, viewport };
 }
 
 async function expectFittedImage(image: HTMLImageElement, viewport: HTMLElement) {
   const available = viewport.getBoundingClientRect();
   const actual = image.getBoundingClientRect();
+  const caption = viewport.closest('[role="dialog"]')?.querySelector("[data-content-block-caption]");
+  if (!caption) throw new Error("Expanded caption is required for the available screen height");
+  const windowFraction = innerWidth < 640 ? 1 : 0.9;
+  const borderEdges = 2;
   const scale = Math.min(
-    viewport.clientWidth / image.naturalWidth,
-    viewport.clientHeight / image.naturalHeight,
+    (innerWidth * windowFraction - borderEdges) / image.naturalWidth,
+    (innerHeight * windowFraction - caption.getBoundingClientRect().height - borderEdges) / image.naturalHeight,
     maximumNaturalScale,
   );
   await expect(Math.abs(actual.width - image.naturalWidth * scale)).toBeLessThanOrEqual(geometryTolerance);
@@ -71,14 +75,13 @@ async function expectFittedImage(image: HTMLImageElement, viewport: HTMLElement)
 export const NaturalSizeCap: Story = {
   render: () => <PipelineImage />,
   play: async ({ canvasElement }) => {
+    // GIVEN
     await showViewport(desktop);
-    const { image, viewport, fit } = await expandImage(canvasElement);
-    const before = image.getBoundingClientRect();
-    await expect(fit).toHaveAttribute("aria-pressed", "false");
-    await userEvent.click(fit);
+    // WHEN
+    const { image, viewport } = await expandImage(canvasElement);
+    // THEN
     await waitFor(async () => {
       await expectFittedImage(image, viewport);
-      await expect(image.getBoundingClientRect().width).toBeGreaterThan(before.width + geometryTolerance);
       await expect(Math.abs(image.getBoundingClientRect().width - image.naturalWidth * maximumNaturalScale)).toBeLessThanOrEqual(geometryTolerance);
     });
   },
@@ -87,9 +90,11 @@ export const NaturalSizeCap: Story = {
 export const WidthLimitedFit: Story = {
   render: () => <PipelineImage />,
   play: async ({ canvasElement }) => {
+    // GIVEN
     await showViewport(narrow);
-    const { image, viewport, fit } = await expandImage(canvasElement);
-    await userEvent.click(fit);
+    // WHEN
+    const { image, viewport } = await expandImage(canvasElement);
+    // THEN
     await waitFor(async () => {
       await expectFittedImage(image, viewport);
       await expect(Math.abs(image.getBoundingClientRect().width - viewport.clientWidth)).toBeLessThanOrEqual(geometryTolerance);
@@ -100,9 +105,11 @@ export const WidthLimitedFit: Story = {
 export const HeightLimitedFit: Story = {
   render: () => <PipelineImage />,
   play: async ({ canvasElement }) => {
+    // GIVEN
     await showViewport(short);
-    const { image, viewport, fit } = await expandImage(canvasElement);
-    await userEvent.click(fit);
+    // WHEN
+    const { image, viewport } = await expandImage(canvasElement);
+    // THEN
     await waitFor(async () => {
       await expectFittedImage(image, viewport);
       await expect(Math.abs(image.getBoundingClientRect().height - viewport.clientHeight)).toBeLessThanOrEqual(geometryTolerance);
@@ -110,38 +117,41 @@ export const HeightLimitedFit: Story = {
   },
 };
 
-export const ToggleRestoresSizeAndEnablingResetsZoom: Story = {
+export const TallImageOpensFitted: Story = {
+  render: () => <PipelineImage tall />,
+  play: async ({ canvasElement }) => {
+    // GIVEN
+    await showViewport(desktop);
+    // WHEN
+    const { image, viewport } = await expandImage(canvasElement);
+    // THEN
+    await waitFor(async () => {
+      await expectFittedImage(image, viewport);
+      await expect(image.getBoundingClientRect().height).toBeLessThan(image.naturalHeight);
+      await expect(Math.abs(image.getBoundingClientRect().height - viewport.clientHeight)).toBeLessThanOrEqual(geometryTolerance);
+    });
+  },
+};
+
+export const ZoomsOnTopOfFittedSize: Story = {
   render: () => <PipelineImage />,
   play: async ({ canvasElement }) => {
+    // GIVEN
     await showViewport(desktop);
-    const { dialog, image, viewport, fit } = await expandImage(canvasElement);
+    const { dialog, image, viewport } = await expandImage(canvasElement);
     const original = image.getBoundingClientRect();
     const reset = within(dialog).getByRole("button", { name: "Reset view" });
+    await expectFittedImage(image, viewport);
 
-    await expect(fit.textContent?.trim()).toBe("");
-    await userEvent.hover(fit);
-    await within(canvasElement.ownerDocument.body).findByRole("tooltip", { name: "Fit image" });
-    // Keep the pointer inside the modal; unhover would target its inert body.
-    await userEvent.hover(image);
-    await userEvent.click(fit);
-    await expect(fit).toHaveAttribute("aria-pressed", "true");
-    await waitFor(() => expectFittedImage(image, viewport));
-
-    await userEvent.click(fit);
-    await expect(fit).toHaveAttribute("aria-pressed", "false");
-    await waitFor(async () => {
-      const restored = image.getBoundingClientRect();
-      await expect(Math.abs(restored.width - original.width)).toBeLessThanOrEqual(geometryTolerance);
-      await expect(Math.abs(restored.height - original.height)).toBeLessThanOrEqual(geometryTolerance);
-    });
-
+    // WHEN
     await userEvent.keyboard("+");
+
+    // THEN
     await waitFor(async () => {
       await expect(reset).toBeEnabled();
       await expect(image.getBoundingClientRect().width).toBeGreaterThan(original.width + geometryTolerance);
     });
-    await userEvent.click(fit);
-    await expect(fit).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(reset);
     await waitFor(async () => {
       await expect(reset).toBeDisabled();
       await expectFittedImage(image, viewport);

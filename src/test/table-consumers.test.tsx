@@ -10,7 +10,7 @@ test("sorting chart readings uses numbers, keeps the missing point, and leaves s
   // GIVEN
   const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   onTestFinished(() => canvas.mockRestore());
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const values = [1.5, -2, 8, null, 0, 1.05, 3, -10, 11, 7];
   const labels = values.map((_, index) => `Site ${index + 1}`);
   const original = { labels: [...labels], values: [...values] };
@@ -29,20 +29,17 @@ test("sorting chart readings uses numbers, keeps the missing point, and leaves s
   await navigator.clipboard.writeText("");
   await user.click(screen.getByRole("button", { name: "Show values" }));
   const ascending = [
-    ["Site 8", "-10 °C"], ["Site 2", "-2 °C"], ["Site 5", "0 °C"], ["Site 6", "1.05 °C"],
-    ["Site 1", "1.5 °C"], ["Site 7", "3 °C"], ["Site 10", "7 °C"], ["Site 3", "8 °C"], ["Site 9", "11 °C"],
+    ["8", "Site 8", "-10 °C"], ["2", "Site 2", "-2 °C"], ["5", "Site 5", "0 °C"], ["6", "Site 6", "1.05 °C"],
+    ["1", "Site 1", "1.5 °C"], ["7", "Site 7", "3 °C"], ["10", "Site 10", "7 °C"], ["3", "Site 3", "8 °C"], ["9", "Site 9", "11 °C"],
   ];
 
   // WHEN
   for (const expected of [ascending, [...ascending].reverse()]) {
     await user.click(screen.getByRole("button", { name: "Outdoor" }));
-    const rows = screen.getAllByRole("row").slice(1).map((row) => [
-      within(row).getByRole("rowheader").textContent,
-      within(row).getAllByRole("cell").at(-1)?.textContent,
-    ]);
+    const rows = screen.getAllByRole<HTMLTableRowElement>("row").slice(1).map((row) => Array.from(row.cells, (cell) => cell.textContent));
 
     // THEN
-    const missing = ["Site 4", "—"];
+    const missing = ["4", "Site 4", "—"];
     expect.soft([[missing, ...expected], [...expected, missing]]).toContainEqual(rows);
   }
   expect({ labels, values }).toEqual(original);

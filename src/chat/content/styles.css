@@ -11,3 +11,63 @@
     height: 1.75rem;
   }
 }
+/* TraceRow: one light row for reasoning, session events, tool events without a card and markdown details. */
+.transcript__trace {
+  margin: 0;
+  color: var(--color-ui-muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+.transcript__trace summary {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+.transcript__trace summary::-webkit-details-marker {
+  display: none;
+}
+.transcript__trace summary::before {
+  /* Engines without alternative text for content (Firefox before 128, Safari before 17.4) drop the next declaration
+     and keep this one, so the marker still shows there. */
+  content: "▸";
+  content: "▸" / "";
+  font-size: 0.625rem;
+  transition: transform 120ms ease-out;
+}
+.transcript__trace[open] > summary::before {
+  transform: rotate(90deg);
+}
+.transcript__trace summary:hover {
+  color: var(--color-ui-foreground);
+}
+.transcript__trace summary:focus-visible {
+  outline: 2px solid var(--color-ui-focus);
+  outline-offset: 2px;
+  border-radius: 0.125rem;
+}
+.transcript__trace-body {
+  margin: 0.25rem 0 0.25rem 0.25rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--color-ui-border);
+}
+/* Long tokens such as URLs or minified JSON wrap instead of scrolling the transcript sideways. */
+p.transcript__trace,
+.transcript__trace summary {
+  overflow-wrap: anywhere;
+}
+.transcript__trace-body pre {
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .transcript__trace summary::before {
+    transition: none;
+  }
+}

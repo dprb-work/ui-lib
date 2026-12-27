@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { cn } from "../cn";
+import { columnTemplate } from "./column-template";
 import { TextInput } from "./Inputs";
 
 const keyboardStep = 12;
@@ -21,9 +22,10 @@ function transfer(widths: number[], index: number, movement: number) {
 }
 
 export function Boundary({ index, label, tracks, resize }: {
-  index: number; label: string; tracks: number[]; resize: (widths: number[]) => void;
+  index: number; label: string; tracks: number[]; resize: (widths: number[], start: number[]) => void;
 }) {
-  const drag = useRef<{ start: number; widths: number[] } | null>(null);
+  // Dragging writes the column template straight to the table and commits once on release; re-rendering every row per pointer move lags.
+  const drag = useRef<{ start: number; widths: number[]; current: number[] } | null>(null);
   return (
     <span // NOSONAR(S6847,S6819): this is a keyboard-operated window splitter, not a thematic break
       role="separator"
@@ -37,18 +39,25 @@ export function Boundary({ index, label, tracks, resize }: {
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { start: event.clientX, widths: columnWidths(event.currentTarget) };
+        const widths = columnWidths(event.currentTarget);
+        drag.current = { start: event.clientX, widths, current: widths };
       }}
       onPointerMove={(event) => {
-        if (drag.current && event.currentTarget.hasPointerCapture(event.pointerId)) {
-          resize(transfer(drag.current.widths, index, event.clientX - drag.current.start));
+        const table = event.currentTarget.closest("table");
+        if (drag.current && table && event.currentTarget.hasPointerCapture(event.pointerId)) {
+          drag.current.current = transfer(drag.current.widths, index, event.clientX - drag.current.start);
+          table.style.gridTemplateColumns = columnTemplate(drag.current.current);
         }
       }}
-      onLostPointerCapture={() => { drag.current = null; }}
+      onLostPointerCapture={() => {
+        if (drag.current) resize(drag.current.current, drag.current.widths);
+        drag.current = null;
+      }}
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
-        resize(transfer(columnWidths(event.currentTarget), index, event.key === "ArrowLeft" ? -keyboardStep : keyboardStep));
+        const widths = columnWidths(event.currentTarget);
+        resize(transfer(widths, index, event.key === "ArrowLeft" ? -keyboardStep : keyboardStep), widths);
       }}
     />
   );
@@ -70,9 +79,10 @@ export function SearchField({ label, placeholder, value, change, close, classNam
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
   }, [close]);
+  // size={1} drops the input's intrinsic width of about 20 characters, so the field fills its cell and shrinks with it.
   return (
-    <TextInput ref={input} autoFocus aria-label={label} placeholder={placeholder}
+    <TextInput ref={input} appearance="box" autoFocus aria-label={label} placeholder={placeholder} size={1}
       value={value} onChange={(event) => change(event.currentTarget.value)}
-      className={cn("h-8 text-[.8125rem] text-ui-foreground pointer-coarse:h-11", className)} />
+      className={cn("h-8 w-full text-[.8125rem] text-ui-foreground pointer-coarse:h-11", className)} />
   );
 }

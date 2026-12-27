@@ -71,17 +71,27 @@ describe("ContentBlock container", () => {
     expect(screen.queryByRole("button", { name: "Expand" })).not.toBeInTheDocument();
   });
 
-  test("Expand opens a dialog named by label with Close, the actions, and the only copy of the content", async () => {
+  test("Expand opens a dialog named by label with Close, the actions, and the content; the inline copy stays in place but inert", async () => {
+    // GIVEN
     const user = userEvent.setup();
     render(<Block expansion="scroll" actions={[{ kind: "copy", label: "Copy data", text: "Q3" }]} />);
+    const inline = within(screen.getByRole("region", { name: "Quarterly revenue" })).getByText(content);
 
+    // WHEN
     const dialog = await expand(user);
+
+    // THEN
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeVisible();
     expect(within(dialog).queryByRole("button", { name: "Expand" })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Copy data" })).toBeVisible();
-    const shown = screen.getAllByText(content);
-    expect(shown).toHaveLength(1);
-    expect(dialog).toContainElement(shown[0]);
+    expect(within(dialog).getByText(content)).toBeVisible();
+    expect(inline, "the inline copy keeps its place on the page").toBeInTheDocument();
+    expect(dialog).not.toContainElement(inline);
+    expect(inline.closest("[inert]"), "the inline copy cannot be focused or read while expanded").not.toBeNull();
+
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Quarterly revenue" })).not.toBeInTheDocument());
+    expect(inline.closest("[inert]"), "closing makes the inline copy interactive again").toBeNull();
   });
 
   test.each([

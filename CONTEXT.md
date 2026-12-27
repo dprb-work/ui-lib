@@ -32,6 +32,10 @@ _Avoid_: Primary as a color name; any fixed hue as its definition.
 A UI component's semantic intent.
 _Avoid_: Hue, status, selected state.
 
+**Size owner**:
+In a pair of nested dynamic elements, the one that decides their size. The other adapts: it fills the space it is given (extrinsic) or it sizes from its content (intrinsic), never both against each other. In a carousel inside a dialog, the dialog is the size owner and the carousel fills it; a chat column is the size owner of an image `ContentBlock`, which centers its picture inside the width it is given.
+_Avoid_: Letting both elements size from each other.
+
 **Status**:
 A user-visible condition or outcome, such as running, failed or ready.
 _Avoid_: Tone, color, StatusPanel as the condition itself.
@@ -94,6 +98,10 @@ _Avoid_: Busy as the reason implied by the state.
 Work is in progress; this does not itself mean a control is unavailable.
 _Avoid_: Disabled as a synonym.
 
+**Skeleton**:
+A placeholder shaped like content that is still loading; the region it fills is busy.
+_Avoid_: Spinner, which marks a busy action rather than the shape of content.
+
 **Invalid**:
 A draft violates an input rule, distinct from an operation failing after invocation.
 _Avoid_: Failed command, error as the draft state.
@@ -109,7 +117,7 @@ light and dark examples in the catalog's **Foundations / States** story.
 
 - **Color says what it is:** selected choices use the accent, while secondary toggle buttons keep neutral text; status uses its role color.
 - **Fill says what the pointer is doing:** ordinary actions get a faint tint on hover and a stronger tint on press. Outlined danger buttons fill with solid danger. Open option lists highlight the active option with a neutral tint.
-- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings. Colored focus uses the shared focus role; neutral button and tab focus stays neutral.
+- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings, except that a control flush against a frame edge, such as a content block caption control, gets a 2px ring inside it in the focus color. Colored focus uses the shared focus role; other neutral button and tab focus stays neutral.
 - **Disabled is faded. Busy has a spinner, not fading. Invalid colors the field's underline or box border, in danger.** Whether an explanation appears below it is the application's choice.
 
 Tabs and segments share equal widths and one label weight. A single neutral
@@ -118,10 +126,9 @@ Secondary toggles use neutral selected text. Hover tints unselected choices;
 press feedback never paints a second pill. Keyboard focus stays distinct
 from selection.
 
-Colored focus uses `--color-ui-focus`, Green 750 in both themes. Unchecked
-switches use the foreground edge against their neutral track. A data-color
-swatch keeps its chosen paint and uses a contrasting inside edge. Native
-color-editor controls keep attached native focus geometry.
+Colored focus derives from the accent: darker in light mode and lighter in dark
+mode. Unchecked switches use the foreground edge against their neutral track.
+A data-color swatch keeps its chosen paint and uses a contrasting inside edge.
 
 ### Interactions
 
@@ -146,7 +153,7 @@ A modal task with contained focus and focus return.
 _Avoid_: Popover; fullscreen as a separate interaction class.
 
 **Tooltip**:
-Brief supplemental, noninteractive help.
+Brief supplemental, noninteractive content: a label that explains a control, or a data readout of a heading and formatted values. What opens it, a control or a chart's active marks, sets its timing and placement, not its content.
 _Avoid_: Popover for controls, native title as the shared tooltip.
 
 **Drag**:

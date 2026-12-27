@@ -144,7 +144,7 @@ const meta = {
     await expect(message).toHaveValue(retainedDraft);
     await expect(sent).toBeEmptyDOMElement();
     await expect(canvas.getByRole("combobox", { name: "Model" })).toBeVisible();
-    await expect(canvas.getByRole("slider")).toBeVisible();
+    await expect(canvas.getByRole("group", { name: "Reasoning: Medium" })).toBeVisible();
     const micRect = mic.getBoundingClientRect();
     const sendRect = send.getBoundingClientRect();
     const micIconRect = iconRectangle(mic);
@@ -159,6 +159,8 @@ const meta = {
     // WHEN
     await userEvent.tab();
     await expect(message).toHaveFocus();
+    // Model, then the stepper's Less and More buttons.
+    await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
@@ -167,7 +169,7 @@ const meta = {
     // THEN
     await expect(canvas.getByRole("img", { name: "Recorded audio" })).toBeVisible();
     await expect(canvas.queryByRole("combobox", { name: "Model" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("slider")).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("group", { name: /^Reasoning:/ })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: /^Record voice$/ })).not.toBeInTheDocument();
     const stop = canvas.getByRole("button", { name: /^Stop recording$/ });
     const transcribe = canvas.getByRole("button", { name: /^Send$/ });
@@ -183,7 +185,7 @@ const meta = {
     await expect(canvas.queryByRole("img", { name: "Recorded audio" })).not.toBeInTheDocument();
     await expect(message).toHaveValue(retainedDraft);
     await expect(sent).toBeEmptyDOMElement();
-    await expect(canvas.getByRole("slider")).toHaveValue("1");
+    await expect(canvas.getByRole("group", { name: "Reasoning: Medium" }), "recording keeps the reasoning level").toBeVisible();
     await waitFor(async () => {
       await expectSameRectangle(canvas.getByRole("button", { name: /^Record voice$/ }).getBoundingClientRect(), micRect);
       await expectSameRectangle(canvas.getByRole("button", { name: /^Send$/ }).getBoundingClientRect(), sendRect);
@@ -196,6 +198,7 @@ const meta = {
     await expect(await within(models).findByRole("option", { name: "Terra", selected: true }, listboxWait)).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(model).toHaveFocus());
+    await userEvent.tab();
     await userEvent.tab();
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: /^Record voice$/ })).toHaveFocus();

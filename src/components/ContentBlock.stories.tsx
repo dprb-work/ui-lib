@@ -82,8 +82,8 @@ export const Chart: Story = {
 export const Image: Story = {
   args: { label: "Pipeline diagram", title: "Pipeline diagram", metadata: ["SVG"], children: null },
   render: (args) => (
-    <ContentBlock {...args} className="w-full max-w-[32rem]" icon={<ImageIcon aria-hidden="true" />} expansion="image">
-      <img src={diagram} alt="Three pipeline stages connected left to right" className="mx-auto block h-auto max-w-full in-data-[content-block-viewport=expanded]:max-h-full in-data-[content-block-viewport=expanded]:object-contain" />
+    <ContentBlock {...args} className="max-w-[32rem]" icon={<ImageIcon aria-hidden="true" />} expansion="image">
+      <img src={diagram} alt="Three pipeline stages connected left to right" className="max-w-full" />
     </ContentBlock>
   ),
 };

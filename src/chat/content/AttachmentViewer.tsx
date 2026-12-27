@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Button } from "../../components/Button";
+import { NewTabHint } from "../../components/Link";
+import { isSameOrigin, linkTarget } from "../../components/link-target";
 import { Image } from "../../components/Image";
 import {
   Download,
@@ -8,7 +10,7 @@ import {
   Image as ImageIcon,
 } from "lucide-react";
 import { ChatBlock } from "./ChatBlock";
-import { isSameOriginHref, safeHref } from "./chat-links";
+import { safeHref } from "./chat-links";
 export type Attachment = {
   name: string;
   href?: string;
@@ -48,15 +50,10 @@ export function AttachmentViewer({
   const [imageState, setImageState] = useState<ImageState>();
   const safeAttachmentHref = safeHref(attachment.href);
   const localAttachmentHref =
-    safeAttachmentHref && isSameOriginHref(safeAttachmentHref)
+    safeAttachmentHref && isSameOrigin(safeAttachmentHref)
       ? safeAttachmentHref
       : undefined;
-  const externalImageHref =
-    safeAttachmentHref &&
-    /^https?:\/\//.test(safeAttachmentHref) &&
-    !localAttachmentHref
-      ? safeAttachmentHref
-      : undefined;
+  const externalImageTarget = safeAttachmentHref ? linkTarget(safeAttachmentHref) : undefined;
   const trustedImageHref =
     attachment.trustedImageHref && isTrustedBlobUrl(attachment.trustedImageHref)
       ? attachment.trustedImageHref
@@ -64,9 +61,10 @@ export function AttachmentViewer({
   const imageHref = trustedImageHref ?? localAttachmentHref;
   const safeDownloadHref = safeHref(attachment.downloadHref);
   const localDownloadHref =
-    safeDownloadHref && isSameOriginHref(safeDownloadHref)
+    safeDownloadHref && isSameOrigin(safeDownloadHref)
       ? safeDownloadHref
       : undefined;
+  const downloadTarget = safeDownloadHref ? linkTarget(safeDownloadHref) : undefined;
   const image = attachment.mediaType?.startsWith("image/");
   const imageStatus =
     imageState && imageState.href === imageHref ? imageState.status : undefined;
@@ -91,21 +89,21 @@ export function AttachmentViewer({
         download={localDownloadHref ? attachment.name : undefined}
         expansion={imageHref ? "image" : undefined}
       >
-        <div className="in-data-[content-block-viewport=expanded]:contents">
-          {imageHref && (
-            <Image
-              src={imageHref}
-              alt={attachment.name}
-              className="mx-auto block h-auto max-w-full in-data-[content-block-viewport=expanded]:max-h-full in-data-[content-block-viewport=expanded]:object-contain"
-              onLoad={() =>
-                setImageState({ href: imageHref, status: "loaded" })
-              }
-              onError={() =>
-                setImageState({ href: imageHref, status: "error" })
-              }
-            />
-          )}
-          <div className="in-data-[content-block-viewport=expanded]:hidden">
+        {imageHref && (
+          <Image
+            src={imageHref}
+            alt={attachment.name}
+            className="max-w-full"
+            onLoad={() =>
+              setImageState({ href: imageHref, status: "loaded" })
+            }
+            onError={() =>
+              setImageState({ href: imageHref, status: "error" })
+            }
+          />
+        )}
+        {/* The image block centers its content; these details keep the block's full width. */}
+        <div className="self-stretch in-data-[content-block-viewport=expanded]:hidden">
           {imageStatus === "error" && (
             <p className="mt-3 text-sm text-ui-muted-foreground" role="alert">
               Image failed to load. Try again.
@@ -117,14 +115,9 @@ export function AttachmentViewer({
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {externalImageHref ? (
+          {safeAttachmentHref && externalImageTarget ? (
             <div className="mt-3">
-              <a
-                href={externalImageHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClassName}
-              >
+              <a href={safeAttachmentHref} {...externalImageTarget} className={linkClassName}>
                 <ExternalLink size={14} />
                 Open image in new tab
               </a>
@@ -162,7 +155,6 @@ export function AttachmentViewer({
               </a>
             </div>
           )}
-          </div>
         </div>
       </ChatBlock>
     );
@@ -185,14 +177,10 @@ export function AttachmentViewer({
               Download
             </a>
           ) : safeDownloadHref ? (
-            <a
-              href={safeDownloadHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={linkClassName}
-            >
+            <a href={safeDownloadHref} {...downloadTarget} className={linkClassName}>
               <ExternalLink size={14} />
               Open attachment
+              {downloadTarget && <NewTabHint />}
             </a>
           ) : (
             onDownload && (

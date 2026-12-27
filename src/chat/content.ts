@@ -18,10 +18,8 @@ export {
 } from "./content/ChartOutput";
 export { Citation, type CitationProps } from "./content/Citation";
 export { CodeBlock, type CodeBlockProps } from "./content/CodeBlock";
-export {
-  languageForPath,
-  type CodeLanguage,
-} from "./content/CodeLanguageIcon";
+export { type CodeLanguage } from "./content/CodeLanguageIcon";
+export { languageForPath } from "./content/code-language";
 export { CodeText, type CodeTextProps } from "./content/CodeText";
 export { DiffViewer, type DiffViewerProps } from "./content/DiffViewer";
 export { MathOutput, type MathOutputProps } from "./content/MathOutput";

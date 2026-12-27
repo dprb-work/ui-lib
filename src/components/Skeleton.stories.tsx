@@ -8,8 +8,8 @@ import { DataTable } from "../data-table";
 import { expectTableSkeletonMatchesDataTable } from "../test/table-skeleton";
 import { Switch } from "./BinaryControls";
 import { ContentBlock } from "./ContentBlock";
-import { TableBlock } from "./DataTable";
 import { Skeleton, SkeletonRegion, SkeletonText } from "./Skeleton";
+import { TableBlock } from "./TableBlock";
 
 const meta = {
   title: "Components/Skeleton",

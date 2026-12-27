@@ -1,5 +1,6 @@
 import { Button } from "../../components/Button";
-import { isSameOrigin, linkTarget, NewTabHint } from "../../components/Link";
+import { NewTabHint } from "../../components/Link";
+import { isSameOrigin, linkTarget } from "../../components/link-target";
 import { Download, ExternalLink, FileText } from "lucide-react";
 import { ChatBlock } from "./ChatBlock";
 import { safeHref } from "./chat-links";

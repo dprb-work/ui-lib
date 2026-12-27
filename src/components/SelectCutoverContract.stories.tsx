@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import { SelectInput } from "../index";
+import { resizeViewport } from "../test/viewport";
 
 // The portaled select menu can mount after its click under the gate's parallel browser workers.
 const listboxWait = { timeout: 10_000 };
@@ -31,11 +32,9 @@ function glyphBoxes(element: HTMLElement) {
 export const InlineBaseline: Story = {
   render: () => <InlineSelectProbe />,
   play: async ({ canvasElement }) => {
-    // The browser-only platform is unavailable in ordinary Storybook modules.
-    const { page } = await import("@vitest/browser/context");
     // GIVEN a line select inside an ordinary sentence in both themes and widths
     for (const width of [390, 1440]) {
-      await page.viewport(width, 844);
+      await resizeViewport(width, 844);
       for (const theme of ["light", "dark"]) {
         const sentence = within(within(canvasElement).getByRole("region", { name: theme })).getByTestId("sentence");
         // WHEN the browser lays out the native text and the selected value

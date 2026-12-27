@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -103,6 +103,35 @@ describe("shared controls", () => {
       screen.getByRole("combobox", { name: "Review depth" }),
     ]) {
       expect(control).toHaveAttribute("aria-invalid", "true");
+    }
+  });
+
+  test("tooltip-wrapped select is described by its error and, while open, its tooltip", async () => {
+    vi.useFakeTimers();
+    try {
+      // GIVEN a select with both an error and a tooltip
+      render(
+        <SelectInput
+          label="Model"
+          options={[{ label: "Fast", value: "fast" }]}
+          error="Model unavailable"
+          tooltip="Switch the model for the next message"
+        />,
+      );
+      const select = screen.getByRole("combobox", { name: "Model" });
+      expect(select).toHaveAccessibleDescription("Model unavailable");
+
+      // WHEN keyboard focus opens its tooltip
+      act(() => select.focus());
+      await act(() => vi.advanceTimersByTimeAsync(500));
+
+      // THEN both descriptions are announced, each once, in either order
+      expect(screen.getByRole("tooltip", { name: "Switch the model for the next message" })).toBeVisible();
+      expect(select).toHaveAccessibleDescription(
+        /^(Model unavailable Switch the model for the next message|Switch the model for the next message Model unavailable)$/,
+      );
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

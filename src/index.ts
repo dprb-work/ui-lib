@@ -50,8 +50,8 @@ export {
   type SkeletonProps,
   type SkeletonRegionProps,
   type SkeletonTextProps,
-  useSkeletonDelay,
 } from "./components/Skeleton";
+export { useSkeletonDelay } from "./components/skeleton-delay";
 export { StatusMessage, type StatusMessageKind, type StatusMessageProps } from "./components/StatusMessage";
 export { StatusPanel, type StatusPanelProps } from "./components/StatusPanel";
 export {
@@ -77,7 +77,7 @@ export {
   type PopoverProps,
   type PopoverTriggerProps,
 } from "./components/Popover";
-export { OverlayLayer, PortalProvider } from "./components/portal-context";
+export { OverlayLayer, PortalProvider } from "./components/OverlayLayer";
 export {
   SegmentedControl,
   type SegmentedControlOption,

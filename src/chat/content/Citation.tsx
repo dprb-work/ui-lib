@@ -1,4 +1,5 @@
-import { linkTarget, NewTabHint } from "../../components/Link";
+import { NewTabHint } from "../../components/Link";
+import { linkTarget } from "../../components/link-target";
 import { safeHref } from "./chat-links";
 export type CitationProps = { label: string; href?: string };
 export function Citation({ label, href }: CitationProps) {

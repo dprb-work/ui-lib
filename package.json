@@ -44,7 +44,7 @@
     "build": "pnpm run clean && tsc -p tsconfig.build.json && vite build",
     "build:storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build",
     "ui:capture": "node scripts/capture-ui.mjs",
-    "lint": "node scripts/check-table.ts && oxlint --type-aware .",
+    "lint": "node scripts/check-table.ts && oxlint --type-aware --deny-warnings .",
     "test": "vitest run --project=unit",
     "test:storybook": "vitest run --project=storybook",
     "test:visual": "playwright test",
@@ -58,7 +58,7 @@
   "dependencies": {
     "clsx": "^2.1.1",
     "lucide-react": "^1.31.0",
-    "radix-ui": "1.6.7",
+    "radix-ui": "^1.6.7",
     "tailwind-merge": "^3.6.0"
   },
   "peerDependencies": {

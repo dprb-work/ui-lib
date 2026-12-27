@@ -7,6 +7,7 @@ import { hasBorderInk } from "../test/content-block-paint";
 import chartsMeta, { ModelUsageTimeRange } from "./Charts.stories";
 import { ContentBlock } from "./ContentBlock";
 import catalogMeta, { Code, Image } from "./ContentBlock.stories";
+import { resizeViewport } from "../test/viewport";
 
 const UsageChart = composeStory(ModelUsageTimeRange, chartsMeta);
 const Records = composeStory(Code, catalogMeta);
@@ -81,12 +82,10 @@ function frame(): Promise<void> {
 
 async function environment(size = desktop, reduced = false) {
   // Vitest's browser context is unavailable in the ordinary Storybook runtime.
-  const { cdp, page } = await import("@vitest/browser/context");
-  await page.viewport(size.width, size.height);
+  const { cdp } = await resizeViewport(size.width, size.height);
   await cdp().send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }],
   });
-  await waitFor(() => expect([innerWidth, innerHeight]).toEqual([size.width, size.height]));
   return async () => { await cdp().send("Emulation.setEmulatedMedia", { features: [] }); };
 }
 

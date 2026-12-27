@@ -151,6 +151,8 @@ describe("optional components", () => {
     expect(captionBar().textContent).toMatch(/Items\s*·\s*1 of 30/);
     expect.soft(search).toHaveAttribute("aria-expanded", "false");
     expect.soft(search).not.toHaveAttribute("aria-pressed");
+    // Keyboard focus returned to the button opens its tooltip, which must keep showing the filter.
+    expect(screen.getByRole("tooltip", { name: "neeDLe" })).toBeVisible();
     expect.soft(search).toHaveAccessibleDescription("neeDLe");
     await user.click(search);
     const reopened = screen.getByRole("textbox", { name: labels.filter });

@@ -6,6 +6,7 @@ import { ChartOutput } from "../chat/content/ChartOutput";
 import { CodeBlock } from "../chat/content/CodeBlock";
 import { inlineTableBlock } from "../test/table-region";
 import catalogMeta, { Chart, Code, CodeCommandOutputUntitled, Table } from "./ContentBlock.stories";
+import { resizeViewport } from "../test/viewport";
 
 const CatalogChart = composeStory(Chart, catalogMeta);
 const CatalogCode = composeStory(Code, catalogMeta);
@@ -37,10 +38,7 @@ const source = "alpha\nbeta\ngamma";
 const manyPoints = Array.from({ length: 40 }, (_, index) => ({ label: `Service ${index + 1}`, value: index + 1 }));
 
 async function viewport(size = desktop) {
-  // Vitest browser APIs are unavailable in the ordinary Storybook runtime.
-  const { page } = await import("@vitest/browser/context");
-  await page.viewport(size.width, size.height);
-  await waitFor(() => expect([innerWidth, innerHeight]).toEqual([size.width, size.height]));
+  await resizeViewport(size.width, size.height);
 }
 
 async function settled(element: Element) {

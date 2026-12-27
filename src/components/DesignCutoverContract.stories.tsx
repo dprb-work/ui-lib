@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, within } from "storybook/test";
 
 import * as controls from "../index";
+import { resizeViewport } from "../test/viewport";
 
 // The portaled combobox list can mount after its click under the gate's parallel browser workers.
 const listboxWait = { timeout: 10_000 };
@@ -89,11 +90,9 @@ function LongRepositoryPicker() {
 export const LongComboboxLabels: Story = {
   render: () => <LongRepositoryPicker />,
   play: async ({ canvasElement }) => {
-    // This platform module exists only inside Vitest's browser runner.
-    const { page, userEvent } = await import("@vitest/browser/context");
     // GIVEN a consumer with a narrow parent and a long option label
     for (const width of [390, 1440]) {
-      await page.viewport(width, 844);
+      const { userEvent } = await resizeViewport(width, 844);
       const scope = within(canvasElement).getByRole("region", { name: "Repository picker" });
       const input = within(scope).getByRole("combobox", { name: "Repository" });
       // WHEN the list opens

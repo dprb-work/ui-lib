@@ -11,7 +11,7 @@ import { ArrowDown } from "lucide-react";
 
 import { cn } from "../../cn";
 import { IconButton } from "../../components/IconButton";
-import { useChatPresentation } from "../content/ChatPresentation";
+import { useChatPresentation } from "../content/chat-presentation-context";
 
 export type ChatTranscriptProps<T extends { id: string; role: string }> = {
   messages: readonly T[];

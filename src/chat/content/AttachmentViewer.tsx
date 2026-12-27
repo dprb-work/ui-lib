@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "../../components/Button";
-import { isSameOrigin, linkTarget, NewTabHint } from "../../components/Link";
+import { NewTabHint } from "../../components/Link";
+import { isSameOrigin, linkTarget } from "../../components/link-target";
 import { Image } from "../../components/Image";
 import {
   Download,

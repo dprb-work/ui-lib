@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "../../cn";
-import { useChatPresentation } from "../content/ChatPresentation";
+import { useChatPresentation } from "../content/chat-presentation-context";
 
 export type ComposerFrameProps = {
   running: boolean;

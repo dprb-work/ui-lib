@@ -1,4 +1,4 @@
-import { TableBlock } from "./components/DataTable";
+import { TableBlock } from "./components/TableBlock";
 
 export type DataTableLabels = {
   filter: string;

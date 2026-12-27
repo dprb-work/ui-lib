@@ -4,7 +4,7 @@ import "katex/dist/katex.min.css";
 import "../src/styles.css";
 import "../src/chat/composer/styles.css";
 import "../src/chat/content/styles.css";
-import { OverlayLayer } from "../src/components/portal-context";
+import { OverlayLayer } from "../src/components/OverlayLayer";
 import { StorybookThemeSync } from "./StorybookThemeSync";
 import { initializeStorybookThemeState, isResolvedTheme } from "./storybook-theme-state";
 

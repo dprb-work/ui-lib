@@ -4,6 +4,7 @@ import { expect, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { CartesianChart, MultiSeriesLinePlot, type ChartSeries } from "../charts";
+import { resizeViewport } from "../test/viewport";
 
 type MarkerArgs = { surface: "series" | "cartesian"; singleton: boolean };
 const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -48,9 +49,7 @@ const meta = {
     </section>
   ),
   play: async ({ canvasElement, args }) => {
-    // Browser context does not exist when the story is rendered outside Vitest.
-    const { page } = await import("@vitest/browser/context");
-    await page.viewport(800, 700);
+    const { page } = await resizeViewport(800, 700);
     const scope = within(canvasElement).getByRole("region", { name: "Line marker contract" });
     const canvas = scope.querySelector("canvas")!;
     await expect(canvas).toBeVisible();

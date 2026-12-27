@@ -1,9 +1,10 @@
 import { ContentBlock, type ContentBlockProps } from "../../components/ContentBlock";
-import { linkTarget, NewTabHint } from "../../components/Link";
+import { NewTabHint } from "../../components/Link";
+import { linkTarget } from "../../components/link-target";
 import type { ReactNode } from "react";
 import { CodeLanguageIcon } from "./CodeLanguageIcon";
 import { safeHref } from "./chat-links";
-import { useChatPresentation } from "./ChatPresentation";
+import { useChatPresentation } from "./chat-presentation-context";
 
 export type ChatBlockProps = Omit<ContentBlockProps, "label" | "title" | "icon"> & {
   title: string;

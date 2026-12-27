@@ -3,7 +3,7 @@ import { Select } from "radix-ui";
 import { type ComponentPropsWithRef, type ReactNode, useId, useRef } from "react";
 
 import { cn } from "../cn";
-import { buttonClasses } from "./Button";
+import { buttonClasses } from "./button-classes";
 import { Tooltip } from "./Interactions";
 import { usePortalContainer } from "./portal-context";
 import { useEdgeFade } from "./useEdgeFade";

@@ -216,28 +216,6 @@
   font-size: 0.75rem;
   line-height: 1rem;
 }
-.transcript__details {
-  border: 1px solid var(--color-ui-border);
-  border-radius: 0.5rem;
-  background: var(--color-ui-muted);
-  color: var(--color-ui-muted-foreground);
-  font-size: 0.8125rem;
-}
-.transcript__details summary {
-  cursor: pointer;
-  padding: 0.625rem 0.75rem;
-}
-.transcript__details pre {
-  max-height: 18rem;
-  overflow: auto;
-  border-top: 1px solid var(--color-ui-border);
-  margin: 0;
-  padding: 0.75rem;
-  color: var(--color-ui-foreground);
-  font: inherit;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
 .transcript__return-anchor {
   position: relative;
   flex: none;
@@ -254,6 +232,18 @@
   background: var(--color-ui-surface);
   box-shadow: 0 2px 6px
     color-mix(in srgb, var(--color-ui-foreground) 12%, transparent);
+}
+
+/* Entry motion: the transcript marks each appended message, TranscriptEntry each block that appears while a message
+   streams, and the assistant footer when it appears after streaming, with data-entering until the fade ends. Streamed
+   text has no entry motion; its reveal is the motion. Opacity only, so reduced motion keeps it. */
+@keyframes transcript-entry-fade {
+  from {
+    opacity: 0;
+  }
+}
+.transcript [data-entering] {
+  animation: transcript-entry-fade 180ms ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

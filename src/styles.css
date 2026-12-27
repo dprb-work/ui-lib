@@ -227,6 +227,14 @@
   view-transition-class: ui-content-block-caption;
 }
 
+[data-content-block-controls] {
+  view-transition-class: ui-content-block-controls;
+}
+
+[data-content-block-viewport] :is(img, svg) {
+  view-transition-class: ui-content-block-image;
+}
+
 /* The page stays live and still; only this block and its backdrop get snapshots. */
 :root:active-view-transition-type(ui-content-block) {
   view-transition-name: none;
@@ -240,6 +248,8 @@
 ::view-transition-group(.ui-content-block-frame),
 ::view-transition-group(.ui-content-block-viewport),
 ::view-transition-group(.ui-content-block-caption),
+::view-transition-group(.ui-content-block-controls),
+::view-transition-group(.ui-content-block-image),
 ::view-transition-group(.ui-content-block-backdrop) {
   animation-duration: 180ms;
   animation-timing-function: ease-in-out;
@@ -249,54 +259,91 @@
   z-index: 0;
 }
 
+/* The frame draws only the border, above the panes: at fractional positions the content and caption snapshots can
+   cover the border's device pixels, so the border would vanish in motion and reappear when the block settles. */
 ::view-transition-group(.ui-content-block-frame) {
-  z-index: 1;
+  z-index: 6;
 }
 
 ::view-transition-group(.ui-content-block-viewport) {
   z-index: 2;
 }
 
-::view-transition-group(.ui-content-block-caption) {
+::view-transition-group(.ui-content-block-image) {
+  transform-origin: 0 0;
   z-index: 3;
 }
 
+::view-transition-group(.ui-content-block-caption) {
+  z-index: 4;
+}
+
+::view-transition-group(.ui-content-block-controls) {
+  z-index: 5;
+}
+
+/* The old and new buttons cross-fade at their own size, pinned to the caption's end. */
+::view-transition-old(.ui-content-block-controls),
+::view-transition-new(.ui-content-block-controls) {
+  animation-duration: 180ms;
+  width: auto;
+  height: auto;
+  inset: 0 0 auto auto;
+}
+
+::view-transition-image-pair(.ui-content-block-image) {
+  height: 100%;
+  overflow: clip;
+}
+
+/* The panes fill the frame inside its 1px border, so their corners follow the border's inner edge. Only an expanded view
+   that fills the window has square corners; the morph lends --ui-block-morph-corners to the root for it, so only then do
+   the moving panes square their corners on the way. */
 ::view-transition-image-pair(.ui-content-block-frame),
 ::view-transition-image-pair(.ui-content-block-viewport),
 ::view-transition-image-pair(.ui-content-block-caption) {
   height: 100%;
   overflow: clip;
-  border-radius: 0.5rem;
+  border-radius: calc(0.5rem - 1px);
+  animation: var(--ui-block-morph-corners, none) 180ms ease-in-out both;
+  animation-direction: var(--ui-content-block-corner-direction, normal);
+}
+
+:root:active-view-transition-type(ui-content-block-close) {
+  --ui-content-block-corner-direction: reverse;
 }
 
 ::view-transition-image-pair(.ui-content-block-frame) {
-  background: var(--color-ui-background);
-  /* Straddle the edge so fractional snapshot offsets leave one solid pixel. */
-  outline: 2px solid var(--color-ui-border);
+  border-radius: 0.5rem;
+  /* The compositor draws the moving frame at fractional offsets and drops the part of an edge pixel that lies outside
+     its layer, so a border on the layer's own edge lost up to half its left and top ink. This transparent spread extends
+     the layer past the border. */
+  box-shadow: 0 0 0 1px transparent;
+  /* Drawn where the live 1px border sits, so the moving frame is no heavier than the resting one. */
+  outline: 1px solid var(--ui-block-morph-border);
   outline-offset: -1px;
 }
 
 ::view-transition-image-pair(.ui-content-block-viewport) {
+  background: var(--ui-block-morph-background);
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
 
 ::view-transition-image-pair(.ui-content-block-caption) {
-  background: var(--color-ui-surface);
+  background: var(--ui-block-morph-surface);
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
 
-/* The image pair draws the frame. Only the destination content and caption move. */
+/* The image pair draws the frame; the old and new frame snapshots never show. */
 ::view-transition-old(.ui-content-block-frame),
 ::view-transition-new(.ui-content-block-frame),
-::view-transition-old(.ui-content-block-viewport),
-::view-transition-old(.ui-content-block-caption) {
+::view-transition-old(.ui-content-block-image) {
   display: none;
 }
 
-::view-transition-new(.ui-content-block-viewport),
-::view-transition-new(.ui-content-block-caption) {
+::view-transition-new(.ui-content-block-image) {
   animation: none;
   mix-blend-mode: normal;
   width: 100%;
@@ -304,21 +351,45 @@
   object-fit: contain;
 }
 
+/* Content and caption move as panes: the expanded snapshot stays at its own size, pinned top-left, while the pane grows
+   over it on open and crops it on close; nothing scales. */
+::view-transition-old(.ui-content-block-viewport),
+::view-transition-new(.ui-content-block-viewport),
+::view-transition-old(.ui-content-block-caption),
+::view-transition-new(.ui-content-block-caption) {
+  animation: none;
+  mix-blend-mode: normal;
+  width: auto;
+  height: auto;
+  object-fit: none;
+  object-position: left top;
+}
+
+:root:active-view-transition-type(ui-content-block-open)::view-transition-old(.ui-content-block-viewport),
+:root:active-view-transition-type(ui-content-block-open)::view-transition-old(.ui-content-block-caption),
+:root:active-view-transition-type(ui-content-block-close)::view-transition-new(.ui-content-block-viewport),
+:root:active-view-transition-type(ui-content-block-close)::view-transition-new(.ui-content-block-caption) {
+  display: none;
+}
+
+/* Zoomable content keeps its inline proportions when expanded, so it scales between the two sizes instead of being
+   cropped by a growing pane: drawn content stays whole at every frame and never shows an empty pane. */
+.ui-content-block-zoom > [data-content-block-viewport] {
+  view-transition-class: ui-content-block-viewport ui-content-block-zoom;
+}
+
+::view-transition-old(.ui-content-block-zoom),
+::view-transition-new(.ui-content-block-zoom) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+
 @media (width < 40rem) {
   .ui-content-block-motion {
     --ui-block-max-width: 100vw;
     --ui-block-max-height: 100dvh;
-  }
-
-  :root:active-view-transition-type(ui-content-block-close) {
-    --ui-content-block-corner-direction: reverse;
-  }
-
-  ::view-transition-image-pair(.ui-content-block-frame),
-  ::view-transition-image-pair(.ui-content-block-viewport),
-  ::view-transition-image-pair(.ui-content-block-caption) {
-    animation: ui-content-block-square-corners 180ms ease-in-out both;
-    animation-direction: var(--ui-content-block-corner-direction, normal);
   }
 }
 

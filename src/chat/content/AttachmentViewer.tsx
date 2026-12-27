@@ -88,21 +88,21 @@ export function AttachmentViewer({
         download={localDownloadHref ? attachment.name : undefined}
         expansion={imageHref ? "image" : undefined}
       >
-        <div className="in-data-[content-block-viewport=expanded]:contents">
-          {imageHref && (
-            <Image
-              src={imageHref}
-              alt={attachment.name}
-              className="mx-auto block h-auto max-w-full in-data-[content-block-viewport=expanded]:max-h-full in-data-[content-block-viewport=expanded]:object-contain"
-              onLoad={() =>
-                setImageState({ href: imageHref, status: "loaded" })
-              }
-              onError={() =>
-                setImageState({ href: imageHref, status: "error" })
-              }
-            />
-          )}
-          <div className="in-data-[content-block-viewport=expanded]:hidden">
+        {imageHref && (
+          <Image
+            src={imageHref}
+            alt={attachment.name}
+            className="max-w-full"
+            onLoad={() =>
+              setImageState({ href: imageHref, status: "loaded" })
+            }
+            onError={() =>
+              setImageState({ href: imageHref, status: "error" })
+            }
+          />
+        )}
+        {/* The image block centers its content; these details keep the block's full width. */}
+        <div className="self-stretch in-data-[content-block-viewport=expanded]:hidden">
           {imageStatus === "error" && (
             <p className="mt-3 text-sm text-ui-muted-foreground" role="alert">
               Image failed to load. Try again.
@@ -154,7 +154,6 @@ export function AttachmentViewer({
               </a>
             </div>
           )}
-          </div>
         </div>
       </ChatBlock>
     );

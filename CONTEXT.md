@@ -32,6 +32,10 @@ _Avoid_: Primary as a color name; any fixed hue as its definition.
 A UI component's semantic intent.
 _Avoid_: Hue, status, selected state.
 
+**Size owner**:
+In a pair of nested dynamic elements, the one that decides their size. The other adapts: it fills the space it is given (extrinsic) or it sizes from its content (intrinsic), never both against each other. In a carousel inside a dialog, the dialog is the size owner and the carousel fills it; a chat column is the size owner of an image `ContentBlock`, which centers its picture inside the width it is given.
+_Avoid_: Letting both elements size from each other.
+
 **Status**:
 A user-visible condition or outcome, such as running, failed or ready.
 _Avoid_: Tone, color, StatusPanel as the condition itself.
@@ -113,7 +117,7 @@ light and dark examples in the catalog's **Foundations / States** story.
 
 - **Color says what it is:** selected choices use the accent, while secondary toggle buttons keep neutral text; status uses its role color.
 - **Fill says what the pointer is doing:** ordinary actions get a faint tint on hover and a stronger tint on press. Outlined danger buttons fill with solid danger. Open option lists highlight the active option with a neutral tint.
-- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings. Colored focus uses the shared focus role; neutral button and tab focus stays neutral.
+- **Shape says where the keyboard is:** line fields mark focus on their underline; box fields mark it on their border. Buttons and checkboxes use outside rings, except that a control flush against a frame edge, such as a content block caption control, gets a 2px ring inside it in the focus color. Colored focus uses the shared focus role; other neutral button and tab focus stays neutral.
 - **Disabled is faded. Busy has a spinner, not fading. Invalid colors the field's underline or box border, in danger.** Whether an explanation appears below it is the application's choice.
 
 Tabs and segments share equal widths and one label weight. A single neutral

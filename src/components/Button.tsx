@@ -22,8 +22,13 @@ type ButtonControlProps = Omit<ButtonProps, "size"> & {
 // Filled buttons pair a dark fill with light text or a light fill with dark text; primary keeps the green hue at a dark value in both themes.
 // The ring is a pseudo-element border rather than an outline: an outline at a 2px offset rounds to device pixels on its own
 // and can land a pixel off the button under fractional display scaling, while the pseudo-element rounds with the button.
+// It sits outside the button by default. A frame whose edge a button sits flush against sets the inherited
+// --ui-focus-offset (the ring's outer edge from the button's inner border edge) to 0px and --ui-focus-color, so the ring
+// is drawn inside the button's border in that color instead of being cut by the frame or touching its border. Primary
+// and danger buttons keep their own ring color, which an inside ring can match their fill with, so such frames hold
+// ghost or secondary buttons.
 const baseClasses =
-  "relative inline-flex items-center justify-center gap-ui-icon-text rounded-md border [font-family:inherit] font-semibold outline-hidden [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] [--ui-focus-ring:color-mix(in_oklab,var(--color-ui-muted-foreground)_55%,var(--color-ui-foreground))] [--ui-focus-width:2px] [--ui-button-border:1px] transition-colors focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-[calc(-1*(var(--ui-focus-width)+2px+var(--ui-button-border)))] focus-visible:after:rounded-[calc(var(--radius-md)+2px+var(--ui-focus-width))] focus-visible:after:border-solid focus-visible:after:border-[length:var(--ui-focus-width)] focus-visible:after:border-(--ui-focus-ring) disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0";
+  "relative inline-flex items-center justify-center gap-ui-icon-text rounded-md border [font-family:inherit] font-semibold outline-hidden [--ui-feedback-tint:var(--color-ui-foreground)] [--ui-press-weight:24%] [--ui-focus-ring:var(--ui-focus-color,color-mix(in_oklab,var(--color-ui-muted-foreground)_55%,var(--color-ui-foreground)))] [--ui-focus-width:2px] [--ui-button-border:1px] transition-colors focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-[calc(-1*var(--ui-focus-offset,calc(var(--ui-focus-width)+2px+var(--ui-button-border))))] focus-visible:after:rounded-[calc(var(--radius-md)-var(--ui-button-border)+var(--ui-focus-offset,calc(var(--ui-focus-width)+2px+var(--ui-button-border))))] focus-visible:after:border-solid focus-visible:after:border-[length:var(--ui-focus-width)] focus-visible:after:border-(--ui-focus-ring) disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0";
 
 const sizeClasses: Record<ButtonSize | "icon", string> = {
   // A leading icon sits 2px further out than the text inset, so the icon-to-text gap leaves the text where it was.

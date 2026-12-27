@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import "../test/fixtures/content-block-morph.css";
+import { hasBorderInk } from "../test/content-block-paint";
 import chartsMeta, { ModelUsageTimeRange } from "./Charts.stories";
 import { ContentBlock } from "./ContentBlock";
 import catalogMeta, { Code, Image } from "./ContentBlock.stories";
@@ -53,7 +54,8 @@ function MorphExample() {
           <text x="90" y="50" textAnchor="middle" fill="white">10 m</text>
         </svg>
       </ContentBlock>
-      <p data-morph-neighbor="after">Measurements after the drawing</p>
+      {/* Below the centered expanded frame, so the moving frame's border never crosses page text and the border check sees only the block's own content. */}
+      <p data-morph-neighbor="after" style={{ marginTop: 420 }}>Measurements after the drawing</p>
       <div style={{ height: "120vh" }} />
     </main>
   );
@@ -106,7 +108,7 @@ async function expectFit(dialog: HTMLElement, example: Example, inline: Pose) {
   await expect(Math.abs(frame.top + frame.height - caption.top - caption.height)).toBeLessThanOrEqual(tolerance);
   const height = frame.height - caption.height;
   if (example === "drawing") {
-    await expect(frame.width, "small drawing needs only room for controls").toBeLessThanOrEqual(minWidth + tolerance);
+    await expect(Math.abs(frame.width - Math.max(minWidth, Math.min(inline.frame.width, maxWidth))), "expanded drawing is not narrower than its inline block").toBeLessThanOrEqual(tolerance);
     await expect(Math.abs(height - drawingSize.height), "no forced minimum height").toBeLessThanOrEqual(tolerance);
     return;
   }
@@ -153,11 +155,16 @@ async function contentBounds(dialog: HTMLElement, example: Exclude<Example, "dra
   return { left, top, right, bottom: rows[rows.length - 1].getBoundingClientRect().bottom };
 }
 
+// The inline copy stays mounted while expanded (owner, 22 Dec), hidden and inert; only a shown, interactive copy is live.
+function isLive(element: Element) {
+  return element.checkVisibility({ visibilityProperty: true }) && element.closest("[inert]") === null;
+}
+
 function pageState(): PageState {
   return {
     scroll: [scrollX, scrollY],
     neighbors: Array.from(document.querySelectorAll("[data-morph-neighbor]")).map(box),
-    drawings: Array.from(document.querySelectorAll("[data-morph-drawing]")).map(box),
+    drawings: Array.from(document.querySelectorAll("[data-morph-drawing]")).filter(isLive).map(box),
   };
 }
 
@@ -165,7 +172,7 @@ async function expectStill(samples: PageState[], initial: PageState) {
   for (const sample of samples) {
     await expect(sample.scroll, "fullscreen does not move the page scroll position").toEqual(initial.scroll);
     await expect(sample.neighbors.every((rect, index) => near(rect, initial.neighbors[index])), "surrounding page content stays still").toBe(true);
-    await expect(sample.drawings, "there is only one live content DOM, including during the morph").toHaveLength(1);
+    await expect(sample.drawings, "there is only one shown, interactive content DOM, including during the morph").toHaveLength(1);
     await expect(Math.abs(sample.drawings[0].width - drawingSize.width), "the content is not horizontally stretched with the frame").toBeLessThanOrEqual(tolerance);
     await expect(Math.abs(sample.drawings[0].height - drawingSize.height), "the content is not vertically stretched with the frame").toBeLessThanOrEqual(tolerance);
   }
@@ -260,9 +267,13 @@ async function expectConnected(tracks: Track[], from: Pose, to: Pose, closing: b
     await expect(track, `${part} motion connects the inline spot and fullscreen, rather than popping near fullscreen; observed ${JSON.stringify(tracks)}`).toBeDefined();
     if (part === "frame") await expectCentered(track!.poses[closing ? 0 : 2]);
     const middle = track!.poses[1];
-    // Width changes substantially in both viewports. Midpoint must genuinely progress, not jump.
-    await expect(middle.width).toBeGreaterThan(Math.min(from[part].width, to[part].width) + tolerance);
-    await expect(middle.width).toBeLessThan(Math.max(from[part].width, to[part].width) - tolerance);
+    // A pane can move without changing width when the inline block already sets its minimum.
+    if (Math.abs(from[part].width - to[part].width) > tolerance * 2) {
+      await expect(middle.width).toBeGreaterThan(Math.min(from[part].width, to[part].width) + tolerance);
+      await expect(middle.width).toBeLessThan(Math.max(from[part].width, to[part].width) - tolerance);
+    } else {
+      await expect(Math.abs(middle.width - from[part].width), "equal-width endpoints keep their width through the morph").toBeLessThanOrEqual(tolerance);
+    }
     for (const key of ["left", "top", "height"] as const) {
       await expect(middle[key]).toBeGreaterThanOrEqual(Math.min(from[part][key], to[part][key]) - tolerance);
       await expect(middle[key]).toBeLessThanOrEqual(Math.max(from[part][key], to[part][key]) + tolerance);
@@ -282,13 +293,25 @@ function missingEdges(image: ImageData, frame: Box, step: string) {
   swatch.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--color-ui-border");
   swatch.fillRect(0, 0, 1, 1);
   const border = swatch.getImageData(0, 0, 1, 1).data;
-  // Allow antialiasing but not the surface, caption, or neutral backdrop.
-  const maxRgbDistance = 80;
-  const isBorder = (x: number, y: number) => {
+  // Flush viewport edges have no outside pixel; an exposed corner supplies the same backdrop.
+  let backdropX = Math.max(0, Math.floor(frame.left * scale) - 2);
+  let backdropY = Math.max(0, Math.floor(frame.top * scale) - 2);
+  let exposedBackdrop = backdropX < frame.left * scale || backdropY < frame.top * scale;
+  if (!exposedBackdrop) {
+    backdropX = Math.min(width - 1, Math.ceil((frame.left + frame.width) * scale) + 1);
+    backdropY = Math.min(height - 1, Math.ceil((frame.top + frame.height) * scale) + 1);
+    exposedBackdrop = backdropX >= (frame.left + frame.width) * scale || backdropY >= (frame.top + frame.height) * scale;
+  }
+  const backdrop = (backdropY * width + backdropX) * 4;
+  const isBorderBlend = (x: number, y: number, neighborX: number, neighborY: number) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
-    const index = (y * width + x) * 4;
-    return Math.abs(data[index] - border[0]) + Math.abs(data[index + 1] - border[1]) + Math.abs(data[index + 2] - border[2]) <= maxRgbDistance
-      && data[index + 2] - data[index] >= (border[2] - border[0]) / 3;
+    let neighbor: number | undefined;
+    if (neighborX >= 0 && neighborY >= 0 && neighborX < width && neighborY < height) {
+      neighbor = (neighborY * width + neighborX) * 4;
+    } else if (exposedBackdrop) {
+      neighbor = backdrop;
+    }
+    return hasBorderInk(data, (y * width + x) * 4, border, neighbor);
   };
   const missing: string[] = [];
   for (const edge of ["left", "right", "top", "bottom"] as const) {
@@ -296,11 +319,16 @@ function missingEdges(image: ImageData, frame: Box, step: string) {
     const start = vertical ? frame.top : frame.left;
     const end = start + (vertical ? frame.height : frame.width);
     const position = (vertical ? frame.left : frame.top) + (edge === "right" ? frame.width : edge === "bottom" ? frame.height : 0);
+    const inward = edge === "left" || edge === "top";
+    const outside = inward ? Math.floor(position * scale) - 2 : Math.ceil(position * scale) + 1;
+    const inside = inward ? Math.ceil(position * scale) + 2 : Math.floor(position * scale) - 3;
     let gaps = 0;
     for (let along = Math.ceil(start * scale) + corner; along < end * scale - corner; along++) {
       let found = false;
       for (let across = Math.floor(position * scale) - 1; across <= Math.ceil(position * scale); across++) {
-        if (vertical ? isBorder(across, along) : isBorder(along, across)) found = true;
+        if (vertical
+          ? isBorderBlend(across, along, outside, along) || isBorderBlend(across, along, inside, along)
+          : isBorderBlend(along, across, along, outside) || isBorderBlend(along, across, along, inside)) found = true;
       }
       if (!found) gaps++;
     }
@@ -409,7 +437,7 @@ async function morph(canvasElement: HTMLElement, exit?: Exit, size = desktop, ex
         const frame = moving.frame();
         const caption = moving.caption();
         await expect(Math.abs(frame.top + frame.height - caption.top - caption.height), "caption follows the frame bottom").toBeLessThanOrEqual(tolerance);
-        missing.push(...await inspectPaint({ frame, caption }, !exit, fraction, markers));
+        missing.push(...await inspectPaint({ frame, caption }, true, fraction, markers));
       }
     }
     const samples = observation.samples;
@@ -496,6 +524,8 @@ async function instant(canvasElement: HTMLElement, reduced: boolean) {
   const descriptor = Object.getOwnPropertyDescriptor(document, "startViewTransition");
   if (!reduced) Object.defineProperty(document, "startViewTransition", { configurable: true, value: undefined });
   try {
+    // A view transition from the previous story can still be finishing on the shared document; it is not this block's.
+    await waitFor(() => expect(movingAnimations(), "no movement left over from an earlier story").toHaveLength(0));
     const initial = pageState();
     const inline = pose(within(canvasElement).getByRole("region"));
     const dialog = await expand(canvasElement);

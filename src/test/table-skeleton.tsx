@@ -140,7 +140,13 @@ export async function expectTableSkeletonMatchesDataTable({ canvasElement }: { c
         root.classList.remove("dark");
         root.setAttribute("data-theme", theme);
         await document.fonts.ready;
+        // A previous story can leave the pointer over either table after the viewport changes.
+        await page.elementLocator(root).hover({ position: { x: 0, y: 0 }, force: true });
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        // Wait for color transitions, not the skeleton's continuous placeholder animation.
+        await Promise.all([...region.getAnimations({ subtree: true }), ...host.getAnimations({ subtree: true })]
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((animation) => animation.finished));
         const scene = `${width}px ${theme}`;
         const skeleton = tableShape(region);
         const loaded = tableShape(host);

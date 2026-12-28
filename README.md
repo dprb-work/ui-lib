@@ -866,6 +866,14 @@ Storybook tests; it is the hosted check for ready pull requests. The routed
 pre-push hook runs `verify` for non-prose changes; [CI checks](docs/ci.md)
 owns the routing.
 
+Run `corepack pnpm run coverage` for unit-test line and branch coverage of all
+library source, including untested files. It prints the project total without a
+threshold and writes per-file details to `.scratch/coverage/coverage-final.json`
+and totals to `.scratch/coverage/coverage-summary.json`. Coverage exclusions live
+in `vite.config.ts`. Storybook-only behavior is not included in these coverage
+numbers; ordinary verification still runs both unit and Storybook projects
+without instrumentation.
+
 Vitest and the configured Node test commands create the worktree's `.scratch/tmp`
 and set its absolute path as `TMPDIR` before starting workers or child processes.
 For standalone Node test runs, use

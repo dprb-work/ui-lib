@@ -6,6 +6,9 @@ The library contains reusable controls, feedback and chat presentation. Product 
 
 ## Components
 
+See the [component inventory](docs/component-inventory.md) for layers, current versus
+retained Next status, observed consumers, and overlaps for deduplication.
+
 The base entry point contains controls and interaction primitives:
 
 - `Button`, `IconButton`, `CopyButton`

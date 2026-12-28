@@ -81,6 +81,19 @@ export default defineConfig({
     },
   },
   test: {
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        // Tests and stories exercise the library; they are not shipped code.
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.stories.tsx",
+        // Test setup, fixtures, and shared browser helpers are not shipped code.
+        "src/test/**",
+      ],
+      reporter: ["text", "json", "json-summary"],
+      reportsDirectory: ".scratch/coverage",
+    },
     projects: [
       {
         extends: true,

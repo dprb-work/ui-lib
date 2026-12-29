@@ -17,13 +17,16 @@ const testExcludes = [
   "dist/**",
   "storybook-static/**",
 ];
-const browserOptions: BrowserConfigOptions = {
-  enabled: true,
-  headless: true,
-  provider: playwright(),
-  screenshotDirectory: fileURLToPath(new URL(".scratch/playwright", import.meta.url)),
-  instances: [{ browser: "chromium" }],
-};
+// Vitest assigns browser instance names in place, so each project owns fresh options.
+function createBrowserOptions(): BrowserConfigOptions {
+  return {
+    enabled: true,
+    headless: true,
+    provider: playwright(),
+    screenshotDirectory: fileURLToPath(new URL(".scratch/playwright", import.meta.url)),
+    instances: [{ browser: "chromium" }],
+  };
+}
 
 export default defineConfig({
   root,
@@ -126,7 +129,7 @@ export default defineConfig({
           exclude: [...testExcludes, "src/**/ContentBlockNativeFrames.stories.@(ts|tsx)"],
           // Browser interactions can take 19 seconds under shared gate load.
           testTimeout: 30_000,
-          browser: browserOptions,
+          browser: createBrowserOptions(),
         },
       },
       {
@@ -143,7 +146,7 @@ export default defineConfig({
           sequence: { groupOrder: 1 },
           maxWorkers: 1,
           browser: {
-            ...browserOptions,
+            ...createBrowserOptions(),
             commands: { startScreencast, screencastFrameCount, stopScreencast },
           },
         },

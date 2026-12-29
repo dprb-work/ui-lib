@@ -199,9 +199,10 @@ function busyMainThread() {
 
 async function capture(act: () => Promise<unknown>, arrived: () => Promise<unknown>, count: () => Promise<number>) {
   const before = await settledKey();
+  // The screencast starts before the browser delivers its first frame; quiet is only meaningful after one arrives.
+  await waitFor(async () => expect(await count(), "the settled starting frame was painted").toBeGreaterThan(0), settleWait);
   await quiet(count);
   const acted = await count();
-  await expect(acted, "the settled starting frame was painted").toBeGreaterThan(0);
   const idle = busyMainThread();
   let after: Box;
   try {

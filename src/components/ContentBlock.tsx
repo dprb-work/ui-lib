@@ -318,11 +318,6 @@ function picturePlacement(surface: HTMLElement, viewport: Element | null): Pictu
   return { picture, visible, corners: pictureCorners(surface, visible) };
 }
 
-function isWhole({ picture, visible }: PicturePlacement) {
-  return [visible.left - picture.left, visible.top - picture.top, picture.right - visible.right, picture.bottom - visible.bottom]
-    .every((crop) => crop <= edgeTolerance);
-}
-
 // The frame's inner rounded box as an inset() of the caption controls' box: the only area a control may paint in.
 function controlsClip(surface: HTMLElement) {
   const controls = surface.querySelector(":scope > [data-content-block-caption] > [data-content-block-controls]");
@@ -349,35 +344,40 @@ function groupAnimation(pseudoElement: string) {
   return { animation, timing: { ...timing, easing } };
 }
 
-// The default group animation resizes width and height, which waits on the main thread and steps on a busy page; scaling a
-// group held at its final size runs off the main thread like the movement does.
-function scalePicture(name: string, from: PicturePlacement, to: PicturePlacement, timing: EffectTiming) {
-  const root = document.documentElement;
-  const scaleX = from.picture.width / to.picture.width;
-  const scaleY = from.picture.height / to.picture.height;
-  root.animate({
-    transform: [
-      `matrix(${scaleX}, 0, 0, ${scaleY}, ${from.picture.left}, ${from.picture.top})`,
-      `matrix(1, 0, 0, 1, ${to.picture.left}, ${to.picture.top})`,
-    ],
-  }, { ...timing, pseudoElement: `::view-transition-group(${name}-image)` });
-  // The scale also scales the corners, so the starting radius is divided by it to look like the source block's.
-  const corner = (index: 0 | 1) => [`${from.corners[index] / scaleX}px ${from.corners[index] / scaleY}px`, `${to.corners[index]}px`];
-  root.animate({ borderTopLeftRadius: corner(0), borderTopRightRadius: corner(1) }, {
-    ...timing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
-  });
+// The resizing frame is sampled on the main thread. A transform-only picture or fixed-width controls group can
+// otherwise run ahead on the compositor, even with the same clock and easing. Keep their positions on the frame's
+// sampling path, retaining the browser's keyframes and any non-translation transform.
+function positionGroups(name: string) {
+  for (const animation of document.getAnimations()) {
+    const effect = animation.effect;
+    if (!(animation instanceof CSSAnimation) || !(effect instanceof KeyframeEffect)
+      || !effect.pseudoElement?.startsWith(`::view-transition-group(${name}`)) continue;
+    effect.setKeyframes(effect.getKeyframes().map((keyframe) => {
+      const transform = new DOMMatrix(String(keyframe.transform));
+      const left = transform.m41;
+      const top = transform.m42;
+      transform.m41 = 0;
+      transform.m42 = 0;
+      return { ...keyframe, left: `${left}px`, top: `${top}px`, transform: transform.toString() };
+    }));
+  }
 }
 
-// A picture its viewport crops cannot scale as a whole without drawing outside the moving content pane. Its group is the
-// visible part instead and resizes; the snapshot inside keeps the whole picture's size and offset, so the group crops it
-// without stretching, and both ends match the resting views.
-function cropPicture(name: string, from: PicturePlacement, to: PicturePlacement, timing: EffectTiming) {
+// The visible part of a picture and its captured pixels resize together. A whole picture has zero crop offsets;
+// a tall picture keeps its full size and offset inside this moving clip, so neither case stretches or escapes it.
+function movePicture(name: string, from: PicturePlacement, to: PicturePlacement) {
+  const resize = groupAnimation(`::view-transition-group(${name}-image)`);
+  if (!resize) return;
+  resize.animation.cancel();
   const root = document.documentElement;
+  const timing = resize.timing;
   const ends = (read: (placement: PicturePlacement) => number) => [`${read(from)}px`, `${read(to)}px`];
   root.animate({
-    transform: [`matrix(1, 0, 0, 1, ${from.visible.left}, ${from.visible.top})`, `matrix(1, 0, 0, 1, ${to.visible.left}, ${to.visible.top})`],
+    left: ends(({ visible }) => visible.left),
+    top: ends(({ visible }) => visible.top),
     width: ends(({ visible }) => visible.width),
     height: ends(({ visible }) => visible.height),
+    transform: ["none", "none"],
   }, { ...timing, pseudoElement: `::view-transition-group(${name}-image)` });
   root.animate({
     left: ends(({ picture, visible }) => picture.left - visible.left),
@@ -388,14 +388,6 @@ function cropPicture(name: string, from: PicturePlacement, to: PicturePlacement,
   root.animate({ borderTopLeftRadius: ends(({ corners }) => corners[0]), borderTopRightRadius: ends(({ corners }) => corners[1]) }, {
     ...timing, pseudoElement: `::view-transition-image-pair(${name}-image)`,
   });
-}
-
-function movePicture(name: string, from: PicturePlacement, to: PicturePlacement) {
-  const resize = groupAnimation(`::view-transition-group(${name}-image)`);
-  if (!resize) return;
-  resize.animation.cancel();
-  if (isWhole(from) && isWhole(to)) scalePicture(name, from, to, resize.timing);
-  else cropPicture(name, from, to, resize.timing);
 }
 
 // Buttons in the caption draw their focus ring inside, but another control a consumer puts there can still paint past
@@ -460,6 +452,7 @@ function morphBlock(source: HTMLElement, name: string, image: boolean, update: (
   });
   // The browser can skip the animation independently of skipTransition(); the DOM update still runs.
   void transition.ready.then(() => {
+    positionGroups(name);
     if (from && to) movePicture(name, from, to);
     if (fromControls && toControls) clipControls(name, fromControls, toControls);
   }, (error: unknown) => {

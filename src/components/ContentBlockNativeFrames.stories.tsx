@@ -4,6 +4,7 @@ import type {} from "@vitest/browser-playwright";
 
 import "../test/fixtures/content-block-native-frames.css";
 import { resizeViewport } from "../test/viewport";
+import type { ScreencastFrame } from "../test/screencast";
 import { ContentBlock } from "./ContentBlock";
 
 // Real-time open and close, read from the frames Chromium actually paints. No animation is paused, seeked or
@@ -24,8 +25,7 @@ type Box = { left: number; top: number; right: number; bottom: number };
 type Extent = Box & { count: number };
 type Paint = { picture?: Box; fill: number; ghosts: number; key?: Box; controls?: Box };
 type Complete = Paint & { picture: Box; key: Box; controls: Box };
-type Frame = { data: string; timestamp: number };
-type Recording = { frames: Frame[]; acted: number; before: Box; after: Box };
+type Recording = { frames: ScreencastFrame[]; acted: number; before: Box; after: Box };
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1440, height: 900 };
@@ -80,9 +80,12 @@ function NativeExample({ expansion }: { expansion: Expansion }) {
           actions={[{ kind: "copy", label: "Copy survey", text: "Survey area" }]}
           className="w-full max-w-[32rem]"
         >
-          <svg data-native-frame-picture role="img" aria-label="Survey area" width={drawing.width} height={drawing.height} style={{ flexShrink: 0 }}>
-            <rect width={drawing.width} height={drawing.height} fill="#f0f" />
-          </svg>
+          {/* Like a code listing, the content scrolls in its own keyboard-focusable box that is capped inline and uncapped when expanded. */}
+          <div role="group" aria-label="Survey area" tabIndex={0} className="min-w-0 max-h-[calc(10lh+0.5rem)] overflow-auto in-data-[content-block-viewport=expanded]:max-h-none">
+            <svg data-native-frame-picture aria-hidden="true" width={drawing.width} height={drawing.height} style={{ display: "block" }}>
+              <rect width={drawing.width} height={drawing.height} fill="#f0f" />
+            </svg>
+          </div>
         </ContentBlock>
       )}
     </main>
@@ -146,7 +149,7 @@ function measure({ data, width }: ImageData, scale: number): Paint {
   };
 }
 
-async function decode({ data }: Frame) {
+async function decode({ data }: ScreencastFrame) {
   const image = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob());
   const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
   context.drawImage(image, 0, 0);
@@ -172,11 +175,11 @@ async function settledKey() {
 }
 
 // Wait until the browser has painted and delivered its last frame: no new frame for one interval.
-async function quiet(frames: Frame[]) {
+async function quiet(count: () => Promise<number>) {
   let seen = -1;
   await waitFor(async () => {
     const previous = seen;
-    seen = frames.length;
+    seen = await count();
     await expect(seen).toBe(previous);
   }, { ...settleWait, interval: quietInterval });
 }
@@ -194,38 +197,36 @@ function busyMainThread() {
   return () => cancelAnimationFrame(request);
 }
 
+async function capture(act: () => Promise<unknown>, arrived: () => Promise<unknown>, count: () => Promise<number>) {
+  const before = await settledKey();
+  await quiet(count);
+  const acted = await count();
+  await expect(acted, "the settled starting frame was painted").toBeGreaterThan(0);
+  const idle = busyMainThread();
+  let after: Box;
+  try {
+    await act();
+    await arrived();
+    after = await settledKey();
+  } finally {
+    idle();
+  }
+  await quiet(count);
+  return { acted, before, after };
+}
+
 async function record(act: () => Promise<unknown>, arrived: () => Promise<unknown>): Promise<Recording> {
   // Vitest's browser context is unavailable in the ordinary Storybook runtime.
-  const { cdp } = await import("@vitest/browser/context");
-  const session = cdp();
-  const frames: Frame[] = [];
-  const onFrame = ({ data, sessionId, metadata }: { data: string; sessionId: number; metadata: { timestamp?: number } }) => {
-    frames.push({ data, timestamp: metadata.timestamp ?? Number.NaN });
-    void session.send("Page.screencastFrameAck", { sessionId });
-  };
-  session.on("Page.screencastFrame", onFrame);
-  // JPEG keeps up with 1440px frames under gate load; PNG encoding left one or two in-flight frames per leg.
-  await session.send("Page.startScreencast", { format: "jpeg", quality: 90, everyNthFrame: 1 });
+  const { commands } = await import("@vitest/browser/context");
+  await commands.startScreencast();
+  let captured: Omit<Recording, "frames">;
   try {
-    const before = await settledKey();
-    await quiet(frames);
-    await expect(frames.length, "the settled starting frame was painted").toBeGreaterThan(0);
-    const acted = frames.length;
-    const idle = busyMainThread();
-    let after: Box;
-    try {
-      await act();
-      await arrived();
-      after = await settledKey();
-    } finally {
-      idle();
-    }
-    await quiet(frames);
-    return { frames, acted, before, after };
-  } finally {
-    await session.send("Page.stopScreencast");
-    session.off("Page.screencastFrame", onFrame);
+    captured = await capture(act, arrived, commands.screencastFrameCount);
+  } catch (error) {
+    await commands.stopScreencast();
+    throw error;
   }
+  return { ...captured, frames: await commands.stopScreencast() };
 }
 
 function middle({ top, bottom }: Box) {

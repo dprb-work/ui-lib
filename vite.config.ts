@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
+import { screencastFrameCount, startScreencast, stopScreencast } from "./tests/support/screencast-commands";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const testExcludes = [
@@ -123,6 +124,7 @@ export default defineConfig({
             provider: playwright(),
             screenshotDirectory: fileURLToPath(new URL(".scratch/playwright", import.meta.url)),
             instances: [{ browser: "chromium" }],
+            commands: { startScreencast, screencastFrameCount, stopScreencast },
           },
         },
       },

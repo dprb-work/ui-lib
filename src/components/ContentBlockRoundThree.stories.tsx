@@ -273,12 +273,38 @@ export const OuterHorizontalInnerVerticalScroll: Story = {
     const headerTop = headers[0].getBoundingClientRect().top;
     const cellTop = firstCell.getBoundingClientRect().top;
     vertical!.focus();
-    await browserUserEvent.keyboard("{End}");
-    await waitFor(async () => {
-      await expect(vertical!.scrollTop).toBeGreaterThan(0);
-      await expect(Math.abs(headers[0].getBoundingClientRect().top - headerTop), "vertical scrolling keeps the header fixed").toBeLessThanOrEqual(tolerance);
-      await expect(firstCell.getBoundingClientRect().top, "body rows actually move vertically").toBeLessThan(cellTop - tolerance);
-    });
+    // ui-lib#170 diagnostic for an intermittent zero scroll after End. Focus is sampled synchronously and the End keydown
+    // is only recorded, so the trusted input, its timing and the criteria stay unchanged; details are read on failure only.
+    const focusBeforeEnd = { documentHasFocus: document.hasFocus(), activeIsVertical: document.activeElement === vertical, activeTag: document.activeElement?.tagName ?? null };
+    const endKeydowns: { event: KeyboardEvent; documentHasFocus: boolean }[] = [];
+    const recordEnd = (event: KeyboardEvent) => {
+      if (event.key === "End") endKeydowns.push({ event, documentHasFocus: document.hasFocus() });
+    };
+    document.addEventListener("keydown", recordEnd, { capture: true, passive: true });
+    try {
+      await browserUserEvent.keyboard("{End}");
+    } finally {
+      document.removeEventListener("keydown", recordEnd, { capture: true });
+    }
+    try {
+      await waitFor(async () => {
+        await expect(vertical!.scrollTop).toBeGreaterThan(0);
+        await expect(Math.abs(headers[0].getBoundingClientRect().top - headerTop), "vertical scrolling keeps the header fixed").toBeLessThanOrEqual(tolerance);
+        await expect(firstCell.getBoundingClientRect().top, "body rows actually move vertically").toBeLessThan(cellTop - tolerance);
+      });
+    } catch (error) {
+      // Dispatch has finished, so defaultPrevented includes every listener's cancellation.
+      const keydowns = endKeydowns.map(({ event, documentHasFocus }) => ({
+        isTrusted: event.isTrusted,
+        targetIsVertical: event.target === vertical,
+        targetTag: event.target instanceof Element ? event.target.tagName : null,
+        documentHasFocus,
+        defaultPrevented: event.defaultPrevented,
+      }));
+      const atFailure = { activeIsVertical: document.activeElement === vertical, scrollTop: vertical!.scrollTop, scrollHeight: vertical!.scrollHeight, clientHeight: vertical!.clientHeight };
+      console.error(`ui-lib#170 End scroll diagnostic ${JSON.stringify({ focusBeforeEnd, endKeydowns: keydowns, atFailure })}`);
+      throw error;
+    }
   },
 };
 

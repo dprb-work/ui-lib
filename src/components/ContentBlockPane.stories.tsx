@@ -4,6 +4,7 @@ import { expect, spyOn, userEvent, waitFor, within } from "storybook/test";
 import type {} from "@vitest/browser-playwright";
 
 import { hasBorderInk } from "../test/content-block-paint";
+import { paintedBox } from "../test/view-transition-box";
 import { ContentBlock } from "./ContentBlock";
 
 const meta = {
@@ -71,9 +72,7 @@ function style(motion: Motion, part: Part, layer = "group") {
 }
 
 function rect(motion: Motion, part: Part): Rect {
-  const computed = style(motion, part);
-  const transform = new DOMMatrixReadOnly(computed.transform);
-  return { left: transform.e, top: transform.f, width: parseFloat(computed.width) * transform.a, height: parseFloat(computed.height) * transform.d };
+  return paintedBox(style(motion, part));
 }
 
 async function near(actual: number, expected: number, reason: string) {

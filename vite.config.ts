@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
+import type { BrowserConfigOptions } from "vitest/node";
+import { screencastFrameCount, startScreencast, stopScreencast } from "./tests/support/screencast-commands";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const testExcludes = [
@@ -15,6 +17,16 @@ const testExcludes = [
   "dist/**",
   "storybook-static/**",
 ];
+// Vitest assigns browser instance names in place, so each project owns fresh options.
+function createBrowserOptions(): BrowserConfigOptions {
+  return {
+    enabled: true,
+    headless: true,
+    provider: playwright(),
+    screenshotDirectory: fileURLToPath(new URL(".scratch/playwright", import.meta.url)),
+    instances: [{ browser: "chromium" }],
+  };
+}
 
 export default defineConfig({
   root,
@@ -114,15 +126,28 @@ export default defineConfig({
         ],
         test: {
           name: "storybook",
-          exclude: testExcludes,
+          exclude: [...testExcludes, "src/**/ContentBlockNativeFrames.stories.@(ts|tsx)"],
           // Browser interactions can take 19 seconds under shared gate load.
           testTimeout: 30_000,
+          browser: createBrowserOptions(),
+        },
+      },
+      {
+        extends: true,
+        plugins: [
+          storybookTest({
+            configDir: fileURLToPath(new URL(".storybook", import.meta.url)),
+          }),
+        ],
+        test: {
+          name: "storybook-native-frames",
+          exclude: [...testExcludes, "src/**/!(ContentBlockNativeFrames.stories).@(ts|tsx)"],
+          testTimeout: 30_000,
+          sequence: { groupOrder: 1 },
+          maxWorkers: 1,
           browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            screenshotDirectory: fileURLToPath(new URL(".scratch/playwright", import.meta.url)),
-            instances: [{ browser: "chromium" }],
+            ...createBrowserOptions(),
+            commands: { startScreencast, screencastFrameCount, stopScreencast },
           },
         },
       },

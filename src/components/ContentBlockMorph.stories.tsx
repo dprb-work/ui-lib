@@ -8,6 +8,7 @@ import chartsMeta, { ModelUsageTimeRange } from "./Charts.stories";
 import { ContentBlock } from "./ContentBlock";
 import catalogMeta, { Code, Image } from "./ContentBlock.stories";
 import { resizeViewport } from "../test/viewport";
+import { paintedBox } from "../test/view-transition-box";
 
 const UsageChart = composeStory(ModelUsageTimeRange, chartsMeta);
 const Records = composeStory(Code, catalogMeta);
@@ -177,18 +178,6 @@ async function expectStill(samples: PageState[], initial: PageState) {
   }
 }
 
-function snapshotBox(pseudo: string): Box {
-  // Read Chromium's rendered View Transition group, not generated pseudo-element markup.
-  const style = getComputedStyle(document.documentElement, pseudo);
-  const transform = new DOMMatrixReadOnly(style.transform);
-  const width = parseFloat(style.width);
-  const height = parseFloat(style.height);
-  const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => transform.transformPoint({ x, y }));
-  const xs = corners.map((point) => point.x);
-  const ys = corners.map((point) => point.y);
-  return { left: Math.min(...xs), top: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) };
-}
-
 function observeMotion(): MotionObservation {
   const previous = new Set(document.getAnimations());
   const animations = new Set<Animation>();
@@ -233,7 +222,7 @@ function observeMotion(): MotionObservation {
         const effect = animation.effect;
         if (effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith("::view-transition-group(")) groups.add(effect.pseudoElement);
       }
-      const subjects: { subject: string; read: () => Box }[] = Array.from(groups, (pseudo) => ({ subject: pseudo, read: () => snapshotBox(pseudo) }));
+      const subjects: { subject: string; read: () => Box }[] = Array.from(groups, (pseudo) => ({ subject: pseudo, read: () => paintedBox(getComputedStyle(document.documentElement, pseudo)) }));
       // A real rescale and a snapshot morph are both valid: measure whichever the browser paints.
       const surface = document.querySelector('[role="dialog"]') ?? document.querySelector("[data-content-block]");
       if (surface) {
